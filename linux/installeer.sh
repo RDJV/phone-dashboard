@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stappenplan voor telefoon-dashboard op een Linux-server / setup wizard for a Linux server.
+# Stappenplan voor Phone Dashboard op een Linux-server / setup wizard for a Linux server.
 #   sudo bash installeer.sh               installeren of opnieuw instellen
 #   sudo bash installeer.sh --instellingen  het instellingenscherm tijdelijk openzetten (--settings)
 #   sudo bash installeer.sh --verwijder   alles weer weghalen (--remove)
@@ -8,8 +8,9 @@
 # shellcheck disable=SC2005
 set -euo pipefail
 
-NAAM=telefoon-dashboard
-GEBRUIKER=telefoon-dashboard
+NAAM=phone-dashboard
+GEBRUIKER=phone-dashboard
+OUD=telefoon-dashboard # de naam tot en met 0.13.0
 DATA=/var/lib/$NAAM
 CONFIG=$DATA/config.json
 BIN=/usr/local/bin/$NAAM
@@ -39,6 +40,13 @@ ja() { # ja "vraag" -> Enter is ja
 }
 als() { runuser -u "$GEBRUIKER" -- env HOME="$DATA" PATH="$PATH" TD_LANG="$TD_LANG" ${ADB_SOCKET:+"ADB_SERVER_SOCKET=localfilesystem:$ADB_SOCKET"} "$@"; }
 
+# Haalt een installatie met de oude naam weg, behalve de instellingen.
+oude_naam_weg() {
+    systemctl disable --now "$OUD" 2>/dev/null || true
+    rm -f "/etc/systemd/system/$OUD.service" "/etc/udev/rules.d/70-$OUD.rules" "/usr/local/bin/$OUD"
+    if id "$OUD" &>/dev/null; then userdel "$OUD" || true; fi
+}
+
 [[ $EUID -eq 0 ]] || fout "$(t "start dit script met sudo:" "run this script with sudo:") sudo bash $0"
 command -v systemctl >/dev/null || fout "$(t "dit script heeft systemd nodig" "this script needs systemd")"
 
@@ -46,9 +54,10 @@ if [[ ${1:-} == --verwijder || ${1:-} == --remove ]]; then
     ja "$(t "Programma, service en instellingen van $NAAM verwijderen?" "Remove the program, service and settings of $NAAM?")" || exit 0
     systemctl disable --now "$NAAM" 2>/dev/null || true
     rm -f "$UNIT" "$UDEV" "$BIN"
+    oude_naam_weg
     systemctl daemon-reload
     if id "$GEBRUIKER" &>/dev/null; then userdel "$GEBRUIKER" || true; fi
-    rm -rf "${DATA:?}"
+    rm -rf "${DATA:?}" "/var/lib/$OUD"
     echo "$(t "Verwijderd. adb is blijven staan." "Removed. adb was left in place.")"
     echo "$(t "Klaar met de telefoon? Zet USB-foutopsporing uit en trek de autorisaties in. Heb je Auto Blocker uitgezet, zet die dan weer aan." "Done with the phone? Turn off USB debugging and revoke its authorisations. If you turned off Auto Blocker, turn it back on.")"
     exit 0
@@ -76,9 +85,15 @@ esac
 bron=$HIER/$NAAM-$arch
 [[ -f $bron ]] || fout "$(t "ontbreekt; pak het hele archief uit:" "missing; extract the whole archive:") $bron"
 systemctl stop "$NAAM" 2>/dev/null || true
+oude_naam_weg
 install -m 755 "$bron" "$BIN"
 if ! id "$GEBRUIKER" &>/dev/null; then
     useradd --system --user-group --home-dir "$DATA" --shell /usr/sbin/nologin "$GEBRUIKER"
+fi
+# De instellingen en de sleutel waarmee de telefoon deze server kent, verhuizen mee.
+if [[ -d /var/lib/$OUD && ! -e $DATA ]]; then
+    mv "/var/lib/$OUD" "$DATA"
+    chown -R "$GEBRUIKER:$GEBRUIKER" "$DATA"
 fi
 install -d -o "$GEBRUIKER" -g "$GEBRUIKER" -m 750 "$DATA"
 echo "$(t Klaar Done): $BIN"
@@ -208,7 +223,7 @@ if ((aantal == 0)) && [[ ! -f $CONFIG ]]; then fout "$(t "geen telefoon ingestel
 stap "$(t "5. Service starten" "5. Start the service")"
 cat >"$UNIT" <<U
 [Unit]
-Description=Telefoon-dashboard
+Description=Phone Dashboard
 
 [Service]
 User=$GEBRUIKER

@@ -224,7 +224,7 @@ func fetchUsage() ([]limitRow, usageState) {
 // instellingen lezen uit de map waarin het start.
 func claudeWorkDir() string {
 	if d, err := os.UserCacheDir(); err == nil {
-		d = filepath.Join(d, "telefoon-dashboard", "claude")
+		d = filepath.Join(appDir(d), "claude")
 		if os.MkdirAll(d, 0o700) == nil {
 			return d
 		}

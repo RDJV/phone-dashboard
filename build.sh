@@ -19,24 +19,24 @@ bouw() { # bouw <os> <processor> <uitvoer> [extra ldflags]
     GOOS=$1 GOARCH=$2 go build -trimpath -buildvcs=false -ldflags "-s -w ${4:-}" -o "$3" .
 }
 
-bouw windows amd64 "$D/windows/telefoon-dashboard.exe" "-H windowsgui"
+bouw windows amd64 "$D/windows/phone-dashboard.exe" "-H windowsgui"
 
-APP=$D/mac/Telefoon-dashboard.app
+APP="$D/mac/Phone Dashboard.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp logo/telefoon-dashboard.icns LICENSE THIRD-PARTY-LICENSES.txt "$APP/Contents/Resources/"
-bouw darwin arm64 "$APP/Contents/MacOS/telefoon-dashboard"
+cp logo/phone-dashboard.icns LICENSE THIRD-PARTY-LICENSES.txt "$APP/Contents/Resources/"
+bouw darwin arm64 "$APP/Contents/MacOS/phone-dashboard"
 # De starter stopt meteen, zodat nog eens dubbelklikken het venster weer opent.
 cat >"$APP/Contents/MacOS/start" <<'S'
 #!/bin/sh
-nohup "$(dirname "$0")/telefoon-dashboard" >/dev/null 2>&1 &
+nohup "$(dirname "$0")/phone-dashboard" >/dev/null 2>&1 &
 S
 cat >"$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Telefoon-dashboard</string>
-<key>CFBundleIdentifier</key><string>local.telefoon-dashboard</string>
-<key>CFBundleIconFile</key><string>telefoon-dashboard</string>
+<key>CFBundleName</key><string>Phone Dashboard</string>
+<key>CFBundleIdentifier</key><string>local.phone-dashboard</string>
+<key>CFBundleIconFile</key><string>phone-dashboard</string>
 <key>CFBundleExecutable</key><string>start</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$V</string>
@@ -44,17 +44,17 @@ cat >"$APP/Contents/Info.plist" <<P
 </dict></plist>
 P
 
-L=$D/linux/telefoon-dashboard
+L=$D/linux/phone-dashboard
 mkdir -p "$L"
-for a in amd64 arm64; do bouw linux "$a" "$L/telefoon-dashboard-$a"; done
+for a in amd64 arm64; do bouw linux "$a" "$L/phone-dashboard-$a"; done
 cp -R linux/installeer.sh linux/talen LICENSE THIRD-PARTY-LICENSES.txt "$L/"
 
 # Start de build voor deze computer en controleer dat hij de bedoelde versie heeft.
 case $(uname -s)-$(uname -m) in
-    MINGW*-x86_64 | MSYS*-x86_64) zelf=$D/windows/telefoon-dashboard.exe ;;
-    Linux-x86_64) zelf=$L/telefoon-dashboard-amd64 ;;
-    Linux-aarch64) zelf=$L/telefoon-dashboard-arm64 ;;
-    Darwin-arm64) zelf=$APP/Contents/MacOS/telefoon-dashboard ;;
+    MINGW*-x86_64 | MSYS*-x86_64) zelf=$D/windows/phone-dashboard.exe ;;
+    Linux-x86_64) zelf=$L/phone-dashboard-amd64 ;;
+    Linux-aarch64) zelf=$L/phone-dashboard-arm64 ;;
+    Darwin-arm64) zelf="$APP/Contents/MacOS/phone-dashboard" ;;
     *) zelf='' ;;
 esac
 if [[ -n $zelf ]]; then
@@ -62,8 +62,8 @@ if [[ -n $zelf ]]; then
     [[ $kreeg == "$V" ]] || { echo "De build meldt versie '$kreeg', verwacht '$V'." >&2; exit 1; }
 fi
 
-go run ./tools/pack "$D/mac/Telefoon-dashboard-mac.zip" "$APP"
-go run ./tools/pack "$D/linux/telefoon-dashboard-linux.tar.gz" "$L"
+go run ./tools/pack "$D/mac/phone-dashboard-mac.zip" "$APP"
+go run ./tools/pack "$D/linux/phone-dashboard-linux.tar.gz" "$L"
 rm -rf "$APP" "$L"
 (cd "$D" && sha256sum -- */* >SHA256SUMS)
 

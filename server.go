@@ -172,7 +172,7 @@ func (a *App) devices(ms []Metric) []deviceView {
 func (a *App) settingsRoutes() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /{$}", page("settings.html"))
-	m.HandleFunc("GET /api/ping", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("telefoon-dashboard " + version)) })
+	m.HandleFunc("GET /api/ping", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(programName + " " + version)) })
 	m.HandleFunc("GET /api/licenses", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		io.WriteString(w, licenses())

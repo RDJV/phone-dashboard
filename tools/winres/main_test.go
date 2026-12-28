@@ -9,7 +9,7 @@ import (
 )
 
 func TestWrite(t *testing.T) {
-	ico, err := os.ReadFile("../../logo/telefoon-dashboard.ico")
+	ico, err := os.ReadFile("../../logo/phone-dashboard.ico")
 	if err != nil {
 		t.Fatal(err)
 	}

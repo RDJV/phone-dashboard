@@ -21,7 +21,7 @@ const (
 
 // ownADBDir is de map waarin de app zelf adb zet.
 func ownADBDir() string {
-	return filepath.Join(os.Getenv("LOCALAPPDATA"), "telefoon-dashboard", "platform-tools")
+	return filepath.Join(appDir(os.Getenv("LOCALAPPDATA")), "platform-tools")
 }
 
 func toolDirs() []string {
