@@ -58,12 +58,16 @@ func num(v float64) *float64 {
 
 const gib = 1 << 30
 
-// Sampler meet alleen zolang er een scherm of instellingenvenster kijkt.
+// Sampler meet zolang er een scherm of instellingenvenster kijkt. Voor grafieken over een uur of een dag
+// meet hij ook daarna door, maar minder vaak en alleen wat in zo'n grafiek staat.
 type Sampler struct {
 	mu       sync.Mutex
 	metrics  []Metric
 	lastUsed time.Time
 	first    chan struct{} // dicht zodra de eerste meting klaar is
+
+	history history
+	graphs  func(prefix string) bool // is er een lange grafiek van zulke metrics? nil = nee
 
 	kick    chan struct{}
 	lhm     lhmClient
@@ -84,14 +88,18 @@ func newSampler() *Sampler {
 func (s *Sampler) run(ctx context.Context) {
 	cpu.Percent(0, false) // eerste aanroep zet alleen het beginpunt
 	started := false
+	var measured time.Time
 	t := time.NewTicker(1500 * time.Millisecond)
 	defer t.Stop()
 	for {
 		s.mu.Lock()
 		active := time.Since(s.lastUsed) < 20*time.Second
 		s.mu.Unlock()
-		if active {
-			m := s.collect(ctx)
+		switch {
+		case active:
+			m := s.collect(ctx, everything)
+			measured = time.Now()
+			s.history.add(measured, m)
 			s.mu.Lock()
 			s.metrics = m
 			s.mu.Unlock()
@@ -99,6 +107,10 @@ func (s *Sampler) run(ctx context.Context) {
 				started = true
 				close(s.first)
 			}
+		case time.Since(measured) >= backgroundEvery && s.graphs != nil && s.graphs(""):
+			m := s.collect(ctx, s.graphs)
+			measured = time.Now()
+			s.history.add(measured, m)
 		}
 		select {
 		case <-ctx.Done():
@@ -122,10 +134,16 @@ func (s *Sampler) snapshot() []Metric {
 	return s.metrics
 }
 
-func (s *Sampler) collect(ctx context.Context) []Metric {
+func everything(string) bool { return true }
+
+// collect meet alles. Wat een programma start of veel leest, slaat hij over als want dat niet nodig vindt.
+func (s *Sampler) collect(ctx context.Context, want func(prefix string) bool) []Metric {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	out := nvidiaMetrics(ctx)
+	var out []Metric
+	if want("gpu") {
+		out = nvidiaMetrics(ctx)
+	}
 
 	if p, err := cpu.PercentWithContext(ctx, 0, false); err == nil && len(p) > 0 {
 		out = append(out, Metric{ID: "cpu.load", Group: "CPU", Label: tr("CPU belasting", "CPU load"), Unit: "%", Value: num(p[0]), Max: num(100)})
@@ -141,9 +159,16 @@ func (s *Sampler) collect(ctx context.Context) []Metric {
 	if v, err := mem.VirtualMemoryWithContext(ctx); err == nil {
 		out = append(out, Metric{ID: "ram.used", Group: tr("Geheugen", "Memory"), Label: "RAM", Unit: "GB", Value: num(float64(v.Total-v.Available) / gib), Max: num(float64(v.Total) / gib)})
 	}
-	out = append(out, platformGPU(ctx)...)
-	if cc := s.claude.metrics(time.Now()); cc != nil {
-		out = append(append(out, cc...), s.usage.metrics(time.Now())...)
+	if want("gpu") {
+		out = append(out, platformGPU(ctx)...)
+	}
+	if want("claude.") {
+		if cc := s.claude.metrics(time.Now()); cc != nil {
+			out = append(out, cc...)
+			if want("claude.limit") {
+				out = append(out, s.usage.metrics(time.Now())...)
+			}
+		}
 	}
 	out = append(out, s.network(ctx)...)
 	out = append(out, s.diskSpace(ctx)...)

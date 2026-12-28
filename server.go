@@ -17,6 +17,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 )
 
 type App struct {
@@ -111,7 +112,8 @@ func (a *App) displayRoutes() http.Handler {
 	m.HandleFunc("GET /stats/{id}", func(w http.ResponseWriter, r *http.Request) {
 		type tile struct {
 			Metric
-			Big bool `json:"big"`
+			Big   bool   `json:"big"`
+			Graph *Graph `json:"g,omitempty"`
 		}
 		ms := a.sampler.snapshot()
 		by := map[string]Metric{}
@@ -119,14 +121,18 @@ func (a *App) displayRoutes() http.Handler {
 			by[x.ID] = x
 		}
 		tiles := []tile{}
+		c, _ := a.cfg.get(r.PathValue("id"))
 		for _, it := range a.items(r.PathValue("id"), ms) {
 			x, ok := by[it.ID]
 			if !ok {
 				x = Metric{ID: it.ID, Label: it.Label, Unit: it.Unit, Kind: it.Kind}
 			}
-			tiles = append(tiles, tile{x, it.Big})
+			t := tile{Metric: x, Big: it.Big}
+			if it.Big && c.Graph > 0 {
+				t.Graph = a.sampler.history.graph(time.Now(), it.ID, c.Graph)
+			}
+			tiles = append(tiles, t)
 		}
-		c, _ := a.cfg.get(r.PathValue("id"))
 		writeJSON(w, map[string]any{"tiles": tiles, "colors": c.colors(), "rotate": c.Rotate, "lang": curLang()})
 	})
 	// Alleen het voorbeeld in het instellingenscherm mag dit scherm in een frame zetten.
@@ -145,6 +151,7 @@ type deviceView struct {
 	Items     []Item `json:"items"`
 	Colors    Colors `json:"colors"`
 	Rotate    int    `json:"rotate"`
+	Graph     int    `json:"graph"`
 	Bluetooth string `json:"bluetooth"` // adres, of leeg
 	Wireless  bool   `json:"wireless"`  // nu via Bluetooth verbonden
 }
@@ -163,11 +170,11 @@ func (a *App) devices(ms []Metric) []deviceView {
 		if name == "" {
 			name = tr("Telefoon", "Phone")
 		}
-		out = append(out, deviceView{p.ID, name, p.Model, p.Serial, p.State, c.Enabled, open[p.ID], errs[p.ID], a.items(p.ID, ms), c.colors(), c.Rotate, c.Bluetooth, false})
+		out = append(out, deviceView{p.ID, name, p.Model, p.Serial, p.State, c.Enabled, open[p.ID], errs[p.ID], a.items(p.ID, ms), c.colors(), c.Rotate, c.Graph, c.Bluetooth, false})
 	}
 	for id, c := range a.cfg.all() {
 		if !seen[id] {
-			out = append(out, deviceView{ID: id, Name: c.Name, Serial: c.Serial, State: "away", Enabled: c.Enabled, Items: a.items(id, ms), Colors: c.colors(), Rotate: c.Rotate, Bluetooth: c.Bluetooth})
+			out = append(out, deviceView{ID: id, Name: c.Name, Serial: c.Serial, State: "away", Enabled: c.Enabled, Items: a.items(id, ms), Colors: c.colors(), Rotate: c.Rotate, Graph: c.Graph, Bluetooth: c.Bluetooth})
 		}
 	}
 	for i := range out {
@@ -209,6 +216,7 @@ func (a *App) settingsRoutes() http.Handler {
 			Items   []Item  `json:"items"`
 			Colors  *Colors `json:"colors"`
 			Rotate  int     `json:"rotate"`
+			Graph   int     `json:"graph"`
 		}
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<18)).Decode(&in); err != nil {
 			http.Error(w, tr("ongeldige gegevens", "invalid data"), http.StatusBadRequest)
@@ -216,6 +224,10 @@ func (a *App) settingsRoutes() http.Handler {
 		}
 		if in.Colors != nil && !in.Colors.valid() {
 			http.Error(w, tr("ongeldige kleur", "invalid colour"), http.StatusBadRequest)
+			return
+		}
+		if !slices.Contains(graphSpans, in.Graph) {
+			http.Error(w, tr("ongeldige gegevens", "invalid data"), http.StatusBadRequest)
 			return
 		}
 		if in.Colors != nil && *in.Colors == defaultColors {
@@ -235,7 +247,7 @@ func (a *App) settingsRoutes() http.Handler {
 			in.Items = []Item{}
 		}
 		old, _ := a.cfg.get(id)
-		if err := a.cfg.set(id, DeviceConfig{Bluetooth: old.Bluetooth, Serial: serial, Name: in.Name, Enabled: in.Enabled, Items: in.Items, Colors: in.Colors, Rotate: min(max(in.Rotate, 0), 600)}); err != nil {
+		if err := a.cfg.set(id, DeviceConfig{Bluetooth: old.Bluetooth, Serial: serial, Name: in.Name, Enabled: in.Enabled, Items: in.Items, Colors: in.Colors, Rotate: min(max(in.Rotate, 0), 600), Graph: in.Graph}); err != nil {
 			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}

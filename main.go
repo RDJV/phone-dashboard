@@ -132,6 +132,7 @@ func run() {
 		tools.forget("adb")
 		app.phones.refresh()
 	}}
+	app.sampler.graphs = cfg.graphs
 	app.sampler.usage.wanted = func() bool { return cfg.uses("claude.limit") }
 
 	if err := app.hook.repair(); err != nil {

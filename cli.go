@@ -83,7 +83,7 @@ func runCLI(cmd string, args []string) bool {
 			by[m.ID] = m
 		}
 		old, _ := cfg.get(phoneID(*serial)) // kleuren blijven bij opnieuw instellen staan
-		d := DeviceConfig{Colors: old.Colors, Rotate: old.Rotate, Bluetooth: old.Bluetooth, Serial: *serial, Name: *name, Enabled: true, Items: []Item{}}
+		d := DeviceConfig{Colors: old.Colors, Rotate: old.Rotate, Graph: old.Graph, Bluetooth: old.Bluetooth, Serial: *serial, Name: *name, Enabled: true, Items: []Item{}}
 		bigs := "," + *big + ","
 		for _, id := range strings.Split(*items, ",") {
 			m, ok := by[id]
@@ -110,9 +110,9 @@ func measureOnce(ctx context.Context) []Metric {
 	if s.claude.root != "" {
 		s.claude.refresh(time.Now())
 	}
-	s.collect(ctx)
+	s.collect(ctx, everything)
 	time.Sleep(time.Second)
-	return s.collect(ctx)
+	return s.collect(ctx, everything)
 }
 
 func (m Metric) format() string {

@@ -87,6 +87,12 @@ Good to know:
 
 - If not everything fits, the metrics are split over pages. Swipe or tap to change page, or set
   **Change pages** to do it every 10 to 60 seconds.
+- Large metrics get a chart. Under **Charts**, choose the last few minutes, the last hour or the last 24 hours.
+  - The hour and the day also show the lowest and highest value. A gap means that nothing was measured, for example
+    because the computer was off.
+  - For these two, the app keeps measuring every 10 seconds when no screen is connected, as long as **Use as screen**
+    is on for that device. It then measures only what the charts need.
+  - The measurements are kept in memory only, so the charts start again when the app restarts.
 - Choose a colour theme or set the main, secondary, text and background colours yourself. Orange and
   red are reserved for high values, such as temperatures and plan limits.
 - **App colours** at the top changes the settings window itself: automatic (light or dark, like your
@@ -353,6 +359,7 @@ no test covers those.
 |---|---|
 | `main.go`, `log.go` | Startup, ports and log; a second start only opens the window |
 | `metrics.go`, `lhm.go`, `proc.go`, `platform_*.go` | Measurements, with the differences per system |
+| `geschiedenis.go` | The measurements of the last day, for the charts |
 | `claude.go` | Reads the Claude Code session files |
 | `open.go` | Opens a session in VS Code or the Claude app |
 | `usage.go` | Fetches the plan limits |

@@ -252,5 +252,12 @@
   "Asks for permission": "Demande une autorisation",
   "Also show when Claude asks for permission": "Signaler aussi quand Claude demande une autorisation",
   "A question from Claude always appears at the top of the screen. When Claude asks for permission, the app can only see that through a hook in the settings of Claude Code: ": "Une question de Claude s’affiche toujours en haut de l’écran. Quand Claude demande une autorisation, l’app ne le voit que par un hook dans les réglages de Claude Code : ",
-  ". This applies to all screens. Turning it off removes the hook again.": ". Cela vaut pour tous les écrans. Désactiver cette option retire le hook."
+  ". This applies to all screens. Turning it off removes the hook again.": ". Cela vaut pour tous les écrans. Désactiver cette option retire le hook.",
+  "1 hour": "1 heure",
+  "24 hours": "24 heures",
+  "Charts": "Graphiques",
+  "Last few minutes": "Dernières minutes",
+  "Last hour": "Dernière heure",
+  "Last 24 hours": "Dernières 24 heures",
+  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Les grandes mesures ont un graphique. Pour cela, l’app continue de mesurer toutes les 10 secondes, même sans écran connecté. Le graphique repart de zéro quand l’app redémarre."
 }
