@@ -9,21 +9,25 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Het kleine deel van HTTP/1.1 dat nodig is om via een open verbinding met de computer te praten. */
+/** The small part of HTTP/1.1 that is needed to talk to the computer over an open connection. */
 final class Http {
     private static final int MAX = 4 << 20;
 
     static final class Response {
         int status;
         String reason = "";
-        final Map<String, String> headers = new LinkedHashMap<>(); // namen in kleine letters
+        final Map<String, String> headers = new LinkedHashMap<>(); // names in lower case
         byte[] body = new byte[0];
     }
+
+    /** Goes along with every request, so that the program on the computer sees whether the app is outdated. */
+    static volatile String version = "";
 
     private Http() {}
 
     static Response exchange(InputStream in, OutputStream out, String method, String path, boolean write) throws IOException {
         String head = method + " " + path + " HTTP/1.1\r\nHost: localhost:8765\r\n"
+                + (version.isEmpty() ? "" : "X-App-Version: " + version + "\r\n")
                 + (write ? "X-Dashboard: 1\r\n" : "")
                 + (method.equals("GET") ? "" : "Content-Length: 0\r\n") + "\r\n";
         out.write(head.getBytes("UTF-8"));
@@ -34,7 +38,7 @@ final class Http {
     static Response read(InputStream in) throws IOException {
         Response r = new Response();
         String[] first = line(in).split(" ", 3);
-        if (first.length < 2 || !first[0].startsWith("HTTP/1.")) throw new IOException("geen HTTP-antwoord");
+        if (first.length < 2 || !first[0].startsWith("HTTP/1.")) throw new IOException("no HTTP answer");
         r.status = number(first[1], 10);
         if (first.length > 2) r.reason = first[2];
         for (String l; !(l = line(in)).isEmpty(); ) {
@@ -48,10 +52,10 @@ final class Http {
                 copy(in, body, n);
                 line(in);
             }
-            while (!line(in).isEmpty()) { /* eventuele nakomende headers */ }
+            while (!line(in).isEmpty()) { /* possible trailing headers */ }
         } else {
             String n = r.headers.get("content-length");
-            if (n == null) throw new IOException("antwoord zonder lengte");
+            if (n == null) throw new IOException("answer without length");
             copy(in, body, number(n, 10));
         }
         r.body = body.toByteArray();
@@ -62,12 +66,12 @@ final class Http {
         try {
             int n = Integer.parseInt(s, radix);
             if (n >= 0) return n;
-        } catch (NumberFormatException e) { /* hieronder */ }
-        throw new IOException("ongeldig getal: " + s);
+        } catch (NumberFormatException e) { /* below */ }
+        throw new IOException("invalid number: " + s);
     }
 
     private static void copy(InputStream in, ByteArrayOutputStream out, int n) throws IOException {
-        if (n > MAX - out.size()) throw new IOException("antwoord te groot");
+        if (n > MAX - out.size()) throw new IOException("answer too large");
         byte[] b = new byte[Math.min(8192, Math.max(n, 1))];
         while (n > 0) {
             int k = in.read(b, 0, Math.min(b.length, n));
@@ -81,7 +85,7 @@ final class Http {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         for (int c; (c = in.read()) != '\n'; ) {
             if (c < 0) throw new EOFException();
-            if (b.size() > 8192) throw new IOException("regel te lang");
+            if (b.size() > 8192) throw new IOException("line too long");
             if (c != '\r') b.write(c);
         }
         return b.toString("UTF-8");

@@ -1,4 +1,4 @@
-# Overal dezelfde regeleinden, anders geeft een clone op Windows een andere build.
+# The same line endings everywhere, otherwise a clone on Windows gives a different build.
 * text=auto eol=lf
 *.png binary
 *.cmd text eol=crlf

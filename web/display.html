@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#000000"><title>Dashboard</title>
 <link rel="icon" href="LOGO_URI">
 <style>
-/* Bewust ouderwetse CSS en JS: dit moet draaien in de browser van een oude telefoon. */
+/* Old-fashioned CSS and JS on purpose: this has to run in the browser of an old phone. */
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#000;color:#e8ecea;font-family:Roboto,"Segoe UI",Helvetica,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #stage{position:absolute;top:0;right:0;bottom:0;left:0}
@@ -27,9 +27,9 @@ html,body{height:100%;background:#000;color:#e8ecea;font-family:Roboto,"Segoe UI
 .dot{position:absolute;left:.1em;top:.42em;width:.62em;height:.62em;border-radius:50%}
 .work .dot,.ask .dot{-webkit-animation:p 1.6s ease-in-out infinite;animation:p 1.6s ease-in-out infinite}
 .done{opacity:.6}
-/* De balk bovenaan elke pagina als Claude op een antwoord wacht. */
+/* The bar at the top of every page when Claude is waiting for an answer. */
 #ask{display:none;position:absolute;top:0;right:0;left:0;padding:8px 14px 6px;white-space:nowrap;cursor:pointer}
-/* Een regel met een icoon kun je aantikken: hij opent in dat programma op de computer. */
+/* You can tap a line with an icon: it opens in that program on the computer. */
 .go{cursor:pointer}.li.app{padding-right:3.5em}
 .li .o{position:absolute;right:0;top:.3em;height:2.1em;width:3em;border-radius:.5em;border:1px solid;white-space:nowrap;text-align:center;line-height:2em}
 .o svg{width:1.25em;height:1.25em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.o i{display:inline-block;width:.42em;height:.42em;margin-left:.3em;border:solid;border-width:2px 2px 0 0;vertical-align:middle;-webkit-transform:rotate(45deg);transform:rotate(45deg)}
@@ -39,7 +39,7 @@ html,body{height:100%;background:#000;color:#e8ecea;font-family:Roboto,"Segoe UI
 #dots{position:absolute;left:0;right:0;bottom:5px;text-align:center;height:8px;line-height:0}
 #dots i{display:inline-block;width:6px;height:6px;border-radius:3px;margin:0 4px;opacity:.35}#dots .on{width:18px;opacity:1}
 #msg{display:none;position:absolute;top:0;right:0;bottom:0;left:0;align-items:center;justify-content:center;text-align:center;font-size:20px;padding:20px}
-/* Als venster op de computer: knoppen die verschijnen als je de muis beweegt. */
+/* As a window on the computer: buttons that appear when you move the mouse. */
 #bar{display:none;position:absolute;top:0;right:0;opacity:0;transition:opacity .15s}#bar.on{opacity:1}#bar:has(:focus-visible){opacity:1}
 #bar button{width:34px;height:30px;border:0;background:none;color:inherit;cursor:pointer;padding:7px 9px;border-radius:7px}#bar svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #pin[aria-pressed=true] path:first-child{fill:currentColor}
@@ -50,14 +50,14 @@ html,body{height:100%;background:#000;color:#e8ecea;font-family:Roboto,"Segoe UI
 (function(){
 function $(i){return document.getElementById(i)}
 var app=$('app'),dots=$('dots'),msg=$('msg'),id=location.pathname.split('/').pop(),top=window.parent===window;
-/* Met ?venster staat dit scherm op de computer zelf; host is het eigen venster van de app op Windows. */
-var pane=/[?&]venster(=(\w+))?/.exec(location.search),form=pane&&pane[2],zoom=1,host=pane&&window.chrome&&window.chrome.webview;
+/* With ?window this screen is on the computer itself; host is the app's own window. The Android app sends ?venster, see MainActivity.java. */
+var pane=/[?&](?:window|venster)(=(\w+))?/.exec(location.search),form=pane&&pane[2],zoom=1,host=pane&&window.chrome&&window.chrome.webview;
 var tiles=[],els=[],pages=[],page=0,rotate=0,flipped=Date.now(),hist={},sig='',tkey='',col={base:'#5fe0b0'},last=0,start=Date.now(),empty=false,held=0;
-/* Vertalingen: engelse tekst -> tekst, per taal. De server vult dit in uit web/lang. */
+/* Translations: English text -> text, per language. The server fills this in from web/lang. */
 var T=/*TEXTS*/{},L=(navigator.language||'').toLowerCase().substr(0,2);
-if(L==='no'||L==='nn')L='nb';if(L!=='nl'&&!T[L])L='en';
-function tr(n,e){return L==='nl'?n:T[L]&&T[L][e]||e}
-/* Eigen tekens, geen merklogo's: code voor VS Code, een tekstballon voor de Claude-app. */
+if(L==='no'||L==='nn')L='nb';if(!T[L])L='en';
+function tr(e){return T[L]&&T[L][e]||e}
+/* Signs of our own, no brand logos: code for VS Code, a speech bubble for the Claude app. */
 var APPS={vscode:'VS Code',claude:'Claude'},
  ICONS={vscode:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',claude:'<path d="M4 4h16v12h-9l-5 4v-4H4z"/>'};
 function has(v){return v!==null&&v!==undefined}
@@ -68,7 +68,7 @@ function parts(t){
  var v=t.value,u=t.unit;
  if(t.text)return [t.text,''];
  if(!has(v))return ['\u2013',''];
- if(u==='tokens')return v>=999500?[dec((v/1e6).toFixed(1)),tr(' mln','M').replace(/^ /,'')]:v>=1000?[Math.round(v/1e3)+'k','']:[String(v),''];
+ if(u==='tokens')return v>=999500?[dec((v/1e6).toFixed(1)),tr('M').replace(/^ /,'')]:v>=1000?[Math.round(v/1e3)+'k','']:[String(v),''];
  if(u==='MB/s'||(u==='GB'&&v<100))v=dec(v.toFixed(1));else v=String(Math.round(v));
  return [v+(u==='GB'&&has(t.max)?' / '+Math.round(t.max):''),u];
 }
@@ -76,7 +76,7 @@ function name(t){return t.label+(t.note?' \u00b7 '+t.note:'')}
 function lvl(t){return has(t.value)&&t.hot?(t.value>=t.hot?' hot':t.value>=t.warn?' warm':''):''}
 function px(e,z){var s=e.style;s.left=z[0]+'px';s.top=z[1]+'px';s.width=z[2]+'px';s.height=z[3]+'px'}
 
-/* Geen CSS-variabelen: die kent een heel oude browser niet. */
+/* No CSS variables: a very old browser does not know those. */
 function rgb(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]}
 function alpha(h,a){return 'rgba('+rgb(h).join(',')+','+a+')'}
 function theme(c){
@@ -92,11 +92,11 @@ function theme(c){
   '.li .o{color:'+c.sub+';border-color:rgb('+m+');background:rgb('+g+')}#bar{background:rgb('+m+');color:'+c.text+';border-radius:0 0 0 9px}#bar button:hover,#bar button:focus-visible{background:rgb('+g+');outline:1px solid '+c.sub+'}.go:active{background:rgb('+g+')}#toast span{background:'+c.base+';color:'+c.background+'}'+
   '.t .v.warm,#msg{color:'+warn+'}.t .v.hot{color:'+hot+'}.b i.warm{background:'+warn+'}.b i.hot{background:'+hot+'}';
  document.querySelector('meta[name=theme-color]').setAttribute('content',c.background);
- if(host)host.postMessage('kleur:'+c.background);
+ if(host)host.postMessage('color:'+c.background);
  for(i=0;i<tiles.length;i++)if(els[i]&&els[i].c)draw(els[i].c,tiles[i]);
 }
 
-/* Verdeelt n lijsten over een vlak; bij een oneven aantal krijgt de laatste de volle breedte. */
+/* Divides n lists over an area; with an odd number the last one gets the full width. */
 function grid(idx,a,cols){
  var c=Math.min(cols,idx.length),r=Math.ceil(idx.length/c),out=[],i,x,y;
  for(i=0;i<idx.length;i++){x=i%c;y=Math.floor(i/c);
@@ -104,7 +104,7 @@ function grid(idx,a,cols){
   out.push({i:idx[i],a:[a[0]+x*a[2]/c,a[1]+y*(a[3]/r)+(y?6:0),w,a[3]/r-(y?6:0)],edge:x>0,line:y>0})}
  return out;
 }
-/* Een tablet toont alles bij elkaar; op een telefoon krijgen metrics en lijsten eigen pagina's. */
+/* A tablet shows everything together; on a phone, metrics and lists get pages of their own. */
 function plan(W,H){
  var land=W>H,tab=Math.min(W,H)>=540,m=[],l=[],i,p=[];
  for(i=0;i<tiles.length;i++)(tiles[i].kind==='list'?l:m).push(i);
@@ -167,7 +167,7 @@ function list(z){
  var h=mk('h',e);h.style.lineHeight='1.4';h.style.marginBottom=f*.35+'px';mk('l',h).textContent=t.label;
  els[z.i]={sum:mk('sum',h),box:mk('',e),h:z.a[3]-f*1.75-(z.line?8:0),f:f,k:''};
 }
-/* Een regel in een lijst. */
+/* A line in a list. */
 function line(box,r,h){
  var n,d=mk('li'+(r.st?' st '+r.st:'')+(r.c?' ch':''),box);d.style.height=h+'px';d.style.lineHeight='1.35';
  if(r.st)mk('dot',d);
@@ -179,7 +179,7 @@ function line(box,r,h){
  if(r.s){n=mk('s',d);n.style.fontSize='88%';n.textContent=r.s}
  if(has(r.p)){var b=mk('b',d);b.style.height='4px';mk('',b,'i').style.width=Math.max(1,r.p*100)+'%'}
 }
-/* Wacht Claude op een antwoord, dan staat dat boven aan elke pagina tot het antwoord er is of je erop tikt. */
+/* When Claude waits for an answer, that is at the top of every page until the answer is there or you tap it. */
 var gone={},asked='',askH=0;
 function need(){
  var i,j,r,h,k,q=[],e=$('ask');
@@ -199,10 +199,10 @@ function fill(e,t){
  for(i=0;i<rows.length;i++)hs[i]=f*(1.35+(rows[i].s?1.2:0)+.75)+(has(rows[i].p)?8:0);
  for(shown=0;shown<rows.length;shown++){var rest=shown<rows.length-1?f*1.3:0;if(used+hs[shown]+rest>e.h+f*.5)break;used+=hs[shown]}
  for(i=0;i<shown;i++)line(box,rows[i],hs[i]);
- if(shown<rows.length)mk('l',box).textContent='+'+(rows.length-shown)+tr(' meer',' more');
+ if(shown<rows.length)mk('l',box).textContent='+'+(rows.length-shown)+tr(' more');
 }
-/* Het venster op de computer houdt de gekozen indeling, hoe groot of klein je het ook maakt: een tablet
-   krijgt altijd minstens de ruimte van een tablet en wordt verkleind, een telefoon wordt vergroot. */
+/* The window on the computer keeps the chosen layout, however large or small you make it: a tablet always
+      gets at least the space of a tablet and is scaled down, a phone is scaled up. */
 function fit(){
  var w=window.innerWidth,h=window.innerHeight,m=Math.min(w,h),e=$('stage').style;if(!form||!m)return;
  zoom=form==='tablet'?Math.min(1,m/640):Math.max(1,m/530);
@@ -217,15 +217,15 @@ function build(){
  for(i=0;i<p.l.length;i++)list(p.l[i]);
  if(pages.length>1)for(i=0;i<pages.length;i++)mk(i===page?'on':'',dots,'i');
 }
-/* De grafiek van t: een uur of een dag van de computer (t.g), of anders de laatste minuten die dit scherm zelf onthield.
-   In een lange grafiek zitten gaten waar niet is gemeten. */
+/* The chart of t: an hour or a day from the computer (t.g), or else the last minutes that this screen kept
+      itself. A long chart has gaps where nothing was measured. */
 function val(t,v){var q=parts({value:v,unit:t.unit});return q[0]+(q[1]?(q[1]==='%'?'':' ')+q[1]:'')}
 function draw(c,t){
  var r=(window.devicePixelRatio||1)*zoom,w=c.clientWidth,h=c.clientHeight,x=c.getContext('2d'),i,j,lo=Infinity,hi=-Infinity,g=t.g,a=g?g.p:hist[t.id],n=g?a.length-1:99,p=[],s=null,foot=g&&h>=44?16:0;
  if(!a)return;c.width=w*r;c.height=h*r;x.scale(r,r);
  if(g){lo=g.lo;hi=g.hi}else for(i=0;i<a.length;i++){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i])}
  if(foot){
-  var span=g.m>60?tr('24 uur','24 hours'):tr('1 uur','1 hour'),full=span+' \u00b7 '+val(t,lo)+' \u2013 '+val(t,hi);
+  var span=g.m>60?tr('24 hours'):tr('1 hour'),full=span+' \u00b7 '+val(t,lo)+' \u2013 '+val(t,hi);
   x.font='12px Roboto,"Segoe UI",Helvetica,sans-serif';x.fillStyle=col.sub;x.fillText(x.measureText(full).width<w-4?full:span,2,h-3);h-=foot;
  }
  if(t.unit==='%'){lo=0;hi=100}else{var m=Math.max((hi-lo)*.15,t.unit==='\u00b0C'?5:hi*.05,.1);lo-=m;hi+=m}
@@ -238,7 +238,7 @@ function draw(c,t){
   path();x.lineTo(s[s.length-1][0],h);x.lineTo(s[0][0],h);x.closePath();x.fillStyle=fade;x.fill();
   path();x.strokeStyle=col.base;x.lineWidth=1.75;x.lineJoin='round';x.stroke();
  }
- if(end)dot(end[end.length-1],2.5); /* alleen als er tot nu toe is gemeten */
+ if(end)dot(end[end.length-1],2.5); /* only if there are measurements up to now */
 }
 function show(){
  var s=page+'|',i,t,e,p;
@@ -256,7 +256,7 @@ function flip(d){
  setTimeout(function(){page=(page+d+pages.length)%pages.length;show();app.style.opacity=1},180);
 }
 function status(){
- var lost=Date.now()-(last||start)>10000,m=lost?tr('Geen verbinding met de computer','No connection to the computer'):!last?tr('Verbinden met computer…','Connecting to computer…'):empty?tr('Nog geen metrics gekozen voor dit scherm','No metrics chosen for this screen yet'):'';
+ var lost=Date.now()-(last||start)>10000,m=lost?tr('No connection to the computer'):!last?tr('Connecting to computer…'):empty?tr('No metrics chosen for this screen yet'):'';
  txt(msg,m);msg.style.display=m?'flex':'none';
  if(rotate&&Date.now()-flipped>rotate*1000)flip(1);
 }
@@ -270,10 +270,10 @@ function tick(){
 }
 setInterval(status,1000);
 fit();window.addEventListener('resize',function(){fit();sig=asked='';if(tiles.length){need();show()}});
-/* AMOLED: elke minuut een paar pixels verschuiven tegen inbranden */
+/* AMOLED: shift a few pixels every minute against burn-in */
 var s=0;setInterval(function(){s=(s+1)%8;var o=[[0,0],[2,0],[4,0],[4,2],[4,4],[2,4],[0,4],[0,2]][s];app.style.webkitTransform=app.style.transform='translate('+(o[0]-2)+'px,'+(o[1]-2)+'px)'},60000);
-/* Vegen of tikken bladert, een tik op een sessie opent die op de computer; de eerste tik gaat ook naar volledig scherm. */
-/* Geeft [sessie, programma, melding] van waar je tikt; in de balk is er altijd een melding, maar niet altijd een sessie. */
+/* A swipe or tap turns the page, a tap on a session opens it on the computer; the first tap also goes full screen. */
+/* Returns [session, program, message] of where you tap; in the bar there is always a message, but not always a session. */
 function row(e){
  var r=null;
  while(e&&e.getAttribute){
@@ -286,12 +286,12 @@ function row(e){
 var tt=0;
 function toast(s){var e=$('toast');e.firstChild.textContent=s;e.style.display='block';clearTimeout(tt);tt=setTimeout(function(){e.style.display='none'},3000)}
 function open(r){
- var x=new XMLHttpRequest();toast(tr('Wordt op de computer geopend in {n}…','Opening on the computer in {n}…').replace('{n}',APPS[r[1]]));
+ var x=new XMLHttpRequest();toast(tr('Opening on the computer in {n}…').replace('{n}',APPS[r[1]]));
  x.open('POST','/open/'+r[0]);x.setRequestHeader('X-Dashboard','1');x.timeout=10000;
  x.onload=function(){if(x.status!==204&&x.status!==429)x.onerror()};
- x.onerror=x.ontimeout=function(){delete gone[r[2]];toast(tr('Openen is niet gelukt','Could not open it'))};x.send();
+ x.onerror=x.ontimeout=function(){delete gone[r[2]];toast(tr('Could not open it'))};x.send();
 }
-/* De lijst kan tijdens het tikken ververst worden, dus de regel onthouden we bij het begin van de tik. */
+/* The list can be refreshed during the tap, so we remember the line at the start of the tap. */
 var sx=null,swiped=0,hit=null,hitAt=0;
 document.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;hit=row(e.target);hitAt=Date.now()});
 document.addEventListener('touchend',function(e){if(sx===null)return;var d=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(d)>40){swiped=Date.now();flip(d<0?1:-1)}});
@@ -301,29 +301,29 @@ document.addEventListener('click',function(ev){
  hitAt=0;if(r&&r[2]){gone[r[2]]=1;need();show()}if(r&&r[0])open(r);
  if(top&&!pane&&f&&!document.fullscreenElement&&!document.webkitFullscreenElement)f.call(e);else if(!r)flip(1);
 });
-/* Het venster op de computer heeft geen titelbalk: je versleept het aan elke plek. Na het verslepen komt
-   er soms toch een klik; pulled houdt die tegen tot de knop opnieuw wordt ingedrukt. */
+/* The window on the computer has no title bar: you can drag it by any spot. After dragging there is
+      sometimes still a click; pulled holds that back until the button is pressed again. */
 var pulled=false,from=null,hide=0;
 function labels(){
- var on=!!window.vastgezet,p=$('pin'),s=$('shut');
- p.title=on?tr('Niet meer altijd bovenop','Stop keeping on top'):tr('Altijd bovenop houden','Keep on top');p.setAttribute('aria-label',tr('Altijd bovenop houden','Keep on top'));p.setAttribute('aria-pressed',on);
- s.title=tr('Sluiten','Close');s.setAttribute('aria-label',s.title);
+ var on=!!window.pinned,p=$('pin'),s=$('shut');
+ p.title=on?tr('Stop keeping on top'):tr('Keep on top');p.setAttribute('aria-label',tr('Keep on top'));p.setAttribute('aria-pressed',on);
+ s.title=tr('Close');s.setAttribute('aria-label',s.title);
 }
 if(host){
  $('bar').style.display='block';labels();
  $('bar').addEventListener('click',function(e){e.stopPropagation()});
- $('pin').onclick=function(){window.vastgezet=!window.vastgezet;host.postMessage('vast:'+(window.vastgezet?1:0));labels()};
- $('shut').onclick=function(){host.postMessage('sluit')};
+ $('pin').onclick=function(){window.pinned=!window.pinned;host.postMessage('pin:'+(window.pinned?1:0));labels()};
+ $('shut').onclick=function(){host.postMessage('close')};
  document.addEventListener('mousedown',function(e){pulled=false;from=e.button===0&&!$('bar').contains(e.target)?[e.screenX,e.screenY]:null});
  document.addEventListener('mouseup',function(){from=null});
  document.addEventListener('mousemove',function(e){
   $('bar').className='on';clearTimeout(hide);hide=setTimeout(function(){$('bar').className=''},2000);
   if(!(e.buttons&1))from=null;
-  if(from&&Math.abs(e.screenX-from[0])+Math.abs(e.screenY-from[1])>4){from=null;pulled=true;host.postMessage('sleep')}
+  if(from&&Math.abs(e.screenX-from[0])+Math.abs(e.screenY-from[1])>4){from=null;pulled=true;host.postMessage('drag')}
  });
  document.documentElement.addEventListener('mouseleave',function(){$('bar').className=''});
 }
-/* Het voorbeeld in het instellingenscherm stuurt kleuren direct door tijdens het kiezen. */
+/* The preview in the settings page passes on colours directly while you are choosing. */
 if(!top)window.addEventListener('message',function(e){if(e.source===window.parent&&e.data&&e.data.colors){held=Date.now();theme(e.data.colors)}});
 theme({base:'#5fe0b0',sub:'#9fb0aa',text:'#e8ecea',background:'#000000'});
 status();tick();

@@ -1,8 +1,8 @@
-// Pack maakt een zip of tar.gz van een map, met vaste rechten en tijden. Zo geeft dezelfde code
-// overal hetzelfde archief, ook op Windows, waar bestanden geen uitvoerrecht kennen.
+// Pack makes a zip or tar.gz of a folder, with fixed permissions and times. This way the same code
+// gives the same archive everywhere, also on Windows, where files have no execute permission.
 //
-//	go run ./tools/pack uit.zip map
-//	go run ./tools/pack uit.tar.gz map
+//	go run ./tools/pack out.zip folder
+//	go run ./tools/pack out.tar.gz folder
 package main
 
 import (
@@ -23,7 +23,7 @@ import (
 func main() {
 	log.SetFlags(0)
 	if len(os.Args) != 3 {
-		log.Fatal("gebruik: pack <uit.zip|uit.tar.gz> <map>")
+		log.Fatal("usage: pack <out.zip|out.tar.gz> <folder>")
 	}
 	sec, _ := strconv.ParseInt(os.Getenv("SOURCE_DATE_EPOCH"), 10, 64)
 	if sec == 0 {
@@ -38,7 +38,7 @@ func main() {
 	}
 }
 
-// mode geeft programma's en scripts uitvoerrecht, op basis van hun inhoud.
+// mode gives programs and scripts execute permission, based on their contents.
 func mode(b []byte) fs.FileMode {
 	for _, magic := range []string{"#!", "\x7fELF", "\xcf\xfa\xed\xfe"} {
 		if bytes.HasPrefix(b, []byte(magic)) {
@@ -54,7 +54,7 @@ func pack(w io.Writer, name, dir string, at time.Time) error {
 		add, done = zipWriter(w, at)
 	}
 	parent := filepath.Dir(filepath.Clean(dir))
-	// WalkDir gaat op alfabet, dus de volgorde ligt vast.
+	// WalkDir goes in alphabetical order, so the order is fixed.
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err

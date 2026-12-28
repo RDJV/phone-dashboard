@@ -11,31 +11,31 @@ import (
 	"time"
 )
 
-// Opdrachten voor computers zonder scherm; linux/installeer.sh gebruikt ze.
+// Commands for computers without a screen; linux/install.sh uses them.
 //
-//	phones                         id, status, serienummer, model (tab-gescheiden)
-//	metrics                        id, standaardkeuze (- / x / G), groep, naam, waarde
+//	phones                         id, state, serial number, model (separated by tabs)
+//	metrics                        id, default choice (- / x / G), group, name, value
 //	set -config P -serial S -items a,b -big a [-name N]
 //
-// De app start zichzelf met "venster" voor een eigen venster op Windows; zie venster_windows.go.
-// Claude Code start hem met "claude-vraagt" als het op toestemming wacht; zie toestemming.go.
+// The app starts itself with "window" for a window of its own; see window.go.
+// Claude Code starts it with "claude-asks" when it is waiting for permission; see permission.go.
 func runCLI(cmd string, args []string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	setLang(envLang())
 	switch cmd {
-	case "venster":
+	case "window":
 		runWindow(args)
 	case askCommand:
 		if len(args) != 1 {
-			log.Fatal("map ontbreekt")
+			log.Fatal("folder missing")
 		}
 		if err := saveAsk(os.Stdin, args[0], time.Now()); err != nil {
 			log.Fatal(err)
 		}
 	case "phones":
 		if tools.find("adb") == "" {
-			log.Fatal("adb niet gevonden")
+			log.Fatal("adb not found")
 		}
 		out, err := output(ctx, tools.find("adb"), "devices", "-l")
 		if !strings.Contains(out, "List of devices") {
@@ -62,33 +62,33 @@ func runCLI(cmd string, args []string) bool {
 		}
 	case "set":
 		fs := flag.NewFlagSet("set", flag.ExitOnError)
-		path := fs.String("config", "", "pad naar config.json")
-		serial := fs.String("serial", "", "serienummer van de telefoon")
-		name := fs.String("name", "", "naam van de telefoon")
-		items := fs.String("items", "", "metric-id's, gescheiden door komma's")
-		big := fs.String("big", "", "metric-id's die groot staan")
+		path := fs.String("config", "", "path to config.json")
+		serial := fs.String("serial", "", "serial number of the phone")
+		name := fs.String("name", "", "name of the phone")
+		items := fs.String("items", "", "metric ids, separated by commas")
+		big := fs.String("big", "", "ids of the large metrics")
 		fs.Parse(args)
 		if *path == "" || *serial == "" || *items == "" {
-			log.Fatal("-config, -serial en -items zijn verplicht")
+			log.Fatal("-config, -serial and -items are required")
 		}
 		if err := os.MkdirAll(filepath.Dir(*path), 0o755); err != nil {
 			log.Fatal(err)
 		}
 		cfg, err := loadConfig(*path)
 		if err != nil {
-			log.Fatalf("config.json is niet leesbaar: %v", err)
+			log.Fatalf("cannot read config.json: %v", err)
 		}
 		by := map[string]Metric{}
 		for _, m := range measureOnce(ctx) {
 			by[m.ID] = m
 		}
-		old, _ := cfg.get(phoneID(*serial)) // kleuren blijven bij opnieuw instellen staan
+		old, _ := cfg.get(phoneID(*serial)) // the colours stay when a phone is set up again
 		d := DeviceConfig{Colors: old.Colors, Rotate: old.Rotate, Graph: old.Graph, Bluetooth: old.Bluetooth, Serial: *serial, Name: *name, Enabled: true, Items: []Item{}}
 		bigs := "," + *big + ","
 		for _, id := range strings.Split(*items, ",") {
 			m, ok := by[id]
 			if !ok {
-				log.Fatalf("onbekende metric: %s", id)
+				log.Fatalf("unknown metric: %s", id)
 			}
 			d.Items = append(d.Items, Item{ID: id, Label: m.Label, Unit: m.Unit, Kind: m.Kind, Big: strings.Contains(bigs, ","+id+",")})
 		}
@@ -104,7 +104,7 @@ func runCLI(cmd string, args []string) bool {
 	return true
 }
 
-// measureOnce meet twee keer, omdat CPU en netwerk een verschil in tijd nodig hebben.
+// measureOnce measures twice, because CPU and network need a difference in time.
 func measureOnce(ctx context.Context) []Metric {
 	s := newSampler()
 	if s.claude.root != "" {
@@ -118,7 +118,7 @@ func measureOnce(ctx context.Context) []Metric {
 func (m Metric) format() string {
 	switch {
 	case m.Kind == "list":
-		return tr("lijst", "list")
+		return tr("list")
 	case m.Text != "":
 		return m.Text
 	case m.Unit == "tokens" && m.Value != nil:

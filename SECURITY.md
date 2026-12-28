@@ -19,13 +19,14 @@ All tests run in CI and before every build.
 | Prompts, commands and full paths never appear on a screen | Only descriptions and file names are kept | `TestClaude` |
 | Reporting permission requests keeps nothing but the session id and the time | The hook ignores the rest of what Claude Code sends | `TestSaveAsk` |
 | The settings of Claude Code change only when the user turns that on, and only by one hook | Everything else in the file stays; a file the app cannot read is left alone | `TestWithHook`, `TestClaudeHook` |
-| The app only installs the intended `adb` | Fixed version and checksum | `TestInstallADB`, weekly `scripts/controleer-adb.sh` |
-| On a Linux server, only the administrator can change settings or control the phone | `-no-settings`, own user, `adb` on a private socket | `linux/test-installatie.sh` |
+| The app only installs the intended `adb` | Fixed version and checksum | `TestInstallADB`, weekly `scripts/check-adb.sh` |
+| On a Linux server, only the administrator can change settings or control the phone | `-no-settings`, own user, `adb` on a private socket | `linux/test-install.sh` |
 | Over Bluetooth, a phone reaches only its own screen and not the settings | The same routes as port 8765, with the device filled in by the computer. No port is opened | `TestBluetoothReach` |
 | The computer only connects over Bluetooth to a device that the user paired and chose | The address must be in the settings and in the paired list of Windows or macOS | `TestBluetoothNeverCallsUnpaired`, `TestBluetoothSettings` |
 | Others nearby cannot read along over Bluetooth | The phone demands pairing and encryption from the system, and so does a Windows computer. A Mac only checks that the phone is paired | No automatic test; checked by reading `btDial`, `macDial` and `Link.java` |
-| The Android app cannot send anything over the internet | It does not ask for the internet permission | `android/bouw.sh` stops if it does |
-| An update of the Android app comes from this project | Permanent signing key, kept in the repository secrets | `android/bouw.sh` compares it with `android/sleutel.sha256` |
+| The Android app cannot send anything over the internet | It does not ask for the internet permission | `android/build.sh` stops if it does |
+| An update of the Android app comes from this project | Permanent signing key, kept in the repository secrets | `android/build.sh` compares it with `android/key.sha256` |
+| The program only updates to a release of this project, also if someone gets into the GitHub account | The release is built again and signed on the owner's computer, with a key that is not on GitHub. The signature covers the version, so an old release cannot pose as a new one | `TestUpdateOnlyOffersSignedNewer`, `TestUpdateInstall`, `scripts/test-update.sh` |
 | No known vulnerabilities | Pinned dependencies | `govulncheck` in CI and weekly |
 
 ## Known risks
@@ -51,3 +52,13 @@ The owner accepted these risks too on 2026-12-28, with the same review date.
 | Another app on the phone with Bluetooth access can pose as the app, read the dashboard and open a session on the computer | The computer recognises the phone, not the app. Prompts, commands and settings stay out of reach |
 | Everyone who can change the repository can use the signing key | GitHub needs it to build a release. The key is not readable for visitors or pull requests from forks |
 | A lost signing key means that nobody can update the app any more | Android demands the same key. The owner has to keep a backup outside GitHub |
+
+### New with updates
+
+The owner chose this approach on 2026-12-28, with the same review date.
+
+| Risk | Why it remains |
+|---|---|
+| GitHub sees the IP address of computers that check for a new version | The check asks only for the latest version number and can be turned off |
+| A lost update key means that everyone has to download the next version by hand | Programs accept no other key. The owner has to keep a backup |
+| Someone who controls the GitHub account can hold back updates | The program then sees no new version. It never installs a false one |

@@ -1,40 +1,40 @@
 #!/usr/bin/env bash
-# Test en bouwt de app voor Windows (x64), Mac (Apple Silicon) en Linux (x64 en arm64). Nodig: Go.
-# Het versienummer staat in VERSION. Pas als alles gelukt is, vervangt de nieuwe build de map dist.
+# Tests and builds the app for Windows (x64), Mac (Apple Silicon) and Linux (x64 and arm64). Needs Go.
+# The version number is in VERSION. The new build only replaces the dist folder once everything worked.
 set -euo pipefail
 cd "$(dirname "$0")"
 V=$(tr -d '[:space:]' <VERSION)
 export CGO_ENABLED=0
 
-# De Android-app zit in het programma. android/bouw.sh maakt hem vooraf, want dat vraagt andere hulpmiddelen.
+# The Android app is inside the program. android/build.sh makes it beforehand, because that needs other tools.
 APK=android/apk/phone-dashboard.apk
 if [[ ! -e $APK ]]; then
-    echo "Let op: zonder android/bouw.sh komt de Android-app er niet in." >&2
+    echo "Note: without android/build.sh the Android app is not included." >&2
 elif [[ -n $(find VERSION android/src android/res android/AndroidManifest.xml web/display.html web/lang -newer "$APK") ]]; then
-    echo "De Android-app is ouder dan de code; draai eerst android/bouw.sh." >&2
+    echo "The Android app is older than the code; run android/build.sh first." >&2
     exit 1
 fi
 
-go run ./tools/winres rsrc_windows_amd64.syso # naam, versie en logo van de exe
+go run ./tools/winres rsrc_windows_amd64.syso # name, version and logo of the exe
 go vet ./...
 go test -count=1 ./...
 
-# Een vaste tijd in de archieven, zodat dezelfde commit hetzelfde archief geeft.
+# A fixed time in the archives, so that the same commit gives the same archive.
 SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || date +%s)}
 export SOURCE_DATE_EPOCH
 D=dist.new
 rm -rf "$D"
 mkdir -p "$D/windows" "$D/mac" "$D/linux"
-bouw() { # bouw <os> <processor> <uitvoer> [extra ldflags]
+build() { # build <os> <processor> <output> [extra ldflags]
     GOOS=$1 GOARCH=$2 go build -trimpath -buildvcs=false -ldflags "-s -w ${4:-}" -o "$3" .
 }
 
-bouw windows amd64 "$D/windows/phone-dashboard.exe" "-H windowsgui"
+build windows amd64 "$D/windows/phone-dashboard.exe" "-H windowsgui"
 
 APP="$D/mac/Phone Dashboard.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp logo/phone-dashboard.icns LICENSE THIRD-PARTY-LICENSES.txt "$APP/Contents/Resources/"
-bouw darwin arm64 "$APP/Contents/MacOS/phone-dashboard"
+build darwin arm64 "$APP/Contents/MacOS/phone-dashboard"
 cat >"$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -54,20 +54,20 @@ P
 
 L=$D/linux/phone-dashboard
 mkdir -p "$L"
-for a in amd64 arm64; do bouw linux "$a" "$L/phone-dashboard-$a"; done
-cp -R linux/installeer.sh linux/talen LICENSE THIRD-PARTY-LICENSES.txt "$L/"
+for a in amd64 arm64; do build linux "$a" "$L/phone-dashboard-$a"; done
+cp -R linux/install.sh linux/lang LICENSE THIRD-PARTY-LICENSES.txt "$L/"
 
-# Start de build voor deze computer en controleer dat hij de bedoelde versie heeft.
+# Start the build for this computer and check that it has the intended version.
 case $(uname -s)-$(uname -m) in
-    MINGW*-x86_64 | MSYS*-x86_64) zelf=$D/windows/phone-dashboard.exe ;;
-    Linux-x86_64) zelf=$L/phone-dashboard-amd64 ;;
-    Linux-aarch64) zelf=$L/phone-dashboard-arm64 ;;
-    Darwin-arm64) zelf="$APP/Contents/MacOS/phone-dashboard" ;;
-    *) zelf='' ;;
+    MINGW*-x86_64 | MSYS*-x86_64) self=$D/windows/phone-dashboard.exe ;;
+    Linux-x86_64) self=$L/phone-dashboard-amd64 ;;
+    Linux-aarch64) self=$L/phone-dashboard-arm64 ;;
+    Darwin-arm64) self="$APP/Contents/MacOS/phone-dashboard" ;;
+    *) self='' ;;
 esac
-if [[ -n $zelf ]]; then
-    kreeg=$("$zelf" -version | tr -d '[:space:]')
-    [[ $kreeg == "$V" ]] || { echo "De build meldt versie '$kreeg', verwacht '$V'." >&2; exit 1; }
+if [[ -n $self ]]; then
+    got=$("$self" -version | tr -d '[:space:]')
+    [[ $got == "$V" ]] || { echo "The build reports version '$got', expected '$V'." >&2; exit 1; }
 fi
 
 go run ./tools/pack "$D/mac/phone-dashboard-mac.zip" "$APP"
@@ -76,18 +76,18 @@ rm -rf "$APP" "$L"
 if [[ -e $APK ]]; then mkdir "$D/android" && cp "$APK" "$D/android/"; fi
 (cd "$D" && sha256sum -- */* >SHA256SUMS)
 
-# Windows houdt een nieuwe exe soms even vast, bijvoorbeeld voor een virusscan.
-verplaats() {
+# Windows sometimes holds on to a new exe, for example for a virus scan.
+move() {
     for _ in {1..20}; do mv "$1" "$2" 2>/dev/null && return; sleep 0.5; done
     return 1
 }
 rm -rf dist.old
-if [[ -e dist ]]; then verplaats dist dist.old || { echo "dist is in gebruik; stop de app en probeer het opnieuw." >&2; exit 1; }; fi
-if ! verplaats "$D" dist; then
-    if [[ -e dist.old ]]; then verplaats dist.old dist || true; fi
-    echo "De nieuwe build staat in $D, maar kon dist niet vervangen." >&2
+if [[ -e dist ]]; then move dist dist.old || { echo "dist is in use; stop the app and try again." >&2; exit 1; }; fi
+if ! move "$D" dist; then
+    if [[ -e dist.old ]]; then move dist.old dist || true; fi
+    echo "The new build is in $D, but could not replace dist." >&2
     exit 1
 fi
 rm -rf dist.old
-echo "Versie $V staat in dist:"
+echo "Version $V is in dist:"
 cat dist/SHA256SUMS

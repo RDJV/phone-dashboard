@@ -95,7 +95,7 @@ Good to know:
   - The measurements are kept in memory only, so the charts start again when the app restarts.
 - Choose a colour theme or set the main, secondary, text and background colours yourself. Orange and
   red are reserved for high values, such as temperatures and plan limits.
-- **App colours** at the top changes the settings window itself: automatic (light or dark, like your
+- **App settings** at the top changes the colours of the settings window itself: automatic (light or dark, like your
   computer), the same as the selected device, or your own colours. Colours that are hard to read are
   adjusted slightly there, so the window always stays usable.
 - No phone or tablet at hand? Click **Show on this computer** under the preview. See
@@ -207,24 +207,41 @@ on another computer. The Linux service runs as its own user and cannot see these
 
 The session file format is internal to Claude Code and can change with an update.
 
+## New versions
+
+The settings window shows a bar when there is a new version.
+
+- **Windows and Mac:** click **Update**. The program downloads the new version, checks that it comes from this project,
+  replaces itself and starts again. Your settings stay. If the new version does not start, the previous one comes back.
+  On a Mac the app must be in the Applications folder, and macOS can ask for access to Bluetooth again.
+- **Linux server:** download the new file and run the wizard again, as described below. The service does not check for
+  new versions and cannot replace itself.
+- **Android app:** if the app on a device is older than the program, the settings window says so at that device. Connect
+  the cable and click **Update the app**.
+
+The program asks GitHub for the latest version when it starts and then once a day. It installs nothing by itself. Turn
+this off under **App settings**; **Check now** keeps working.
+
+Versions up to 0.16.0 do not have this yet, so download the next version yourself.
+
 ## Linux server
 
 Requires systemd and an x64 or arm64 processor. Download `phone-dashboard-linux.tar.gz` from the
 [latest release](../../releases/latest), copy it to the server and run:
 
     tar xzf phone-dashboard-linux.tar.gz
-    sudo bash phone-dashboard/installeer.sh
+    sudo bash phone-dashboard/install.sh
 
 The wizard installs `adb`, waits for the phone, lets you choose metrics and sets up a systemd service
 that starts with the server. It follows the system language; use
-`sudo TD_LANG=en bash phone-dashboard/installeer.sh` to force English. The other codes are `nl`, `de`,
+`sudo TD_LANG=en bash phone-dashboard/install.sh` to force English. The other codes are `nl`, `de`,
 `fr`, `es`, `it`, `nb` and `sv`.
 
 | To | Run |
 |---|---|
 | Change your choices | the wizard again |
-| Open the settings window for a while | `sudo bash phone-dashboard/installeer.sh --settings` |
-| Uninstall, including settings | `sudo bash phone-dashboard/installeer.sh --remove` |
+| Open the settings window for a while | `sudo bash phone-dashboard/install.sh --settings` |
+| Uninstall, including settings | `sudo bash phone-dashboard/install.sh --remove` |
 | See the status | `systemctl status phone-dashboard` |
 | Read the log | `journalctl -u phone-dashboard` |
 
@@ -249,7 +266,7 @@ your own computer first, because it uses the same ports. Then run this command t
 
 `log.txt` is kept when the app restarts. Above 1 MB it is renamed to `log.1.txt` at the next start.
 
-On Windows and Mac, the folder `vensters` next to `config.json` holds the place of each window. On Windows,
+On Windows and Mac, the folder `windows` next to `config.json` holds the place of each window. On Windows,
 `%LocalAppData%\phone-dashboard\webview2` holds the browser data of the windows.
 
 On Windows, **Install adb** puts `adb` in `%LocalAppData%\phone-dashboard\platform-tools`.
@@ -291,7 +308,8 @@ Releases on GitHub contain a `SHA256SUMS` file. Put it in the same folder as you
     sha256sum -c --ignore-missing SHA256SUMS
 
 On Windows, compare the output of `Get-FileHash phone-dashboard.exe` with the file. The programs are
-not signed by Apple or Microsoft.
+not signed by Apple or Microsoft. `SHA256SUMS.sig` is for the program itself: it only updates to a release with a valid
+signature.
 
 ## Command line
 
@@ -322,36 +340,40 @@ Written in Go, with plain HTML and JavaScript for the two screens. You need the 
 |---|---|
 | Test | `go test ./...` |
 | Build for Windows | `.\build.ps1` |
-| Build the Android app | `android/bouw.sh` (in Git Bash on Windows) |
+| Build the Android app | `android/build.sh` (in Git Bash on Windows) |
 | Build for all systems | `./build.sh` (in Git Bash on Windows) |
-| Check whether the built-in `adb` version is still current | `scripts/controleer-adb.sh` |
-| Release | raise `VERSION`, merge, then push a tag such as `v0.10.0` |
+| Check whether the built-in `adb` version is still current | `scripts/check-adb.sh` |
+| Release | raise `VERSION`, merge, then push a tag such as `v0.10.0`. When GitHub is done, run `scripts/sign-release.sh v0.10.0`; the top of that script says what it needs |
 
 Both build scripts run the tests first and leave the previous build alone if anything fails.
 `build.sh` replaces the whole `dist/` folder, so do not keep other files there. Stop the app before
 building: Windows locks a running `.exe`.
 
-The Android app needs no Gradle. `android/bouw.sh` uses a JDK (17 or newer, in `JAVA_HOME`) and the Android SDK
+The Android app needs no Gradle. `android/build.sh` uses a JDK (17 or newer, in `JAVA_HOME`) and the Android SDK
 with platform 36 and build-tools 36.1.0 (in `ANDROID_HOME`). Build it before the other builds, because the
 Windows program carries the app along to install it over the cable. Without the app everything else still
 builds.
 
 Android only updates an app that is signed with the same key. A release takes that key from the repository
 secrets `ANDROID_KEYSTORE` (the keystore in base64) and `ANDROID_KEYSTORE_PASS`, and stops if it does not match
-`android/sleutel.sha256`. Your own builds use a test key, so remove the app from the phone before you switch
+`android/key.sha256`. Your own builds use a test key, so remove the app from the phone before you switch
 between the two. In a fork, use your own key, replace the fingerprint and change the package name.
 
-Set `BUNDLETOOL` to the path of Google's `bundletool-all-1.18.3.jar` to also make `android/uit/phone-dashboard.aab`,
-the format for the Play Store. The texts and pictures for the store are in `winkel/`.
+Programs only update to a release that is signed with a second key, which is not on GitHub. `scripts/sign-release.sh`
+builds the release again on your own computer and signs it only if every file is identical. Until then, nobody is offered
+that version. In a fork, make your own key with `go run ./tools/sign -new <file>` and change the address in `update.go`.
 
-GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, opens the Mac app, installs the Linux
+Set `BUNDLETOOL` to the path of Google's `bundletool-all-1.18.3.jar` to also make `android/out/phone-dashboard.aab`,
+the format for the Play Store. The texts and pictures for the store are in `store/`.
+
+GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, opens the Mac app, lets the Windows and Mac programs update themselves, installs the Linux
 service for real, and checks for known vulnerabilities. A weekly run repeats the vulnerability check and
-looks for a newer `adb`. `scripts/bescherm-main.sh` makes these checks mandatory for `main`; on a private
+looks for a newer `adb`. `scripts/protect-main.sh` makes these checks mandatory for `main`; on a private
 repository that needs GitHub Pro.
 
 After adding or updating a package, run `go run ./tools/licenses`. A test fails if you forget.
 
-If you add or change a text, update it in every `web/lang/*.json` or `linux/talen/*.sh` file too.
+If you add or change a text, update it in every `web/lang/*.json` or `linux/lang/*.sh` file too.
 `go test ./...` reports what is missing. The texts of the Android app are in `android/res/values*/strings.xml`;
 no test covers those.
 
@@ -359,22 +381,24 @@ no test covers those.
 |---|---|
 | `main.go`, `log.go` | Startup, ports and log; a second start only opens the window |
 | `metrics.go`, `lhm.go`, `proc.go`, `platform_*.go` | Measurements, with the differences per system |
-| `geschiedenis.go` | The measurements of the last day, for the charts |
+| `history.go` | The measurements of the last day, for the charts |
 | `claude.go` | Reads the Claude Code session files |
 | `open.go` | Opens a session in VS Code or the Claude app |
 | `usage.go` | Fetches the plan limits |
-| `toestemming.go` | The hook that reports permission requests, and the change in the settings of Claude Code |
+| `permission.go` | The hook that reports permission requests, and the change in the settings of Claude Code |
 | `phones.go` | Phones, through `adb` |
 | `bluetooth.go`, `bluetooth_windows.go`, `bluetooth_darwin.go` | The Bluetooth connection, and the parts for Windows and Mac |
 | `android/` | The Android app that shows the dashboard over Bluetooth |
-| `winkel/` | Texts, pictures and steps for the Play Store |
+| `store/` | Texts, pictures and steps for the Play Store |
+| `update.go`, `internal/release/`, `update.pub` | Updates the program, and checks the signature of a release |
+| `tools/sign/`, `scripts/sign-release.sh` | Signs a release |
 | `adb_install.go` | Downloads `adb` on Windows; the version and checksum are in `platform_windows.go` |
 | `server.go`, `config.go` | Web server and settings |
-| `venster.go`, `venster_windows.go`, `venster_darwin.go` | The app's own windows on Windows and Mac |
+| `window.go`, `window_windows.go`, `window_darwin.go` | The app's own windows on Windows and Mac |
 | `cocoa_darwin.go` | Talks to macOS, without a C compiler |
-| `cli.go`, `linux/installeer.sh` | Commands and the wizard for servers |
-| `lang.go` | Languages. English and Dutch sit side by side in the code |
-| `web/lang/*.json`, `linux/talen/*.sh` | The other languages, with the English text as key |
+| `cli.go`, `linux/install.sh` | Commands and the wizard for servers |
+| `lang.go` | Languages. The code holds the English texts |
+| `web/lang/*.json`, `linux/lang/*.sh` | The other languages, with the English text as key |
 | `web/settings.html`, `web/display.html` | The settings window and the phone screen |
 | `logo/` | The logo. The `.ico` (Windows) and `.icns` (Mac) are made from `logo.svg` |
 | `tools/winres/` | Puts the name, version and logo in the Windows program |

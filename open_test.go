@@ -28,7 +28,7 @@ func TestOpenSession(t *testing.T) {
 	var calls []string
 	var fail error
 	a := &App{cfg: &Config{}, sampler: &Sampler{claude: c}, opener: &opener{
-		folder: func(_ context.Context, d string) { calls = append(calls, "map "+d) },
+		folder: func(_ context.Context, d string) { calls = append(calls, "folder "+d) },
 		url:    func(u string) error { calls = append(calls, u); return fail },
 	}}
 	h := localOnly(a.displayRoutes())
@@ -46,13 +46,13 @@ func TestOpenSession(t *testing.T) {
 		code             int
 		want             []string
 	}{
-		{"vs code", vs, "1", 204, []string{"map " + dir, "vscode://anthropic.claude-code/open?session=" + vs}},
+		{"vs code", vs, "1", 204, []string{"folder " + dir, "vscode://anthropic.claude-code/open?session=" + vs}},
 		{"claude-app", desk, "1", 204, []string{"claude://resume?session=" + desk}},
-		{"zonder header", vs, "", 403, nil},
+		{"without header", vs, "", 403, nil},
 		{"terminal", term, "1", 404, nil},
-		{"niet meer in de lijst", old, "1", 404, nil},
-		{"onbekend", "55555555-5555-4555-8555-555555555555", "1", 404, nil},
-		{"vreemd id", "..%2Fx&y", "1", 404, nil},
+		{"no longer in the list", old, "1", 404, nil},
+		{"unknown", "55555555-5555-4555-8555-555555555555", "1", 404, nil},
+		{"odd id", "..%2Fx&y", "1", 404, nil},
 	} {
 		calls, a.opener.next = nil, time.Time{}
 		if got := do(x.id, x.header); got != x.code || !slices.Equal(calls, x.want) {
@@ -61,11 +61,11 @@ func TestOpenSession(t *testing.T) {
 	}
 	calls, a.opener.next = nil, time.Time{}
 	if do(vs, "1") != 204 || do(vs, "1") != http.StatusTooManyRequests || len(calls) != 2 {
-		t.Errorf("twee keer tikken: %q", calls)
+		t.Errorf("tapping twice: %q", calls)
 	}
-	fail, a.opener.next = errors.New("kapot"), time.Time{}
+	fail, a.opener.next = errors.New("broken"), time.Time{}
 	if do(vs, "1") != 500 {
-		t.Error("een fout hoort zichtbaar te zijn")
+		t.Error("an error should be visible")
 	}
 	rows, _, _ := c.live(now)
 	for _, r := range rows {

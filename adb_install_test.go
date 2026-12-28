@@ -21,7 +21,7 @@ func adbZip(t *testing.T, names ...string) []byte {
 		if err != nil {
 			t.Fatal(err)
 		}
-		w.Write([]byte("inhoud van " + n))
+		w.Write([]byte("contents of " + n))
 	}
 	z.Close()
 	return b.Bytes()
@@ -37,10 +37,10 @@ func TestInstallADB(t *testing.T) {
 		code   int
 		ok     bool
 	}{
-		{"goed", good, false, 200, true},
-		{"verkeerde controlesom", good, true, 200, false},
-		{"bestand ontbreekt", half, false, 200, false},
-		{"niet gevonden", good, false, 404, false},
+		{"good", good, false, 200, true},
+		{"wrong checksum", good, true, 200, false},
+		{"file missing", half, false, 200, false},
+		{"not found", good, false, 404, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -56,7 +56,7 @@ func TestInstallADB(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "app", "platform-tools")
 			err := (&adbInstaller{url: srv.URL, sum: sum, dir: dir}).install()
 			if (err == nil) != c.ok {
-				t.Fatalf("fout: %v", err)
+				t.Fatalf("error: %v", err)
 			}
 			got, _ := os.ReadDir(dir)
 			want := 0
@@ -64,10 +64,10 @@ func TestInstallADB(t *testing.T) {
 				want = len(adbFiles)
 			}
 			if len(got) != want {
-				t.Fatalf("%d bestanden, verwacht %d", len(got), want)
+				t.Fatalf("%d files, want %d", len(got), want)
 			}
 			if _, err := os.Stat(dir + ".new"); err == nil {
-				t.Fatal("tijdelijke map is blijven staan")
+				t.Fatal("temporary folder was left behind")
 			}
 		})
 	}
@@ -77,12 +77,12 @@ func TestSensorTip(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "config.json")
 	c, err := loadConfig(p)
 	if err != nil || c.sensorTipHidden() {
-		t.Fatal("tip hoort eerst zichtbaar te zijn", err)
+		t.Fatal("the tip should be visible at first", err)
 	}
 	if err := c.hideSensorTip(); err != nil {
 		t.Fatal(err)
 	}
 	if c, err = loadConfig(p); err != nil || !c.sensorTipHidden() {
-		t.Fatal("wegklikken is niet bewaard", err)
+		t.Fatal("dismissing it was not saved", err)
 	}
 }

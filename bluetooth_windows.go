@@ -44,12 +44,12 @@ type btInfo struct {
 
 func systemRadio() *btRadio {
 	if bthFindFirst.Find() != nil {
-		return nil // bijvoorbeeld Windows Server
+		return nil // for example Windows Server
 	}
 	return &btRadio{paired: btPaired, dial: btDial, setup: "ms-settings:bluetooth"}
 }
 
-// btPaired leest de lijst van Windows en zoekt niet in de omgeving, dus dit is snel.
+// btPaired reads the list of Windows and does not search the surroundings, so this is quick.
 func btPaired() (out []btDevice, err error) {
 	q := btSearch{authenticated: 1, remembered: 1}
 	q.size = uint32(unsafe.Sizeof(q))
@@ -60,11 +60,11 @@ func btPaired() (out []btDevice, err error) {
 		if errors.Is(e, windows.ERROR_NO_MORE_ITEMS) {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("gekoppelde toestellen opvragen: %w", e)
+		return nil, fmt.Errorf("listing the paired devices: %w", e)
 	}
 	defer bthFindClose.Call(h)
 	for {
-		// Alleen computers (ook tablets) en telefoons; geen koptelefoons, muizen en dergelijke.
+		// Only computers (tablets too) and phones; no headphones, mice and such.
 		if major := d.class >> 8 & 0x1f; d.authenticated != 0 && (major == 1 || major == 2) {
 			out = append(out, btDevice{formatBTAddr(d.addr), windows.UTF16ToString(d.name[:])})
 		}
@@ -99,7 +99,7 @@ func btDial(addr uint64) (io.ReadWriteCloser, error) {
 	for _, o := range []int{soBTHAuthenticate, soBTHEncrypt} {
 		if err := windows.SetsockoptInt(h, solRFCOMM, o, 1); err != nil {
 			windows.Closesocket(h)
-			return nil, fmt.Errorf("versleuteling: %w", err)
+			return nil, fmt.Errorf("encryption: %w", err)
 		}
 	}
 	if err := windows.Connect(h, &windows.SockaddrBth{BtAddr: addr, ServiceClassId: service}); err != nil {

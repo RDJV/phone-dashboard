@@ -10,15 +10,15 @@ import (
 	"sync/atomic"
 )
 
-// Nederlands en Engels staan als paar bij elkaar in de code: tr("Nederlands", "English").
-// De andere talen staan in web/lang/<taal>.json, met de Engelse tekst als sleutel.
-var langs = []string{"nl", "en", "de", "fr", "es", "it", "nb", "sv"}
+// The code holds the English texts: tr("English text"). The other languages are in
+// web/lang/<language>.json, with the English text as the key.
+var langs = []string{"en", "nl", "de", "fr", "es", "it", "nb", "sv"}
 
 var texts = loadTexts()
 
 func loadTexts() map[string]map[string]string {
 	all := map[string]map[string]string{}
-	for _, l := range langs[2:] {
+	for _, l := range langs[1:] {
 		b, err := webFS.ReadFile("web/lang/" + l + ".json")
 		if err != nil {
 			panic(err)
@@ -38,7 +38,7 @@ func curLang() string {
 	if l, ok := lang.Load().(string); ok {
 		return l
 	}
-	return "nl"
+	return "en"
 }
 
 func setLang(l string) {
@@ -50,18 +50,14 @@ func setLang(l string) {
 
 func validLang(l string) bool { return slices.Contains(langs, l) }
 
-func tr(nl, en string) string {
-	l := curLang()
-	if l == "nl" {
-		return nl
-	}
-	if s := texts[l][en]; s != "" {
+func tr(en string) string {
+	if s := texts[curLang()][en]; s != "" {
 		return s
 	}
 	return en
 }
 
-// withTexts zet in een pagina de vertalingen die daar voorkomen.
+// withTexts puts the translations that a page uses into that page.
 func withTexts(page []byte) []byte {
 	out := map[string]map[string]string{}
 	for l, m := range texts {
@@ -76,7 +72,7 @@ func withTexts(page []byte) []byte {
 	return bytes.Replace(page, []byte("/*TEXTS*/{}"), b, 1)
 }
 
-// parseLang maakt van bijvoorbeeld "nl_NL.UTF-8" de taal "nl", of "" als we die niet kennen.
+// parseLang turns for example "nl_NL.UTF-8" into the language "nl", or "" if we do not know it.
 func parseLang(s string) string {
 	l := strings.ToLower(s)
 	if i := strings.IndexAny(l, "_-.@"); i >= 0 {
@@ -91,7 +87,7 @@ func parseLang(s string) string {
 	return l
 }
 
-// envLang leidt de taal af uit de omgeving; TD_LANG gaat voor.
+// envLang derives the language from the environment; TD_LANG goes first.
 func envLang() string {
 	for _, k := range []string{"TD_LANG", "LC_ALL", "LC_MESSAGES", "LANG"} {
 		if v := os.Getenv(k); v != "" {
@@ -114,7 +110,7 @@ func decimal(s string) string {
 func fmtTokens(n int64) string {
 	switch {
 	case n >= 999_500:
-		return decimal(fmt.Sprintf("%.1f", float64(n)/1e6)) + tr(" mln", "M")
+		return decimal(fmt.Sprintf("%.1f", float64(n)/1e6)) + tr("M")
 	case n >= 1000:
 		return fmt.Sprintf("%.0fk", float64(n)/1e3)
 	}

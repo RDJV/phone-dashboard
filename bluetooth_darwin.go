@@ -18,8 +18,8 @@ import (
 
 func systemRadio() *btRadio {
 	startCocoa()
-	// Zonder uitleg in Info.plist stopt macOS het hele programma zodra het Bluetooth gebruikt. Die
-	// uitleg ontbreekt als het programma los draait, buiten de app.
+	// Without an explanation in Info.plist, macOS stops the whole program as soon as it uses Bluetooth. That
+	// explanation is missing when the program runs on its own, outside the app.
 	explained := false
 	onMain(func() {
 		explained = class("NSBundle").Send(sel("mainBundle")).Send(sel("objectForInfoDictionaryKey:"), nsString("NSBluetoothAlwaysUsageDescription")) != 0
@@ -32,11 +32,11 @@ func systemRadio() *btRadio {
 
 var askAccess sync.Once
 
-// macPaired leest de lijst van macOS. De eerste keer vraagt macOS de gebruiker om toestemming.
+// macPaired reads the list of macOS. The first time, macOS asks the user for permission.
 func macPaired() (out []btDevice, err error) {
 	onMain(func() {
 		if a := objc.Send[int](class("CBCentralManager"), sel("authorization")); a != 3 {
-			if a == 0 { // nog niet gevraagd; dit object maken stelt de vraag
+			if a == 0 { // not asked yet; creating this object asks the question
 				askAccess.Do(func() {
 					class("CBCentralManager").Send(sel("alloc")).Send(sel("initWithDelegate:queue:"), objc.ID(0), objc.ID(0))
 				})
@@ -47,7 +47,7 @@ func macPaired() (out []btDevice, err error) {
 		list := class("IOBluetoothDevice").Send(sel("pairedDevices"))
 		for i := range objc.Send[uint](list, sel("count")) {
 			d := list.Send(sel("objectAtIndex:"), i)
-			// Alleen computers (ook tablets) en telefoons; geen koptelefoons, muizen en dergelijke.
+			// Only computers (tablets too) and phones; no headphones, mice and such.
 			if major := objc.Send[uint32](d, sel("deviceClassMajor")); major != 1 && major != 2 {
 				continue
 			}
@@ -60,10 +60,10 @@ func macPaired() (out []btDevice, err error) {
 	return
 }
 
-// macPeer hoort bij een toestel en blijft bestaan: macOS kan nog berichten sturen over een poging die
-// al is opgegeven.
+// macPeer belongs to a device and stays around: macOS can still send messages about an attempt that
+// was already given up.
 type macPeer struct {
-	mu       sync.Mutex // een poging tegelijk
+	mu       sync.Mutex // one attempt at a time
 	delegate objc.ID
 	device   objc.ID
 	services chan int32
@@ -91,16 +91,16 @@ func macPeerFor(addr uint64) (*macPeer, error) {
 		}
 	})
 	if p.device == 0 {
-		return nil, errors.New("macOS kent dit toestel niet")
+		return nil, errors.New("macOS does not know this device")
 	}
 	macByID.Store(p.delegate, p)
 	macPeers[addr] = p
 	return p, nil
 }
 
-// macLink is een open kanaal. Berichten van macOS komen op de hoofdthread en mogen niet wachten.
+// macLink is an open channel. Messages from macOS arrive on the main thread and must not wait.
 type macLink struct {
-	channel objc.ID // alleen op de hoofdthread
+	channel objc.ID // only on the main thread
 	mtu     int
 	opened  chan int32
 	wrote   chan int32
@@ -113,7 +113,7 @@ type macLink struct {
 	ended bool
 }
 
-const macMaxIn = 1 << 20 // de telefoon stuurt alleen korte verzoeken
+const macMaxIn = 1 << 20 // the phone only sends short requests
 
 func newMacLink() *macLink {
 	l := &macLink{opened: make(chan int32, 1), wrote: make(chan int32, 1), closed: make(chan struct{})}
@@ -165,7 +165,7 @@ func (l *macLink) Write(b []byte) (int, error) {
 		var st int32
 		onMain(func() {
 			select {
-			case <-l.closed: // dan bestaat het kanaal niet meer
+			case <-l.closed: // then the channel no longer exists
 				st = -1
 			default:
 				st = objc.Send[int32](l.channel, sel("writeAsync:length:refcon:"), unsafe.Pointer(&part[0]), uint16(len(part)), unsafe.Pointer(nil))
@@ -180,7 +180,7 @@ func (l *macLink) Write(b []byte) (int, error) {
 				st = -2
 			}
 		}
-		runtime.KeepAlive(b) // macOS leest eruit tot het klaar meldt
+		runtime.KeepAlive(b) // macOS reads from it until it reports that it is done
 		if st != 0 {
 			return done, macError("versturen", st)
 		}
@@ -202,7 +202,7 @@ func (l *macLink) Close() error {
 	return nil
 }
 
-func macError(what string, st int32) error { return fmt.Errorf("%s: macOS-code %#x", what, uint32(st)) }
+func macError(what string, st int32) error { return fmt.Errorf("%s: macOS code %#x", what, uint32(st)) }
 
 func tell(c chan int32, st int32) {
 	select {
@@ -211,7 +211,7 @@ func tell(c chan int32, st int32) {
 	}
 }
 
-// current geeft de verbinding waar een bericht over gaat, of nil als die al is opgegeven.
+// current returns the connection that a message is about, or nil if it was already given up.
 func current(self, channel objc.ID) *macLink {
 	if p, ok := macByID.Load(self); ok {
 		if l := p.(*macPeer).link.Load(); l != nil && l.channel == channel {
@@ -264,7 +264,7 @@ func macDial(addr uint64) (io.ReadWriteCloser, error) {
 	p.link.Store(l)
 	var st int32
 	onMain(func() {
-		// Het kanaal komt terug via de verwijzing; de telefoon eist koppeling en versleuteling.
+		// The channel comes back through the reference; the phone requires pairing and encryption.
 		c := new(objc.ID)
 		if st = objc.Send[int32](p.device, sel("openRFCOMMChannelAsync:withChannelID:delegate:"), unsafe.Pointer(c), id, p.delegate); *c != 0 {
 			l.channel = (*c).Send(sel("retain"))
@@ -282,21 +282,21 @@ func macDial(addr uint64) (io.ReadWriteCloser, error) {
 	if st == 0 {
 		onMain(func() {
 			l.mtu = int(objc.Send[uint16](l.channel, sel("getMTU")))
-			// Of macOS dit betrouwbaar meldt is nog niet bekend, dus het staat alleen in het logboek.
-			log.Printf("Bluetooth: verbonden; blokgrootte %d, versleuteling volgens macOS %d", l.mtu, objc.Send[uint8](p.device, sel("getEncryptionMode")))
+			// It is not known yet whether macOS reports this reliably, so it is only in the log.
+			log.Printf("Bluetooth: connected; block size %d, encryption according to macOS %d", l.mtu, objc.Send[uint8](p.device, sel("getEncryptionMode")))
 		})
 	}
 	if st != 0 || l.mtu < 1 {
 		l.Close()
-		return nil, macError("kanaal openen", st)
+		return nil, macError("opening the channel", st)
 	}
 	return l, nil
 }
 
-// findApp vraagt het toestel op welk kanaal de app wacht. Dat nummer kan elke keer anders zijn.
+// findApp asks the device on which channel the app is waiting. That number can differ every time.
 func (p *macPeer) findApp() (id byte, err error) {
 	select {
-	case <-p.services: // van een eerdere poging
+	case <-p.services: // of an earlier attempt
 	default:
 	}
 	var st int32
@@ -304,11 +304,11 @@ func (p *macPeer) findApp() (id byte, err error) {
 	if st == 0 {
 		select {
 		case st = <-p.services:
-		case <-time.After(15 * time.Second): // macOS meldt zich soms niet; het antwoord kan er wel zijn
+		case <-time.After(15 * time.Second): // macOS sometimes does not report back; the answer may be there anyway
 		}
 	}
 	if st != 0 {
-		return 0, macError("toestel niet bereikbaar", st)
+		return 0, macError("cannot reach the device", st)
 	}
 	uuid, _ := hex.DecodeString(strings.ReplaceAll(btService, "-", ""))
 	out := new(byte)
@@ -320,7 +320,7 @@ func (p *macPeer) findApp() (id byte, err error) {
 		}
 	})
 	if st != 0 {
-		return 0, errors.New("de app staat niet open op het toestel")
+		return 0, errors.New("the app is not open on the device")
 	}
 	return *out, nil
 }

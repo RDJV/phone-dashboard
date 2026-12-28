@@ -16,47 +16,48 @@ import (
 	"time"
 )
 
-// Via Bluetooth wacht de Android-app (zie android/) tot deze computer verbindt. Over die ene
-// verbinding vraagt de app daarna met gewoon HTTP hetzelfde scherm op als de browser via USB.
+// Over Bluetooth the Android app (see android/) waits until this computer connects. Over that one
+// connection the app then asks with plain HTTP for the same screen as the browser does over USB.
 
-// btService staat ook in Link.java.
+// btService is also in Link.java.
 const btService = "7d1f4c52-8c0e-4b6a-9a53-2f6e0c8b71d4"
 
-// btDevice is een apparaat dat in het systeem al met deze computer gekoppeld is.
+// btDevice is a device that the system has already paired with this computer.
 type btDevice struct {
 	Addr string `json:"addr"`
 	Name string `json:"name"`
 }
 
-// btRadio is het deel dat per systeem verschilt.
+// btRadio is the part that differs per system.
 type btRadio struct {
 	paired func() ([]btDevice, error)
-	dial   func(addr uint64) (io.ReadWriteCloser, error) // versleuteld; mag lang duren
-	setup  string                                        // adres van de Bluetooth-instellingen van het systeem
+	dial   func(addr uint64) (io.ReadWriteCloser, error) // encrypted; may take long
+	setup  string                                        // address of the system's Bluetooth settings
 }
 
 type Bluetooth struct {
 	cfg    *Config
-	radio  *btRadio // nil als dit systeem het (nog) niet kan
+	radio  *btRadio // nil if this system cannot do it (yet)
 	routes http.Handler
-	usb    func(id string) bool // hangt het toestel bruikbaar aan de kabel?
+	usb    func(id string) bool // is the device usable over the cable?
 	kick   chan struct{}
-	retry  time.Duration // eerste wachttijd na een mislukte poging; loopt op tot tien keer zo lang
+	retry  time.Duration // first wait after a failed attempt; grows to ten times as long
 
 	mu   sync.Mutex
 	open map[string]bool
+	apps map[string]string // id -> version of the Android app
 	errs map[string]string
 }
 
 func newBluetooth(cfg *Config, radio *btRadio, routes http.Handler, usb func(string) bool) *Bluetooth {
-	return &Bluetooth{cfg: cfg, radio: radio, routes: routes, usb: usb, kick: make(chan struct{}, 1), retry: 3 * time.Second, open: map[string]bool{}, errs: map[string]string{}}
+	return &Bluetooth{cfg: cfg, radio: radio, routes: routes, usb: usb, kick: make(chan struct{}, 1), retry: 3 * time.Second, open: map[string]bool{}, apps: map[string]string{}, errs: map[string]string{}}
 }
 
 var reBTAddr = regexp.MustCompile(`^([0-9A-F]{2}:){5}[0-9A-F]{2}$`)
 
 func parseBTAddr(s string) (uint64, error) {
 	if !reBTAddr.MatchString(s) {
-		return 0, fmt.Errorf("ongeldig Bluetooth-adres %q", s)
+		return 0, fmt.Errorf("invalid Bluetooth address %q", s)
 	}
 	return strconv.ParseUint(strings.ReplaceAll(s, ":", ""), 16, 48)
 }
@@ -106,7 +107,7 @@ func (b *Bluetooth) set(id string, open bool, err string) {
 	}
 }
 
-// run houdt per ingeschakeld toestel een verbinding open. De kabel gaat voor.
+// run keeps a connection open for every enabled device. The cable goes first.
 func (b *Bluetooth) run(ctx context.Context) {
 	if b.radio == nil {
 		return
@@ -159,21 +160,21 @@ func (b *Bluetooth) run(ctx context.Context) {
 	}
 }
 
-// keep verbindt steeds opnieuw met een toestel tot ctx stopt.
+// keep connects to a device again and again until ctx stops.
 func (b *Bluetooth) keep(ctx context.Context, id, addr string) {
 	wait, last := b.retry, ""
 	for ctx.Err() == nil {
 		conn, err := b.connect(ctx, addr)
 		if err == nil {
-			log.Printf("Bluetooth: verbonden met %s", addr)
+			log.Printf("Bluetooth: connected to %s", addr)
 			b.set(id, true, "")
 			b.serve(ctx, conn, id)
 			b.set(id, false, "")
-			log.Printf("Bluetooth: verbinding met %s weg", addr)
+			log.Printf("Bluetooth: connection to %s lost", addr)
 			wait, last = b.retry, ""
 		} else if ctx.Err() == nil {
 			b.set(id, false, btAdvice(err))
-			if err.Error() != last { // een toestel dat uit staat, hoort het logboek niet te vullen
+			if err.Error() != last { // a device that is off should not fill the log
 				last = err.Error()
 				log.Printf("Bluetooth: %s: %v", addr, err)
 			}
@@ -182,29 +183,29 @@ func (b *Bluetooth) keep(ctx context.Context, id, addr string) {
 		case <-ctx.Done():
 		case <-time.After(wait):
 		}
-		// Elke poging houdt de radio bezig, en daar kan ook een koptelefoon op zitten.
+		// Every attempt keeps the radio busy, and headphones may be using it too.
 		wait = min(wait*2, 10*b.retry)
 	}
 }
 
 var (
-	errNotPaired = errors.New("niet gekoppeld")
-	errNoAccess  = errors.New("geen toestemming voor Bluetooth")
+	errNotPaired = errors.New("not paired")
+	errNoAccess  = errors.New("no permission for Bluetooth")
 )
 
-// btAdvice zegt wat de gebruiker zelf aan een fout kan doen, of niets.
+// btAdvice tells what the user can do about an error, or nothing.
 func btAdvice(err error) string {
 	switch {
 	case errors.Is(err, errNotPaired):
-		return tr("Koppel dit toestel eerst in de Bluetooth-instellingen van de computer.", "First pair this device in the Bluetooth settings of the computer.")
+		return tr("First pair this device in the Bluetooth settings of the computer.")
 	case errors.Is(err, errNoAccess):
-		return tr("Geef Phone Dashboard toegang tot Bluetooth. Dat kan ook in Systeeminstellingen, Privacy en beveiliging, Bluetooth.", "Allow Phone Dashboard to use Bluetooth. You can also do this in System Settings, Privacy & Security, Bluetooth.")
+		return tr("Allow Phone Dashboard to use Bluetooth. You can also do this in System Settings, Privacy & Security, Bluetooth.")
 	}
 	return ""
 }
 
-// connect belt alleen toestellen die al gekoppeld zijn. Anders zou Windows bij elke poging op beide
-// apparaten om een koppeling vragen.
+// connect only calls devices that are already paired. Otherwise Windows would ask to pair on both
+// devices at every attempt.
 func (b *Bluetooth) connect(ctx context.Context, addr string) (io.ReadWriteCloser, error) {
 	a, err := parseBTAddr(addr)
 	if err != nil {
@@ -229,7 +230,7 @@ func (b *Bluetooth) connect(ctx context.Context, addr string) (io.ReadWriteClose
 	select {
 	case r := <-got:
 		return r.c, r.err
-	case <-ctx.Done(): // bellen is niet af te breken; ruim het resultaat op als het er is
+	case <-ctx.Done(): // calling cannot be interrupted; clean up the result once it is there
 		go func() {
 			if r := <-got; r.err == nil {
 				r.c.Close()
@@ -239,15 +240,15 @@ func (b *Bluetooth) connect(ctx context.Context, addr string) (io.ReadWriteClose
 	}
 }
 
-// serve beantwoordt de verzoeken van een toestel tot de verbinding wegvalt. net.Pipe zit ertussen
-// omdat de webserver time-outs nodig heeft en een Bluetooth-verbinding die niet kent.
+// serve answers the requests of a device until the connection drops. net.Pipe is in between because
+// the web server needs timeouts and a Bluetooth connection has none.
 func (b *Bluetooth) serve(ctx context.Context, conn io.ReadWriteCloser, id string) {
 	defer context.AfterFunc(ctx, func() { conn.Close() })()
 	near, far := net.Pipe()
 	one := &oneConn{conn: make(chan net.Conn, 1), done: make(chan struct{})}
 	one.conn <- near
-	srv := newServer(onlyDevice(id, b.routes))
-	srv.IdleTimeout = 15 * time.Second // de app vraagt elke 1,5 seconde iets
+	srv := newServer(b.noteApp(id, onlyDevice(id, b.routes)))
+	srv.IdleTimeout = 15 * time.Second // the app asks for something every 1.5 seconds
 	go srv.Serve(one)
 	sent := make(chan struct{})
 	go func() {
@@ -264,7 +265,29 @@ func (b *Bluetooth) serve(ctx context.Context, conn io.ReadWriteCloser, id strin
 	srv.Close()
 }
 
-// onlyDevice geeft een toestel altijd zijn eigen scherm, welk id het ook vraagt.
+var reVersion = regexp.MustCompile(`^\d{1,4}\.\d{1,4}\.\d{1,4}$`)
+
+// noteApp remembers the version that the app sends along. Up to and including 0.16.0 it sent nothing.
+func (b *Bluetooth) noteApp(id string, h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := r.Header.Get("X-App-Version")
+		if !reVersion.MatchString(v) {
+			v = "0.0.0"
+		}
+		b.mu.Lock()
+		b.apps[id] = v
+		b.mu.Unlock()
+		h.ServeHTTP(w, r)
+	})
+}
+
+func (b *Bluetooth) app(id string) string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.apps[id]
+}
+
+// onlyDevice always gives a device its own screen, whatever id it asks for.
 func onlyDevice(id string, h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for _, p := range []string{"/d/", "/stats/"} {
@@ -276,7 +299,7 @@ func onlyDevice(id string, h http.Handler) http.Handler {
 	})
 }
 
-// oneConn geeft de webserver precies een verbinding. Er gaat dus geen poort open.
+// oneConn gives the web server exactly one connection. So no port is opened.
 type oneConn struct {
 	conn chan net.Conn
 	done chan struct{}

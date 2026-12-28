@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-// output voert een programma uit. WaitDelay is nodig omdat "adb" een
-// achtergrondproces kan starten dat de uitvoer openhoudt.
+// output runs a program. WaitDelay is needed because "adb" can start a
+// background process that keeps the output open.
 func output(ctx context.Context, name string, args ...string) (string, error) {
 	c := exec.CommandContext(ctx, name, args...)
 	c.WaitDelay = 2 * time.Second
@@ -22,8 +22,8 @@ func output(ctx context.Context, name string, args ...string) (string, error) {
 	return string(b), err
 }
 
-// startAndWait wacht tot een programma zijn opdracht heeft doorgegeven aan een venster dat al
-// open is. Was er nog geen venster, dan blijft het programma draaien en gaan we na een tijd verder.
+// startAndWait waits until a program has passed its command on to a window that is already
+// open. If there was no window yet, the program keeps running and we go on after a while.
 func startAndWait(ctx context.Context, c *exec.Cmd) {
 	if c.Start() != nil {
 		return
@@ -32,7 +32,7 @@ func startAndWait(ctx context.Context, c *exec.Cmd) {
 	go func() { c.Wait(); close(done) }()
 	select {
 	case <-done:
-		time.Sleep(400 * time.Millisecond) // het venster moet nog actief worden
+		time.Sleep(400 * time.Millisecond) // the window still has to become active
 	case <-ctx.Done():
 	}
 }
@@ -45,8 +45,8 @@ type toolCache struct {
 
 var tools = toolCache{path: map[string]string{}, next: map[string]time.Time{}}
 
-// find zoekt een hulpprogramma en probeert het elke 10 seconden opnieuw als het
-// ontbreekt, zodat je het kunt installeren terwijl het programma draait.
+// find looks for a helper program and tries again every 10 seconds if it is
+// missing, so that it can be installed while the program is running.
 func (t *toolCache) find(name string) string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -79,7 +79,7 @@ func (t *toolCache) find(name string) string {
 	return ""
 }
 
-// forget laat find meteen opnieuw zoeken.
+// forget makes find look again at once.
 func (t *toolCache) forget(name string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -92,15 +92,15 @@ var (
 	reGPUMem  = regexp.MustCompile(`"In use system memory"\s*=\s*(\d+)`)
 )
 
-// parseIoreg haalt GPU-belasting en -geheugen van een Mac uit ioreg.
+// parseIoreg gets the GPU load and memory of a Mac from ioreg.
 func parseIoreg(out string) (ms []Metric) {
 	if m := reGPUUtil.FindStringSubmatch(out); m != nil {
 		v, _ := strconv.ParseFloat(m[1], 64)
-		ms = append(ms, Metric{ID: "gpu0.load", Group: "GPU", Label: tr("GPU belasting", "GPU load"), Unit: "%", Value: num(v), Max: num(100)})
+		ms = append(ms, Metric{ID: "gpu0.load", Group: "GPU", Label: tr("GPU load"), Unit: "%", Value: num(v), Max: num(100)})
 	}
 	if m := reGPUMem.FindStringSubmatch(out); m != nil {
 		v, _ := strconv.ParseFloat(m[1], 64)
-		ms = append(ms, Metric{ID: "gpu0.mem", Group: "GPU", Label: tr("GPU geheugen", "GPU memory"), Unit: "GB", Value: num(v / gib)})
+		ms = append(ms, Metric{ID: "gpu0.mem", Group: "GPU", Label: tr("GPU memory"), Unit: "GB", Value: num(v / gib)})
 	}
 	return
 }

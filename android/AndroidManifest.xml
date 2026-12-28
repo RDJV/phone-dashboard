@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Geen INTERNET-toestemming: de app praat alleen via Bluetooth met de computer. -->
+<!-- No INTERNET permission: the app only talks to the computer over Bluetooth. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.rdjv.phonedashboard">
     <uses-feature android:name="android.hardware.bluetooth" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-    <!-- Samsung eist deze tot en met Android 11 om het Bluetooth-scherm te mogen openen. -->
+    <!-- Samsung requires this up to Android 11 to be allowed to open the Bluetooth screen. -->
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <application
