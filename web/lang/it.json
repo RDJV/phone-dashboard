@@ -248,5 +248,16 @@
   "Paste": "Incolla",
   "Select all": "Seleziona tutto",
   "Allow Phone Dashboard to use Bluetooth. You can also do this in System Settings, Privacy & Security, Bluetooth.": "Consenti a Phone Dashboard di usare il Bluetooth. Puoi farlo anche in Impostazioni di Sistema, Privacy e sicurezza, Bluetooth.",
-  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "Sul dispositivo, apri la schermata Bluetooth nelle impostazioni e lasciala aperta. Sul Mac, scegli Connetti accanto al dispositivo, in Dispositivi nelle vicinanze. Se il codice è uguale su entrambi, conferma su tutti e due entro mezzo minuto."
+  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "Sul dispositivo, apri la schermata Bluetooth nelle impostazioni e lasciala aperta. Sul Mac, scegli Connetti accanto al dispositivo, in Dispositivi nelle vicinanze. Se il codice è uguale su entrambi, conferma su tutti e due entro mezzo minuto.",
+  "Asks for permission": "Chiede l’autorizzazione",
+  "Also show when Claude asks for permission": "Segnala anche quando Claude chiede l’autorizzazione",
+  "A question from Claude always appears at the top of the screen. When Claude asks for permission, the app can only see that through a hook in the settings of Claude Code: ": "Una domanda di Claude appare sempre in cima allo schermo. Quando Claude chiede l’autorizzazione, l’app lo vede solo tramite un hook nelle impostazioni di Claude Code: ",
+  ". This applies to all screens. Turning it off removes the hook again.": ". Vale per tutti gli schermi. Disattivandolo, l’hook viene rimosso.",
+  "1 hour": "1 ora",
+  "24 hours": "24 ore",
+  "Charts": "Grafici",
+  "Last few minutes": "Ultimi minuti",
+  "Last hour": "Ultima ora",
+  "Last 24 hours": "Ultime 24 ore",
+  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Le metriche grandi hanno un grafico. Per questo l’app continua a misurare ogni 10 secondi, anche senza schermi collegati. Il grafico ricomincia quando l’app si riavvia."
 }

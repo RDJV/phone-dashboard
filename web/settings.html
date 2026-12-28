@@ -87,7 +87,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';cl
 async function call(method,url,body){const r=await fetch(url,{method,headers:{'X-Dashboard':'1','Content-Type':'application/json'},body:body&&JSON.stringify(body)});if(!r.ok)throw Error((await r.text()).trim())}
 // Handlers werken altijd op de nieuwste gegevens, nooit op die van het moment van tekenen.
 function edit(f){const d=dev();if(d){f(d,id=>d.items.findIndex(i=>i.id===id));save()}}
-function save(quiet){rev++;const d=dev(),b={name:d.name,enabled:d.enabled,items:d.items,colors:d.colors,rotate:d.rotate},id=d.id;busy++;
+function save(quiet){rev++;const d=dev(),b={name:d.name,enabled:d.enabled,items:d.items,colors:d.colors,rotate:d.rotate,graph:d.graph},id=d.id;busy++;
  saving=saving.then(()=>call('PUT','/api/device/'+id,b)).catch(e=>toast(t('Niet opgeslagen: ','Not saved: ')+e.message)).finally(()=>busy--);if(!quiet)render(true)}
 // Tijdens het slepen in de kleurkiezer komen er tientallen wijzigingen per seconde: bundel ze.
 let ct=0;
@@ -209,6 +209,12 @@ function btBox(d){
   d.bluetooth?el('div',{className:'live'+(d.wireless?' ok':''),role:'status',style:'margin:0'},el('i'),el('span',{},say),el('button',{'data-k':'btoff',onclick(){doing(this,call('DELETE','/api/device/'+d.id+'/bluetooth').then(poll))}},t('Bluetooth niet meer gebruiken','Stop using Bluetooth')))
    :el('button',{'data-k':'wire','aria-expanded':wire,onclick(){wire=!wire;put='';render(true);if(wire)poll()}},wire?t('Sluiten','Close'):t('Bluetooth instellen','Set up Bluetooth')),
   !d.bluetooth&&wire&&btSteps(d))}
+// Vragen staan in de sessiebestanden, verzoeken om toestemming niet: die meldt Claude Code alleen via een hook.
+function askBox(d){
+ if(S.claude!=='ok'||!(S.claudeHook||d.items.some(i=>i.id==='claude.live')))return false;
+ return el('section',{style:'margin-top:18px'},
+  el('label',{className:'sw'},el('input',{type:'checkbox',checked:S.claudeHook,'data-k':'hook',onchange(){doing(this,call(this.checked?'POST':'DELETE','/api/claude/hook')).then(poll).then(()=>render(true))}}),t('Ook melden als Claude toestemming vraagt','Also show when Claude asks for permission')),
+  el('p',{style:'color:var(--mut);margin-top:6px;font-size:14px'},t('Een vraag van Claude staat altijd boven aan het scherm. Vraagt Claude toestemming, dan ziet de app dat alleen via een hook in de instellingen van Claude Code: ','A question from Claude always appears at the top of the screen. When Claude asks for permission, the app can only see that through a hook in the settings of Claude Code: '),el('code',{style:'overflow-wrap:anywhere'},S.claudeSettings),t('. Dit geldt voor alle schermen. Uitzetten haalt de hook weer weg.','. This applies to all screens. Turning it off removes the hook again.')))}
 // Thema's en losse kleuren; p maakt de id's uniek, want het toestel en de app hebben elk hun eigen rij.
 function pickers(p,get,set,info){return[
   el('div',{className:'themes'},...THEMES.map(([n,base,sub,text,background])=>{const c={base,sub,text,background},nm=t(n.split('|')[0],n.split('|').pop());return el('button',{title:nm,'aria-label':nm,style:'background:'+background,onclick(){for(const[k]of COLORS)$('#'+p+k).value=c[k];set(c)}},el('i',{style:'top:8px;background:'+base}),el('i',{style:'top:15px;right:18px;background:'+text}),el('i',{style:'top:21px;right:13px;background:'+sub}))})),
@@ -231,7 +237,7 @@ function render(force){
  $('#look').textContent=t('Kleuren van de app','App colours');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Telefoon aansluiten','Connect a phone');$('#quit').textContent=t('Programma stoppen','Stop program');$('nav').setAttribute('aria-label',t('Telefoons','Phones'));
  if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();
  const d=dev();
- const key=JSON.stringify([S.lang,S.claude,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless],wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
+ const key=JSON.stringify([S.lang,S.claude,S.claudeHook,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless],wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
  if(!force&&key===drawn){tickValues();return}
  if(!force&&document.activeElement?.id==='name')return;
  drawn=key;
@@ -261,6 +267,7 @@ function render(force){
    el('label',{className:'sw'},el('input',{type:'checkbox',checked:d.enabled,'data-k':'en',onchange(){const v=this.checked;edit(d=>{d.enabled=v})}}),t('Gebruik als scherm','Use as screen'))),
   btBox(d),
   el('h2',{},t('Op het scherm','On the screen')),chosen,
+  askBox(d),
   el('h2',{className:'add'},t('Metrics toevoegen','Add metrics')),
   S.sensorTip&&el('div',{className:'tip'},el('span',{},t('Tip: ook CPU-temperatuur en ventilatoren zien? Start LibreHardwareMonitor als administrator en kies Options, Remote Web Server, Run.','Tip: want CPU temperature and fans too? Start LibreHardwareMonitor as administrator and choose Options, Remote Web Server, Run.')),
    el('button',{'data-k':'tip',title:t('Tip verbergen','Hide tip'),'aria-label':t('Tip verbergen','Hide tip'),onclick(){call('DELETE','/api/tip/sensors').then(()=>{S.sensorTip=false;render(true)}).catch(e=>toast(e.message))}},'×')),
@@ -278,12 +285,15 @@ function preview(d){
  const url=`http://localhost:${S.displayPort}/d/${d.id}`,k=url+land+tablet+S.lang;if($('#side').dataset.k===k)return;$('#side').dataset.k=k;
  let w=tablet?1024:640,h=tablet?640:360;if(!land)[w,h]=[h,w];const s=Math.min(304/w,400/h),f=document.activeElement?.dataset?.k;
  const sel=el('select',{id:'rot',onchange(){const v=+this.value;edit(d=>{d.rotate=v})}},...[0,10,20,30,60].map(n=>el('option',{value:n,selected:n===d.rotate},n?t('Elke {n} seconden','Every {n} seconds').replace('{n}',n):t('Zelf vegen of tikken','Swipe or tap'))));
+ const why=el('p',{hidden:!d.graph,style:'color:var(--mut);margin:8px 0 0;font-size:14px'},t('Grote metrics krijgen een grafiek. De app meet hiervoor elke 10 seconden door, ook als er geen scherm verbonden is. De grafiek begint opnieuw als de app opnieuw start.','Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.')),
+  span=el('select',{id:'span',onchange(){const v=+this.value;why.hidden=!v;edit(d=>{d.graph=v})}},...[[0,t('Laatste minuten','Last few minutes')],[60,t('Laatste uur','Last hour')],[1440,t('Laatste 24 uur','Last 24 hours')]].map(([v,n])=>el('option',{value:v,selected:v===d.graph},n)));
  $('#side').replaceChildren(el('div',{className:'ph'},el('h2',{},t('Voorbeeld','Preview')),el('span',{style:'display:flex;gap:6px',role:'group','aria-label':t('Voorbeeld','Preview')},el('button',{'aria-pressed':!tablet,'data-k':'phone',onclick(){reshape({tablet:false})}},t('Telefoon','Phone')),el('button',{'aria-pressed':tablet,'data-k':'tablet',onclick(){reshape({tablet:true})}},t('Tablet','Tablet')),el('button',{'data-k':'turn',onclick(){reshape({land:!land})}},t('Draaien','Rotate')))),
   el('div',{className:'phone'},el('div',{style:`width:${w*s}px;height:${h*s}px`},el('iframe',{src:url,title:t('Voorbeeld van het telefoonscherm','Preview of the phone screen'),tabIndex:-1,style:`width:${w}px;height:${h}px;transform:scale(${s})`}))),
   el('button',{style:'display:block;margin:14px auto 0','data-k':'pane',onclick(){pane(dev())}},t('Tonen op deze computer','Show on this computer')),
   el('p',{style:'color:var(--mut);margin:8px 0 14px;font-size:14px'},S.panes?t('Handig als je toestel er niet bij is. Sleep het venster waar je het wilt hebben; het blijft bovenop en onthoudt zijn plaats.','Useful when you do not have the device with you. Drag the window where you want it; it stays on top and remembers its place.'):t('Handig als je toestel er niet bij is.','Useful when you do not have the device with you.')),
   el('p',{style:'color:var(--mut);margin:14px 0;font-size:14px'},t('Eerste tik op de telefoon: volledig scherm. Past niet alles, dan krijg je pagina’s. In dit voorbeeld blader je door te klikken.','First tap on the phone: full screen. If it does not all fit, you get pages. In this preview, click to turn the page.')),
   el('label',{className:'ph',htmlFor:'rot',style:'margin:0'},t('Pagina’s wisselen','Change pages'),sel),
+  el('label',{className:'ph',htmlFor:'span',style:'margin:10px 0 0'},t('Grafieken','Charts'),span),why,
   el('div',{className:'ph',style:'margin:22px 0 8px'},el('h2',{},t('Kleuren','Colours'))),
   ...pickers('c-',()=>dev().colors,setColors,true),
   el('p',{id:'contrast',className:'note',role:'status',style:'margin-top:12px',hidden:true}));contrast(d.colors);if(f)$('#side').querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();

@@ -248,5 +248,16 @@
   "Paste": "Lim inn",
   "Select all": "Marker alt",
   "Allow Phone Dashboard to use Bluetooth. You can also do this in System Settings, Privacy & Security, Bluetooth.": "Gi Phone Dashboard tilgang til Bluetooth. Det kan du også gjøre i Systeminnstillinger, Personvern og sikkerhet, Bluetooth.",
-  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "Åpne Bluetooth-siden i innstillingene på enheten, og la den stå åpen. På Mac-en velger du Koble til ved siden av enheten, under Enheter i nærheten. Er koden lik på begge, bekrefter du på begge innen et halvt minutt."
+  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "Åpne Bluetooth-siden i innstillingene på enheten, og la den stå åpen. På Mac-en velger du Koble til ved siden av enheten, under Enheter i nærheten. Er koden lik på begge, bekrefter du på begge innen et halvt minutt.",
+  "Asks for permission": "Ber om tillatelse",
+  "Also show when Claude asks for permission": "Vis også når Claude ber om tillatelse",
+  "A question from Claude always appears at the top of the screen. When Claude asks for permission, the app can only see that through a hook in the settings of Claude Code: ": "Et spørsmål fra Claude står alltid øverst på skjermen. Når Claude ber om tillatelse, ser appen det bare gjennom en hook i innstillingene til Claude Code: ",
+  ". This applies to all screens. Turning it off removes the hook again.": ". Dette gjelder alle skjermer. Slår du det av, fjernes hooken igjen.",
+  "1 hour": "1 time",
+  "24 hours": "24 timer",
+  "Charts": "Grafer",
+  "Last few minutes": "Siste minutter",
+  "Last hour": "Siste time",
+  "Last 24 hours": "Siste 24 timer",
+  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Store målinger får en graf. Derfor måler appen videre hvert 10. sekund, også når ingen skjerm er tilkoblet. Grafen begynner på nytt når appen starter på nytt."
 }

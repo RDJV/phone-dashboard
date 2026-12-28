@@ -18,6 +18,7 @@ import (
 //	set -config P -serial S -items a,b -big a [-name N]
 //
 // De app start zichzelf met "venster" voor een eigen venster op Windows; zie venster_windows.go.
+// Claude Code start hem met "claude-vraagt" als het op toestemming wacht; zie toestemming.go.
 func runCLI(cmd string, args []string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -25,6 +26,13 @@ func runCLI(cmd string, args []string) bool {
 	switch cmd {
 	case "venster":
 		runWindow(args)
+	case askCommand:
+		if len(args) != 1 {
+			log.Fatal("map ontbreekt")
+		}
+		if err := saveAsk(os.Stdin, args[0], time.Now()); err != nil {
+			log.Fatal(err)
+		}
 	case "phones":
 		if tools.find("adb") == "" {
 			log.Fatal("adb niet gevonden")
@@ -75,7 +83,7 @@ func runCLI(cmd string, args []string) bool {
 			by[m.ID] = m
 		}
 		old, _ := cfg.get(phoneID(*serial)) // kleuren blijven bij opnieuw instellen staan
-		d := DeviceConfig{Colors: old.Colors, Rotate: old.Rotate, Bluetooth: old.Bluetooth, Serial: *serial, Name: *name, Enabled: true, Items: []Item{}}
+		d := DeviceConfig{Colors: old.Colors, Rotate: old.Rotate, Graph: old.Graph, Bluetooth: old.Bluetooth, Serial: *serial, Name: *name, Enabled: true, Items: []Item{}}
 		bigs := "," + *big + ","
 		for _, id := range strings.Split(*items, ",") {
 			m, ok := by[id]
@@ -102,9 +110,9 @@ func measureOnce(ctx context.Context) []Metric {
 	if s.claude.root != "" {
 		s.claude.refresh(time.Now())
 	}
-	s.collect(ctx)
+	s.collect(ctx, everything)
 	time.Sleep(time.Second)
-	return s.collect(ctx)
+	return s.collect(ctx, everything)
 }
 
 func (m Metric) format() string {

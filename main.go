@@ -124,7 +124,7 @@ func run() {
 	} else {
 		setLang(envLang())
 	}
-	app := &App{cfg: cfg, sampler: newSampler(), phones: newPhones(cfg, dport), opener: &opener{folder: focusFolder, url: openURL}, displayPort: dport, quit: stop, show: newWindows(filepath.Dir(*cfgPath))}
+	app := &App{cfg: cfg, sampler: newSampler(), hook: newClaudeHook(claudeRoot()), phones: newPhones(cfg, dport), opener: &opener{folder: focusFolder, url: openURL}, displayPort: dport, quit: stop, show: newWindows(filepath.Dir(*cfgPath))}
 
 	routes := app.displayRoutes()
 	app.bt = newBluetooth(cfg, systemRadio(), routes, app.phones.ready)
@@ -132,7 +132,12 @@ func run() {
 		tools.forget("adb")
 		app.phones.refresh()
 	}}
+	app.sampler.graphs = cfg.graphs
 	app.sampler.usage.wanted = func() bool { return cfg.uses("claude.limit") }
+
+	if err := app.hook.repair(); err != nil {
+		log.Printf("melding van Claude Code bijwerken: %v", err)
+	}
 
 	var wg sync.WaitGroup
 	wg.Add(3)

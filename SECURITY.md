@@ -17,6 +17,8 @@ All tests run in CI and before every build.
 | Websites cannot load the screens in a hidden frame | `frame-ancestors` | `TestFraming` |
 | The phone can only read, and open a session from the list | Separate port without the settings routes | `TestPhoneCannotReachSettings`, `TestOpenSession` |
 | Prompts, commands and full paths never appear on a screen | Only descriptions and file names are kept | `TestClaude` |
+| Reporting permission requests keeps nothing but the session id and the time | The hook ignores the rest of what Claude Code sends | `TestSaveAsk` |
+| The settings of Claude Code change only when the user turns that on, and only by one hook | Everything else in the file stays; a file the app cannot read is left alone | `TestWithHook`, `TestClaudeHook` |
 | The app only installs the intended `adb` | Fixed version and checksum | `TestInstallADB`, weekly `scripts/controleer-adb.sh` |
 | On a Linux server, only the administrator can change settings or control the phone | `-no-settings`, own user, `adb` on a private socket | `linux/test-installatie.sh` |
 | Over Bluetooth, a phone reaches only its own screen and not the settings | The same routes as port 8765, with the device filled in by the computer. No port is opened | `TestBluetoothReach` |
