@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Bouwt de Android-app zonder Gradle: de app heeft geen afhankelijkheden.
 # Nodig: JAVA_HOME (17 of nieuwer) en ANDROID_HOME met platform 36 en build-tools 36.1.0.
-# Zonder KEYSTORE wordt de app met een testsleutel ondertekend.
+# Met KEYSTORE en KEYSTORE_PASS wordt de app met de vaste sleutel ondertekend, anders met een testsleutel.
+# Android werkt een app alleen bij als de sleutel gelijk blijft; sleutel.sha256 is de vingerafdruk ervan.
 set -euo pipefail
 cd "$(dirname "$0")"
 V=$(tr -d '[:space:]' <../VERSION)
@@ -25,10 +26,11 @@ mkdir -p uit/klassen uit/dex uit/gen uit/test
 
 "$java" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 21 --lib "$JAR" \
     --output uit/dex uit/klassen/io/github/rdjv/phonedashboard/*.class
-"$JAVA_HOME/bin/jar" uf uit/basis.apk -C uit/dex classes.dex
+"$JAVA_HOME/bin/jar" --update --file=uit/basis.apk --date=1980-01-01T00:00:02Z -C uit/dex classes.dex
 "$BT/zipalign" -f 4 uit/basis.apk uit/klaar.apk
 
-if [[ -z ${KEYSTORE:-} ]]; then
+vast=${KEYSTORE:-}
+if [[ -z $vast ]]; then
     KEYSTORE=$HOME/.android/phone-dashboard-test.keystore
     export KEYSTORE_PASS=android
     [[ -e $KEYSTORE ]] || "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEYSTORE" -storepass android \
@@ -36,6 +38,10 @@ if [[ -z ${KEYSTORE:-} ]]; then
 fi
 "$java" -jar "$BT/lib/apksigner.jar" sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS \
     --min-sdk-version 21 --out uit/phone-dashboard.apk uit/klaar.apk
-"$java" -jar "$BT/lib/apksigner.jar" verify --min-sdk-version 21 uit/phone-dashboard.apk
+"$java" -jar "$BT/lib/apksigner.jar" verify --min-sdk-version 21 --print-certs uit/phone-dashboard.apk >uit/sleutel.txt
+if [[ -n $vast ]] && ! grep -qiF "$(tr -d '[:space:]' <sleutel.sha256)" uit/sleutel.txt; then
+    echo "Dit is niet de vaste sleutel; bestaande installaties zouden niet meer bij te werken zijn." >&2
+    exit 1
+fi
 cp uit/phone-dashboard.apk apk/ # het pc-programma neemt hem mee
 ls -l uit/phone-dashboard.apk

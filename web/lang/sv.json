@@ -237,5 +237,6 @@
   "Turn on “Use as screen” to connect.": "Slå på ”Använd som skärm” för att ansluta.",
   "Without a cable, over Bluetooth": "Utan kabel, via Bluetooth",
   "Stop using Bluetooth": "Sluta använda Bluetooth",
-  "Set up Bluetooth": "Konfigurera Bluetooth"
+  "Set up Bluetooth": "Konfigurera Bluetooth",
+  "the device has an app with a different signature. Remove that one first.": "enheten har en app med en annan signatur. Ta bort den först."
 }

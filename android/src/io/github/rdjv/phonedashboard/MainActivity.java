@@ -45,6 +45,7 @@ public final class MainActivity extends Activity {
     // De computer vult zelf in welk toestel dit is. Met ?venster probeert de pagina niet zelf
     // naar volledig scherm te gaan, want dat is de app al.
     private static final String PAGE = "http://localhost/d/bluetooth?venster";
+    private static final String DOWNLOAD = "github.com/RDJV/phone-dashboard";
     private static final long RELOAD_AFTER = 30_000; // de computer kan intussen een nieuwere pagina hebben
     private static final long SLEEP_AFTER = 10 * 60_000; // zonder computer mag het scherm uit
 
@@ -108,6 +109,11 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.topMargin = dp(24);
         l.addView(button, p);
+        // Wie de app los installeert, weet nog niet dat er ook een programma op de computer nodig is.
+        TextView note = label(15, 0xff9fb0aa);
+        note.setMaxWidth(dp(460));
+        note.setText(getString(R.string.program_note) + "\n" + DOWNLOAD);
+        l.addView(note);
         ScrollView s = new ScrollView(this); // op een klein scherm met grote letters past het niet altijd
         s.setFillViewport(true);
         s.setBackgroundColor(Color.BLACK);
@@ -121,6 +127,8 @@ public final class MainActivity extends Activity {
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(14), 0, 0);
+        t.setLayoutParams(new LinearLayout.LayoutParams( // over de volle breedte telt setMaxWidth niet
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return t;
     }
 

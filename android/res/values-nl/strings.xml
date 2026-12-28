@@ -12,4 +12,5 @@
     <string name="ask_button">Toestaan</string>
     <string name="none_title">Dit toestel heeft geen Bluetooth</string>
     <string name="settings_button">Bluetooth-instellingen</string>
+    <string name="program_note">Deze app werkt samen met het gratis programma Phone Dashboard op je Windows-computer. Download het daar via:</string>
 </resources>

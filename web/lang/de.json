@@ -237,5 +237,6 @@
   "Turn on “Use as screen” to connect.": "Schalte „Als Anzeige verwenden“ ein, um zu verbinden.",
   "Without a cable, over Bluetooth": "Ohne Kabel, über Bluetooth",
   "Stop using Bluetooth": "Bluetooth nicht mehr verwenden",
-  "Set up Bluetooth": "Bluetooth einrichten"
+  "Set up Bluetooth": "Bluetooth einrichten",
+  "the device has an app with a different signature. Remove that one first.": "auf dem Gerät ist eine App mit einer anderen Signatur. Entferne sie zuerst."
 }

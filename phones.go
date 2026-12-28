@@ -130,6 +130,9 @@ func (p *Phones) installApp(ctx context.Context, id string, apk []byte) error {
 		if errors.As(err, &x) && len(x.Stderr) > 0 {
 			out = string(x.Stderr)
 		}
+		if strings.Contains(out, "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
+			return errors.New(tr("op het toestel staat een app met een andere handtekening. Verwijder die eerst.", "the device has an app with a different signature. Remove that one first."))
+		}
 		return fmt.Errorf("%w %s", err, strings.TrimSpace(out))
 	}
 	_, err = p.adb(ctx, "-s", serial, "shell", "am", "start", "-n", "io.github.rdjv.phonedashboard/.MainActivity")

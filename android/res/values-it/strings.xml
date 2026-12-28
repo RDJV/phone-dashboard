@@ -12,4 +12,5 @@
     <string name="ask_button">Consenti</string>
     <string name="none_title">Questo dispositivo non ha il Bluetooth</string>
     <string name="settings_button">Impostazioni Bluetooth</string>
+    <string name="program_note">Questa app funziona insieme al programma gratuito Phone Dashboard sul tuo computer Windows. Scaricalo sul computer da:</string>
 </resources>

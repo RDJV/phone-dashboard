@@ -12,4 +12,5 @@
     <string name="ask_button">Tillat</string>
     <string name="none_title">Denne enheten har ikke Bluetooth</string>
     <string name="settings_button">Bluetooth-innstillinger</string>
+    <string name="program_note">Denne appen fungerer sammen med gratisprogrammet Phone Dashboard på Windows-datamaskinen din. Last det ned på datamaskinen fra:</string>
 </resources>

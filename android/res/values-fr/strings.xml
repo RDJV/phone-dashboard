@@ -12,4 +12,5 @@
     <string name="ask_button">Autoriser</string>
     <string name="none_title">Cet appareil n’a pas de Bluetooth</string>
     <string name="settings_button">Paramètres Bluetooth</string>
+    <string name="program_note">Cette application fonctionne avec le programme gratuit Phone Dashboard sur votre ordinateur Windows. Téléchargez-le sur l’ordinateur depuis :</string>
 </resources>
