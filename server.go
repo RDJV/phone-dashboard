@@ -26,6 +26,7 @@ type App struct {
 	bt          *Bluetooth
 	adb         *adbInstaller
 	opener      *opener
+	hook        *claudeHook
 	displayPort int
 	settingsURL string
 	quit        func()
@@ -192,9 +193,10 @@ func (a *App) settingsRoutes() http.Handler {
 		ms := a.sampler.snapshot()
 		host, _ := os.Hostname()
 		canInstall, installing, installErr := a.adb.status()
+		_, hook := a.hook.on()
 		writeJSON(w, map[string]any{
 			"version": version, "host": host, "os": runtime.GOOS, "displayPort": a.displayPort, "bluetooth": a.bt.radio != nil, "apk": androidApp() != nil, "panes": a.show != nil,
-			"adb": tools.find("adb") != "", "adbHint": adbHint, "defaultColors": defaultColors, "app": a.cfg.appTheme(), "lang": curLang(), "langSet": a.cfg.lang() != "", "claude": a.sampler.claude.status(), "claudeDir": a.sampler.claude.root,
+			"adb": tools.find("adb") != "", "adbHint": adbHint, "defaultColors": defaultColors, "app": a.cfg.appTheme(), "lang": curLang(), "langSet": a.cfg.lang() != "", "claude": a.sampler.claude.status(), "claudeDir": a.sampler.claude.root, "claudeHook": hook, "claudeSettings": a.hook.file,
 			"adbInstall": canInstall, "adbBusy": installing, "adbError": installErr,
 			"sensorTip": useLHM && !a.sampler.lhm.ok() && !a.cfg.sensorTipHidden(), "metrics": ms, "devices": a.devices(ms),
 		})
@@ -399,6 +401,18 @@ func (a *App) settingsRoutes() http.Handler {
 		a.adb.start()
 		w.WriteHeader(http.StatusNoContent)
 	}))
+	setHook := func(on bool) http.HandlerFunc {
+		return a.write(func(w http.ResponseWriter, _ *http.Request) {
+			if err := a.hook.set(on); err != nil {
+				log.Printf("instellingen van Claude Code: %v", err)
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		})
+	}
+	m.HandleFunc("POST /api/claude/hook", setHook(true))
+	m.HandleFunc("DELETE /api/claude/hook", setHook(false))
 	m.HandleFunc("DELETE /api/tip/sensors", a.write(func(w http.ResponseWriter, _ *http.Request) {
 		if err := a.cfg.hideSensorTip(); err != nil {
 			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)

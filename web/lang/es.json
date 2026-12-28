@@ -248,5 +248,9 @@
   "Paste": "Pegar",
   "Select all": "Seleccionar todo",
   "Allow Phone Dashboard to use Bluetooth. You can also do this in System Settings, Privacy & Security, Bluetooth.": "Permite que Phone Dashboard use Bluetooth. También puedes hacerlo en Ajustes del Sistema, Privacidad y seguridad, Bluetooth.",
-  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "En el dispositivo, abre la pantalla Bluetooth de los ajustes y déjala abierta. En el Mac, elige Conectar junto al dispositivo, en Dispositivos cercanos. Si el código es igual en ambos, confirma en los dos en menos de medio minuto."
+  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "En el dispositivo, abre la pantalla Bluetooth de los ajustes y déjala abierta. En el Mac, elige Conectar junto al dispositivo, en Dispositivos cercanos. Si el código es igual en ambos, confirma en los dos en menos de medio minuto.",
+  "Asks for permission": "Pide permiso",
+  "Also show when Claude asks for permission": "Avisar también cuando Claude pide permiso",
+  "A question from Claude always appears at the top of the screen. When Claude asks for permission, the app can only see that through a hook in the settings of Claude Code: ": "Una pregunta de Claude aparece siempre en la parte superior de la pantalla. Cuando Claude pide permiso, la app solo lo ve mediante un hook en los ajustes de Claude Code: ",
+  ". This applies to all screens. Turning it off removes the hook again.": ". Se aplica a todas las pantallas. Al desactivarlo, el hook se elimina."
 }

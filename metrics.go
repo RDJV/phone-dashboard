@@ -40,10 +40,11 @@ type Row struct {
 	Sub   string   `json:"s,omitempty"`
 	Value string   `json:"v,omitempty"`
 	Share *float64 `json:"p,omitempty"`  // 0..1, tekent een balk
-	State string   `json:"st,omitempty"` // work, wait of done
+	State string   `json:"st,omitempty"` // ask (heeft jou nodig), work, wait of done
 	Child bool     `json:"c,omitempty"`  // hoort bij de regel erboven
 	ID    string   `json:"id,omitempty"` // sessie die je kunt openen
 	App   string   `json:"a,omitempty"`  // waarin: vscode of claude
+	Asked int64    `json:"t,omitempty"`  // bij ask: sinds wanneer, zodat het scherm twee vragen uit elkaar houdt
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

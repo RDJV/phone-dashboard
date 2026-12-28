@@ -165,12 +165,33 @@ The app reads the session files of Claude Code on this computer (`~/.claude/proj
   asks for permission the first time.
   Sessions in a terminal have no icon and cannot be opened. Opening in the Claude app uses a link that
   Anthropic does not document, so an update can break it.
+- **When Claude needs you**, a bar appears at the top of every page of that screen, and the session moves to the top
+  of the list. Tap the bar to open the session. The bar goes away when you answer or tap it. It is shown on
+  screens that have **Who is working on what**.
+  - Questions and plans always work.
+  - Requests for permission are off at first. Turn on **Also show when Claude asks for permission** under the
+    metrics of the device. See [Permission requests](#permission-requests).
 - **Tokens** are input + output + cache writes. Cache reads are counted separately.
-- **Working** means that something was added to the session in the last 10 minutes.
+- **Working** means that something was added to the session in the last 10 minutes, and that it does not wait for you.
 - **Plan limits** are only fetched if you put one of those metrics on a screen. The app then runs
   `claude -p "/usage"` in the background every 5 minutes, which costs no tokens. This needs a recent
   Claude Code, standalone or from the VS Code extension, signed in with a subscription. The app
   itself does not read your credentials.
+
+#### Permission requests
+
+Claude Code does not write to its session files that it is waiting for permission, but it can start a program at that
+moment: a [hook](https://code.claude.com/docs/en/hooks). The switch adds one to `settings.json` of Claude Code
+(in `~/.claude`, or in `CLAUDE_CONFIG_DIR`) and leaves the rest of that file as it is. Turning it off removes it again,
+so do that before you delete the app.
+
+- The hook starts this program, which saves only the session id and the time, in the folder `phone-dashboard` next to
+  `settings.json`. It cannot approve or block anything.
+- The bar appears about six seconds after the request, because Claude Code waits that long itself.
+- In VS Code and the Claude app this needs Claude Code 2.1.233 or newer.
+- The app sees your answer only when the step is done. After you approve something that takes long, the bar can stay
+  until then. Tap it to hide it.
+- After 30 minutes without an answer, the request disappears from the screen.
 
 **Privacy:** commands, prompts and file contents are never shown. Session titles, project and file
 names, and the short descriptions Claude gives its own steps are.
@@ -335,6 +356,7 @@ no test covers those.
 | `claude.go` | Reads the Claude Code session files |
 | `open.go` | Opens a session in VS Code or the Claude app |
 | `usage.go` | Fetches the plan limits |
+| `toestemming.go` | The hook that reports permission requests, and the change in the settings of Claude Code |
 | `phones.go` | Phones, through `adb` |
 | `bluetooth.go`, `bluetooth_windows.go`, `bluetooth_darwin.go` | The Bluetooth connection, and the parts for Windows and Mac |
 | `android/` | The Android app that shows the dashboard over Bluetooth |

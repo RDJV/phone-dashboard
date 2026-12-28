@@ -25,15 +25,17 @@ html,body{height:100%;background:#000;color:#e8ecea;font-family:Roboto,"Segoe UI
 .li .s{overflow:hidden;text-overflow:ellipsis}
 .li.st{padding-left:1.35em}.li.ch{margin-left:1.35em}
 .dot{position:absolute;left:.1em;top:.42em;width:.62em;height:.62em;border-radius:50%}
-.work .dot{-webkit-animation:p 1.6s ease-in-out infinite;animation:p 1.6s ease-in-out infinite}
+.work .dot,.ask .dot{-webkit-animation:p 1.6s ease-in-out infinite;animation:p 1.6s ease-in-out infinite}
 .done{opacity:.6}
+/* De balk bovenaan elke pagina als Claude op een antwoord wacht. */
+#ask{display:none;position:absolute;top:0;right:0;left:0;padding:8px 14px 6px;white-space:nowrap;cursor:pointer}
 /* Een regel met een icoon kun je aantikken: hij opent in dat programma op de computer. */
 .go{cursor:pointer}.li.app{padding-right:3.5em}
 .li .o{position:absolute;right:0;top:.3em;height:2.1em;width:3em;border-radius:.5em;border:1px solid;white-space:nowrap;text-align:center;line-height:2em}
 .o svg{width:1.25em;height:1.25em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.o i{display:inline-block;width:.42em;height:.42em;margin-left:.3em;border:solid;border-width:2px 2px 0 0;vertical-align:middle;-webkit-transform:rotate(45deg);transform:rotate(45deg)}
 #toast{display:none;position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:16px}#toast span{display:inline-block;padding:8px 18px;border-radius:20px}
 @-webkit-keyframes p{50%{opacity:.25}}@keyframes p{50%{opacity:.25}}
-@media(prefers-reduced-motion:reduce){.work .dot{-webkit-animation:none;animation:none}}
+@media(prefers-reduced-motion:reduce){.work .dot,.ask .dot{-webkit-animation:none;animation:none}}
 #dots{position:absolute;left:0;right:0;bottom:5px;text-align:center;height:8px;line-height:0}
 #dots i{display:inline-block;width:6px;height:6px;border-radius:3px;margin:0 4px;opacity:.35}#dots .on{width:18px;opacity:1}
 #msg{display:none;position:absolute;top:0;right:0;bottom:0;left:0;align-items:center;justify-content:center;text-align:center;font-size:20px;padding:20px}
@@ -42,7 +44,7 @@ html,body{height:100%;background:#000;color:#e8ecea;font-family:Roboto,"Segoe UI
 #bar button{width:34px;height:30px;border:0;background:none;color:inherit;cursor:pointer;padding:7px 9px;border-radius:7px}#bar svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #pin[aria-pressed=true] path:first-child{fill:currentColor}
 </style><style id="theme"></style></head><body>
-<div id="stage"><div id="app"></div><div id="dots"></div><div id="msg"></div><div id="toast" role="status"><span></span></div></div>
+<div id="stage"><div id="ask" role="status"></div><div id="app"></div><div id="dots"></div><div id="msg"></div><div id="toast" role="status"><span></span></div></div>
 <div id="bar"><button id="pin"><svg viewBox="0 0 16 16"><path d="M5.5 1.5h5l-.7 5 2.2 2.5H4l2.2-2.5z"/><path d="M8 9v5.5"/></svg></button><button id="shut"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
 <script>
 (function(){
@@ -83,9 +85,10 @@ function theme(c){
  k=c.base+c.sub+c.text+c.background;if(k===tkey)return;tkey=k;col=c;
  var b=rgb(c.background),t=rgb(c.text),light=(b[0]*.299+b[1]*.587+b[2]*.114)>140,i,m=[],g=[];
  for(i=0;i<3;i++){m[i]=Math.round(b[i]*.86+t[i]*.14);g[i]=Math.round(b[i]*.9+t[i]*.1)}
- var warn=light?'#a65300':'#ffc04d',hot=light?'#c62020':'#ff6257';
+ var warn=light?'#a65300':'#ffc04d',hot=light?'#c62020':'#ff6257',w=rgb(warn),a=[];
+ for(i=0;i<3;i++)a[i]=Math.round(b[i]*.84+w[i]*.16);
  $('theme').textContent='html,body,#msg{background:'+c.background+'}body{color:'+c.text+'}.l,.li .s,.tt{color:'+c.sub+'}.big .v,.sum{color:'+c.base+'}.row .v,.li .v{color:'+c.text+'}.b{background:rgb('+m+')}.b i,.dot,#dots i{background:'+c.base+'}'+
-  '.line{border-top:1px solid rgb('+g+')}.edge{border-left:1px solid rgb('+g+')}.wait .dot{background:'+warn+'}.done .dot{background:'+c.sub+'}'+
+  '.line{border-top:1px solid rgb('+g+')}.edge{border-left:1px solid rgb('+g+')}.wait .dot,.ask .dot{background:'+warn+'}.ask .s{color:'+warn+'}#ask{background:rgb('+a+');border-bottom:2px solid '+warn+'}.done .dot{background:'+c.sub+'}'+
   '.li .o{color:'+c.sub+';border-color:rgb('+m+');background:rgb('+g+')}#bar{background:rgb('+m+');color:'+c.text+';border-radius:0 0 0 9px}#bar button:hover,#bar button:focus-visible{background:rgb('+g+');outline:1px solid '+c.sub+'}.go:active{background:rgb('+g+')}#toast span{background:'+c.base+';color:'+c.background+'}'+
   '.t .v.warm,#msg{color:'+warn+'}.t .v.hot{color:'+hot+'}.b i.warm{background:'+warn+'}.b i.hot{background:'+hot+'}';
  document.querySelector('meta[name=theme-color]').setAttribute('content',c.background);
@@ -164,22 +167,38 @@ function list(z){
  var h=mk('h',e);h.style.lineHeight='1.4';h.style.marginBottom=f*.35+'px';mk('l',h).textContent=t.label;
  els[z.i]={sum:mk('sum',h),box:mk('',e),h:z.a[3]-f*1.75-(z.line?8:0),f:f,k:''};
 }
+/* Een regel in een lijst. */
+function line(box,r,h){
+ var n,d=mk('li'+(r.st?' st '+r.st:'')+(r.c?' ch':''),box);d.style.height=h+'px';d.style.lineHeight='1.35';
+ if(r.st)mk('dot',d);
+ if(r.id&&APPS[r.a]){
+  d.className+=' go'+(r.c?'':' app');d.setAttribute('data-s',r.id);d.setAttribute('data-a',r.a);
+  if(!r.c){n=mk('o',d);n.title=APPS[r.a];n.setAttribute('role','img');n.setAttribute('aria-label',APPS[r.a]);n.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[r.a]+'</svg>';mk('',n,'i')}
+ }
+ var x=mk('h',d);mk('n',x).textContent=r.n;mk('v',x).textContent=r.v||'';
+ if(r.s){n=mk('s',d);n.style.fontSize='88%';n.textContent=r.s}
+ if(has(r.p)){var b=mk('b',d);b.style.height='4px';mk('',b,'i').style.width=Math.max(1,r.p*100)+'%'}
+}
+/* Wacht Claude op een antwoord, dan staat dat boven aan elke pagina tot het antwoord er is of je erop tikt. */
+var gone={},asked='',askH=0;
+function need(){
+ var i,j,r,h,k,q=[],e=$('ask');
+ for(i=0;i<tiles.length;i++)for(j=0;j<(tiles[i].rows||[]).length;j++){r=tiles[i].rows[j];if(r.st==='ask'&&!gone[key(r)])q.push(r)}
+ k=JSON.stringify(q);if(k===asked)return;asked=k;e.innerHTML='';e.style.display=q.length?'block':'none';
+ if(q.length){
+  r=q[0];var f=Math.max(14,Math.min(20,$('stage').clientWidth*.04));e.style.fontSize=f+'px';e.setAttribute('data-k',key(r));
+  line(e,{n:r.n,s:r.s,st:'ask',id:r.id,a:r.a,v:q.length>1?'+'+(q.length-1):''},Math.round(f*2.65));
+ }
+ h=e.offsetHeight;if(h!==askH){askH=h;app.style.top=8+h+'px';sig=''}
+}
+function key(r){return (r.id||r.n)+'|'+r.t}
 function fill(e,t){
  var rows=t.rows||[],k=JSON.stringify(rows)+t.empty;txt(e.sum,has(t.kind)&&t.text||'');if(k===e.k)return;e.k=k;
  var box=e.box,f=e.f,i,n,used=0,hs=[],shown;box.innerHTML='';
  if(!rows.length){n=mk('l',box);n.style.paddingTop=f+'px';n.style.whiteSpace='normal';n.textContent=t.empty||'\u2013';return}
  for(i=0;i<rows.length;i++)hs[i]=f*(1.35+(rows[i].s?1.2:0)+.75)+(has(rows[i].p)?8:0);
  for(shown=0;shown<rows.length;shown++){var rest=shown<rows.length-1?f*1.3:0;if(used+hs[shown]+rest>e.h+f*.5)break;used+=hs[shown]}
- for(i=0;i<shown;i++){var r=rows[i],d=mk('li'+(r.st?' st '+r.st:'')+(r.c?' ch':''),box);d.style.height=hs[i]+'px';d.style.lineHeight='1.35';
-  if(r.st)mk('dot',d);
-  if(r.id&&APPS[r.a]){
-   d.className+=' go'+(r.c?'':' app');d.setAttribute('data-s',r.id);d.setAttribute('data-a',r.a);
-   if(!r.c){n=mk('o',d);n.title=APPS[r.a];n.setAttribute('role','img');n.setAttribute('aria-label',APPS[r.a]);n.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[r.a]+'</svg>';mk('',n,'i')}
-  }
-  var h=mk('h',d);mk('n',h).textContent=r.n;mk('v',h).textContent=r.v||'';
-  if(r.s){n=mk('s',d);n.style.fontSize='88%';n.textContent=r.s}
-  if(has(r.p)){var b=mk('b',d);b.style.height='4px';mk('',b,'i').style.width=Math.max(1,r.p*100)+'%'}
- }
+ for(i=0;i<shown;i++)line(box,rows[i],hs[i]);
  if(shown<rows.length)mk('l',box).textContent='+'+(rows.length-shown)+tr(' meer',' more');
 }
 /* Het venster op de computer houdt de gekozen indeling, hoe groot of klein je het ook maakt: een tablet
@@ -235,22 +254,31 @@ function tick(){
  x.onload=function(){if(x.status!==200)return;var d,i,t,a;try{d=JSON.parse(x.responseText)}catch(e){return}
   last=Date.now();L=d.lang;document.documentElement.lang=L;if(host)labels();rotate=d.rotate||0;tiles=d.tiles||[];empty=!tiles.length;
   for(i=0;i<tiles.length;i++){t=tiles[i];if(has(t.value)){a=hist[t.id]=hist[t.id]||[];a.push(t.value);if(a.length>100)a.shift()}}
-  if(Date.now()-held>2500)theme(d.colors);show();status()};
+  if(Date.now()-held>2500)theme(d.colors);need();show();status()};
  x.onloadend=function(){setTimeout(tick,1500)};x.send();
 }
 setInterval(status,1000);
-fit();window.addEventListener('resize',function(){fit();sig='';if(tiles.length)show()});
+fit();window.addEventListener('resize',function(){fit();sig=asked='';if(tiles.length){need();show()}});
 /* AMOLED: elke minuut een paar pixels verschuiven tegen inbranden */
 var s=0;setInterval(function(){s=(s+1)%8;var o=[[0,0],[2,0],[4,0],[4,2],[4,4],[2,4],[0,4],[0,2]][s];app.style.webkitTransform=app.style.transform='translate('+(o[0]-2)+'px,'+(o[1]-2)+'px)'},60000);
 /* Vegen of tikken bladert, een tik op een sessie opent die op de computer; de eerste tik gaat ook naar volledig scherm. */
-function row(e){while(e&&e.getAttribute){if(e.getAttribute('data-s'))return [e.getAttribute('data-s'),e.getAttribute('data-a')];e=e.parentNode}return null}
+/* Geeft [sessie, programma, melding] van waar je tikt; in de balk is er altijd een melding, maar niet altijd een sessie. */
+function row(e){
+ var r=null;
+ while(e&&e.getAttribute){
+  if(!r&&e.getAttribute('data-s'))r=[e.getAttribute('data-s'),e.getAttribute('data-a')];
+  if(e.id==='ask'){r=r||['',''];r[2]=e.getAttribute('data-k');return r}
+  e=e.parentNode;
+ }
+ return r;
+}
 var tt=0;
 function toast(s){var e=$('toast');e.firstChild.textContent=s;e.style.display='block';clearTimeout(tt);tt=setTimeout(function(){e.style.display='none'},3000)}
 function open(r){
  var x=new XMLHttpRequest();toast(tr('Wordt op de computer geopend in {n}…','Opening on the computer in {n}…').replace('{n}',APPS[r[1]]));
  x.open('POST','/open/'+r[0]);x.setRequestHeader('X-Dashboard','1');x.timeout=10000;
  x.onload=function(){if(x.status!==204&&x.status!==429)x.onerror()};
- x.onerror=x.ontimeout=function(){toast(tr('Openen is niet gelukt','Could not open it'))};x.send();
+ x.onerror=x.ontimeout=function(){delete gone[r[2]];toast(tr('Openen is niet gelukt','Could not open it'))};x.send();
 }
 /* De lijst kan tijdens het tikken ververst worden, dus de regel onthouden we bij het begin van de tik. */
 var sx=null,swiped=0,hit=null,hitAt=0;
@@ -259,7 +287,7 @@ document.addEventListener('touchend',function(e){if(sx===null)return;var d=e.cha
 document.addEventListener('click',function(ev){
  if(Date.now()-swiped<500||pulled)return;
  var e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen,r=Date.now()-hitAt<1000?hit:row(ev.target);
- hitAt=0;if(r)open(r);
+ hitAt=0;if(r&&r[2]){gone[r[2]]=1;need();show()}if(r&&r[0])open(r);
  if(top&&!pane&&f&&!document.fullscreenElement&&!document.webkitFullscreenElement)f.call(e);else if(!r)flip(1);
 });
 /* Het venster op de computer heeft geen titelbalk: je versleept het aan elke plek. Na het verslepen komt

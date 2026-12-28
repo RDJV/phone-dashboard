@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -26,6 +27,7 @@ const (
 	workWindow  = 10 * time.Minute // zonder nieuwe regel telt iets niet meer als bezig
 	waitWindow  = 30 * time.Minute // zo lang blijft een wachtende sessie zichtbaar
 	doneWindow  = 5 * time.Minute  // zo lang blijft een klare subagent zichtbaar
+	askDelay    = 2 * time.Minute  // zoveel later dan de stap zelf kan de melding over toestemming komen
 	historyDays = 7
 )
 
@@ -62,7 +64,8 @@ type ccFile struct {
 }
 
 type claudeReader struct {
-	root string
+	root   string
+	askDir string // hier legt de hook vast welke sessie om toestemming vroeg; zie toestemming.go
 
 	mu   sync.Mutex
 	busy bool
@@ -74,6 +77,7 @@ type claudeReader struct {
 	uses   map[string]ccUse
 	slash  map[string]ccUse // via /naam gestart; telt pas mee als het een skill blijkt
 	skills map[string]bool
+	asked  map[string]time.Time // sessie -> wanneer hij om toestemming vroeg
 	found  bool
 	ready  bool
 }
@@ -90,7 +94,7 @@ func claudeRoot() string {
 }
 
 func newClaude(root string) *claudeReader {
-	return &claudeReader{root: root, files: map[string]*ccFile{}, msgs: map[string]*ccMsg{}, uses: map[string]ccUse{}, slash: map[string]ccUse{}, skills: map[string]bool{}}
+	return &claudeReader{root: root, askDir: askDirOf(root), files: map[string]*ccFile{}, msgs: map[string]*ccMsg{}, uses: map[string]ccUse{}, slash: map[string]ccUse{}, skills: map[string]bool{}}
 }
 
 type ccLine struct {
@@ -199,8 +203,10 @@ func (c *claudeReader) refresh(now time.Time) {
 		}
 		c.readFile(j.path, f, since)
 	}
+	asked := readAsks(c.askDir, now)
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.asked = asked
 	for k, m := range c.msgs {
 		if m.at.Before(since) {
 			delete(c.msgs, k)
@@ -630,6 +636,20 @@ func (c *claudeReader) openable(id string) (app, dir string, ok bool) {
 	return "", "", false
 }
 
+// permission meldt of een sessie nog op toestemming wacht, en sinds wanneer. De hook vertelt alleen dat
+// Claude het vroeg. Het antwoord zien we pas aan de eerste nieuwe regel van wie het vroeg: de sessie zelf
+// of een subagent. Keur je iets goed dat lang duurt, dan blijft de melding dus staan tot het klaar is.
+func (c *claudeReader) permission(session string, files []*ccFile, now time.Time) (time.Time, bool) {
+	at, ok := c.asked[session]
+	return at, ok && now.Sub(at) < waitWindow && slices.ContainsFunc(files, func(f *ccFile) bool {
+		after := at.Sub(f.last)
+		return !f.finished && after >= 0 && after < askDelay && f.tool != "Agent" && f.tool != "Task"
+	})
+}
+
+// stateOrder zet bovenaan wat op een antwoord wacht, zodat dat ook op een vol scherm te zien is.
+var stateOrder = map[string]int{"ask": 0, "work": 1, "wait": 2}
+
 // live maakt de lijst van sessies met hun subagents eronder.
 func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 	rows = []Row{}
@@ -651,6 +671,7 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 		kids  []*ccFile
 		state string
 		at    time.Time
+		perm  bool // wacht op toestemming
 	}
 	var items []item
 	for id, f := range mains {
@@ -668,12 +689,19 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 			}
 			it.kids = append(it.kids, k)
 		}
-		ask := f.tool == "AskUserQuestion" || f.tool == "ExitPlanMode"
+		question := !f.finished && (f.tool == "AskUserQuestion" || f.tool == "ExitPlanMode")
+		asked, perm := c.permission(id, append([]*ccFile{f}, kids[id]...), now)
 		switch {
-		case busy && !ask:
+		case question && now.Sub(f.last) < waitWindow:
+			it.state, it.at = "ask", f.last
+		case question:
+			continue
+		case perm:
+			it.state, it.at, it.perm = "ask", asked, true
+		case busy:
 			it.state = "work"
 			sessions++
-		case now.Sub(f.last) < waitWindow && (f.finished || ask):
+		case f.finished && now.Sub(f.last) < waitWindow:
 			it.state = "wait"
 		default:
 			continue
@@ -687,10 +715,14 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 		items = append(items, it)
 	}
 	sort.Slice(items, func(i, j int) bool {
-		if a, b := items[i].state == "work", items[j].state == "work"; a != b {
-			return a
+		a, b := items[i], items[j]
+		if a.state != b.state {
+			return stateOrder[a.state] < stateOrder[b.state]
 		}
-		return items[i].at.After(items[j].at)
+		if a.state == "ask" { // wie het langst wacht eerst
+			return a.at.Before(b.at)
+		}
+		return a.at.After(b.at)
 	})
 	join := func(a, b string) string {
 		if a == "" || b == "" {
@@ -701,9 +733,12 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 	for _, it := range items {
 		f := it.f
 		act := f.activity()
-		if it.state == "wait" && f.finished {
+		switch {
+		case it.perm:
+			act = tr("Vraagt toestemming", "Asks for permission")
+		case it.state == "wait":
 			act = tr("Wacht op jou", "Waiting for you")
-		} else if f.finished {
+		case f.finished:
 			act = tr("Wacht op subagents", "Waiting for subagents")
 		}
 		title := f.custom
@@ -718,6 +753,9 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 		main := Row{Name: name, Sub: sub, Value: fmtTokens(f.tokens()), State: it.state}
 		if f.app != "" && reSession.MatchString(f.session) {
 			main.ID, main.App = f.session, f.app
+		}
+		if it.state == "ask" {
+			main.Asked = it.at.UnixMilli()
 		}
 		rows = append(rows, main)
 		for _, k := range it.kids {

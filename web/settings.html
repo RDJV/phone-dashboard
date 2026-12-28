@@ -209,6 +209,12 @@ function btBox(d){
   d.bluetooth?el('div',{className:'live'+(d.wireless?' ok':''),role:'status',style:'margin:0'},el('i'),el('span',{},say),el('button',{'data-k':'btoff',onclick(){doing(this,call('DELETE','/api/device/'+d.id+'/bluetooth').then(poll))}},t('Bluetooth niet meer gebruiken','Stop using Bluetooth')))
    :el('button',{'data-k':'wire','aria-expanded':wire,onclick(){wire=!wire;put='';render(true);if(wire)poll()}},wire?t('Sluiten','Close'):t('Bluetooth instellen','Set up Bluetooth')),
   !d.bluetooth&&wire&&btSteps(d))}
+// Vragen staan in de sessiebestanden, verzoeken om toestemming niet: die meldt Claude Code alleen via een hook.
+function askBox(d){
+ if(S.claude!=='ok'||!(S.claudeHook||d.items.some(i=>i.id==='claude.live')))return false;
+ return el('section',{style:'margin-top:18px'},
+  el('label',{className:'sw'},el('input',{type:'checkbox',checked:S.claudeHook,'data-k':'hook',onchange(){doing(this,call(this.checked?'POST':'DELETE','/api/claude/hook')).then(poll).then(()=>render(true))}}),t('Ook melden als Claude toestemming vraagt','Also show when Claude asks for permission')),
+  el('p',{style:'color:var(--mut);margin-top:6px;font-size:14px'},t('Een vraag van Claude staat altijd boven aan het scherm. Vraagt Claude toestemming, dan ziet de app dat alleen via een hook in de instellingen van Claude Code: ','A question from Claude always appears at the top of the screen. When Claude asks for permission, the app can only see that through a hook in the settings of Claude Code: '),el('code',{style:'overflow-wrap:anywhere'},S.claudeSettings),t('. Dit geldt voor alle schermen. Uitzetten haalt de hook weer weg.','. This applies to all screens. Turning it off removes the hook again.')))}
 // Thema's en losse kleuren; p maakt de id's uniek, want het toestel en de app hebben elk hun eigen rij.
 function pickers(p,get,set,info){return[
   el('div',{className:'themes'},...THEMES.map(([n,base,sub,text,background])=>{const c={base,sub,text,background},nm=t(n.split('|')[0],n.split('|').pop());return el('button',{title:nm,'aria-label':nm,style:'background:'+background,onclick(){for(const[k]of COLORS)$('#'+p+k).value=c[k];set(c)}},el('i',{style:'top:8px;background:'+base}),el('i',{style:'top:15px;right:18px;background:'+text}),el('i',{style:'top:21px;right:13px;background:'+sub}))})),
@@ -231,7 +237,7 @@ function render(force){
  $('#look').textContent=t('Kleuren van de app','App colours');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Telefoon aansluiten','Connect a phone');$('#quit').textContent=t('Programma stoppen','Stop program');$('nav').setAttribute('aria-label',t('Telefoons','Phones'));
  if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();
  const d=dev();
- const key=JSON.stringify([S.lang,S.claude,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless],wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
+ const key=JSON.stringify([S.lang,S.claude,S.claudeHook,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless],wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
  if(!force&&key===drawn){tickValues();return}
  if(!force&&document.activeElement?.id==='name')return;
  drawn=key;
@@ -261,6 +267,7 @@ function render(force){
    el('label',{className:'sw'},el('input',{type:'checkbox',checked:d.enabled,'data-k':'en',onchange(){const v=this.checked;edit(d=>{d.enabled=v})}}),t('Gebruik als scherm','Use as screen'))),
   btBox(d),
   el('h2',{},t('Op het scherm','On the screen')),chosen,
+  askBox(d),
   el('h2',{className:'add'},t('Metrics toevoegen','Add metrics')),
   S.sensorTip&&el('div',{className:'tip'},el('span',{},t('Tip: ook CPU-temperatuur en ventilatoren zien? Start LibreHardwareMonitor als administrator en kies Options, Remote Web Server, Run.','Tip: want CPU temperature and fans too? Start LibreHardwareMonitor as administrator and choose Options, Remote Web Server, Run.')),
    el('button',{'data-k':'tip',title:t('Tip verbergen','Hide tip'),'aria-label':t('Tip verbergen','Hide tip'),onclick(){call('DELETE','/api/tip/sensors').then(()=>{S.sensorTip=false;render(true)}).catch(e=>toast(e.message))}},'×')),
