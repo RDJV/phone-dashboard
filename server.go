@@ -105,11 +105,13 @@ func (a *App) items(id string, ms []Metric) []Item {
 }
 
 // displayRoutes is all the phone can reach. Everything is read-only, except
-// opening a session from the list.
+// opening a session from the list and hiding lines of that list.
 func (a *App) displayRoutes() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /d/{id}", page("display.html"))
 	m.HandleFunc("POST /open/{session}", a.write(a.openSession))
+	m.HandleFunc("POST /hide/{line}", a.write(a.hideLine))
+	m.HandleFunc("POST /show", a.write(a.showHidden))
 	m.HandleFunc("GET /stats/{id}", func(w http.ResponseWriter, r *http.Request) {
 		type tile struct {
 			Metric

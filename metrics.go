@@ -19,23 +19,25 @@ import (
 
 // Metric is a measured value. Value is nil if it cannot be read right now.
 type Metric struct {
-	ID    string   `json:"id"`
-	Group string   `json:"group"`
-	Label string   `json:"label"`
-	Unit  string   `json:"unit"`
-	Value *float64 `json:"value"`
-	Max   *float64 `json:"max,omitempty"`
-	Text  string   `json:"text,omitempty"` // for clock and uptime
-	Warn  float64  `json:"warn,omitempty"`
-	Hot   float64  `json:"hot,omitempty"`
-	Kind  string   `json:"kind,omitempty"` // "list" for a list with Rows
-	Rows  []Row    `json:"rows,omitempty"`
-	Empty string   `json:"empty,omitempty"` // text when the list is empty
-	Note  string   `json:"note,omitempty"`  // note after the name, such as when a limit resets
+	ID     string   `json:"id"`
+	Group  string   `json:"group"`
+	Label  string   `json:"label"`
+	Unit   string   `json:"unit"`
+	Value  *float64 `json:"value"`
+	Max    *float64 `json:"max,omitempty"`
+	Text   string   `json:"text,omitempty"` // for clock and uptime
+	Warn   float64  `json:"warn,omitempty"`
+	Hot    float64  `json:"hot,omitempty"`
+	Kind   string   `json:"kind,omitempty"` // "list" for a list with Rows
+	Rows   []Row    `json:"rows,omitempty"`
+	Empty  string   `json:"empty,omitempty"`  // text when the list is empty
+	Note   string   `json:"note,omitempty"`   // note after the name, such as when a limit resets
+	Hidden int      `json:"hidden,omitempty"` // lines left out because the user hid them
 }
 
 // Row is a line in a list.
 type Row struct {
+	Key   string   `json:"k,omitempty"` // for hiding the line; see hide.go
 	Name  string   `json:"n"`
 	Sub   string   `json:"s,omitempty"`
 	Value string   `json:"v,omitempty"`

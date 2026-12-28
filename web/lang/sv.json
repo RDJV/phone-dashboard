@@ -290,5 +290,12 @@
   "Mint": "Mynta",
   "Terracotta": "Terrakotta",
   "Amber": "Bärnsten",
-  "Violet": "Violett"
+  "Violet": "Violett",
+  "Back to top": "Till toppen",
+  "{n} hidden": "{n} gömda",
+  "Show again": "Visa igen",
+  "Hidden until something happens": "Gömd tills något händer",
+  "Could not hide it": "Det gick inte att gömma",
+  "Everything is shown again": "Allt visas igen",
+  "Long lists scroll. To hide a line in “Who is working on what”, hold it and tap Hide; with a mouse, right-click it. It comes back when something happens in it.": "Långa listor går att rulla. För att gömma en rad i ”Vem arbetar med vad” håller du den intryckt och trycker på Göm; med mus högerklickar du. Den kommer tillbaka när något händer i den."
 }

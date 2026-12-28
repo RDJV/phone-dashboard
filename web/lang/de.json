@@ -290,5 +290,12 @@
   "Mint": "Mint",
   "Terracotta": "Terrakotta",
   "Amber": "Bernstein",
-  "Violet": "Violett"
+  "Violet": "Violett",
+  "Back to top": "Nach oben",
+  "{n} hidden": "{n} ausgeblendet",
+  "Show again": "Wieder anzeigen",
+  "Hidden until something happens": "Ausgeblendet, bis etwas passiert",
+  "Could not hide it": "Ausblenden nicht möglich",
+  "Everything is shown again": "Alles wird wieder angezeigt",
+  "Long lists scroll. To hide a line in “Who is working on what”, hold it and tap Hide; with a mouse, right-click it. It comes back when something happens in it.": "Lange Listen lassen sich scrollen. Um eine Zeile in „Wer arbeitet woran“ auszublenden, halte sie gedrückt und tippe auf Ausblenden; mit der Maus klickst du mit rechts. Sie kommt zurück, wenn darin etwas passiert."
 }

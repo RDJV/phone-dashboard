@@ -290,5 +290,12 @@
   "Mint": "Menta",
   "Terracotta": "Terracotta",
   "Amber": "Ambra",
-  "Violet": "Viola"
+  "Violet": "Viola",
+  "Back to top": "Torna all’inizio",
+  "{n} hidden": "{n} nascoste",
+  "Show again": "Mostra di nuovo",
+  "Hidden until something happens": "Nascosto finché non succede qualcosa",
+  "Could not hide it": "Impossibile nascondere",
+  "Everything is shown again": "È di nuovo tutto visibile",
+  "Long lists scroll. To hide a line in “Who is working on what”, hold it and tap Hide; with a mouse, right-click it. It comes back when something happens in it.": "Gli elenchi lunghi scorrono. Per nascondere una riga di “Chi lavora a cosa”, tienila premuta e tocca Nascondi; con il mouse, fai clic destro. Torna quando vi succede qualcosa."
 }

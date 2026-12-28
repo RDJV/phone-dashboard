@@ -324,6 +324,7 @@ function preview(d){
   el('button',{style:'display:block;margin:14px auto 0','data-k':'pane',onclick(){pane(dev())}},t('Show on this computer')),
   el('p',{style:'color:var(--mut);margin:8px 0 14px;font-size:14px'},S.panes?t('Useful when you do not have the device with you. Drag the window where you want it; it stays on top and remembers its place.'):t('Useful when you do not have the device with you.')),
   el('p',{style:'color:var(--mut);margin:14px 0;font-size:14px'},t('First tap on the phone: full screen. If it does not all fit, you get pages. In this preview, click to turn the page.')),
+  ...(d.items.some(i=>i.id==='claude.live')?[el('p',{style:'color:var(--mut);margin:-4px 0 14px;font-size:14px'},t('Long lists scroll. To hide a line in “Who is working on what”, hold it and tap Hide; with a mouse, right-click it. It comes back when something happens in it.'))]:[]),
   el('label',{className:'ph',htmlFor:'rot',style:'margin:0'},t('Change pages'),sel),
   el('label',{className:'ph',htmlFor:'span',style:'margin:10px 0 0'},t('Charts'),span),why,
   el('div',{className:'ph',style:'margin:22px 0 8px'},el('h2',{},t('Colours'))),

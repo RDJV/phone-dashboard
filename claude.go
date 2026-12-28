@@ -78,6 +78,8 @@ type claudeReader struct {
 	slash  map[string]ccUse // started with /name; only counts once it turns out to be a skill
 	skills map[string]bool
 	asked  map[string]time.Time // session -> when it asked for permission
+	shown  map[string]ccLook    // the lines in the list, by lineKey
+	hidden map[string]ccLook    // the lines that would be in the list; see hide.go
 	found  bool
 	ready  bool
 }
@@ -601,8 +603,10 @@ func (c *claudeReader) summarize(now time.Time) []Metric {
 		return Metric{ID: id, Group: group, Label: label, Kind: "list", Text: text, Empty: empty, Rows: rows}
 	}
 	nothing := tr("Nothing used today yet")
+	who := list("claude.live", tr("Who is working on what"), itoa(nSessions+nAgents)+tr(" working"), tr("No active sessions"), live)
+	who.Hidden = len(c.hidden)
 	return []Metric{
-		list("claude.live", tr("Who is working on what"), itoa(nSessions+nAgents)+tr(" working"), tr("No active sessions"), live),
+		who,
 		list("claude.agents", tr("Tokens by agent"), tr("today"), nothing, bars(top(agents, byTokens), agentSub)),
 		list("claude.skills", tr("Skills"), tr("today"), tr("No skills used today yet"), skillRows),
 		list("claude.models", tr("Tokens by model"), tr("today"), nothing, bars(top(models, byTokens), none)),
@@ -650,17 +654,19 @@ func (c *claudeReader) permission(session string, files []*ccFile, now time.Time
 // stateOrder puts what needs an answer at the top, so that it is also visible on a full screen.
 var stateOrder = map[string]int{"ask": 0, "work": 1, "wait": 2}
 
-// live makes the list of sessions with their subagents below them.
+// live makes the list of sessions with their subagents below them, without the lines that are hidden.
 func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 	rows = []Row{}
 	kids := map[string][]*ccFile{}
 	mains := map[string]*ccFile{}
-	for _, f := range c.files {
+	paths := map[*ccFile]string{}
+	for path, f := range c.files {
 		if f.last.IsZero() {
 			continue
 		}
 		if f.agent {
 			kids[f.session] = append(kids[f.session], f)
+			paths[f] = path
 		} else if o := mains[f.session]; o == nil || f.last.After(o.last) {
 			mains[f.session] = f
 		}
@@ -730,8 +736,21 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 		}
 		return a + " · " + b
 	}
+	shown, hidden := map[string]ccLook{}, map[string]ccLook{}
+	show := func(key string, look ccLook) bool {
+		if c.staysHidden(key, look) {
+			hidden[key] = look
+			return false
+		}
+		shown[key] = look
+		return true
+	}
 	for _, it := range items {
 		f := it.f
+		key := lineKey(f.session)
+		if !show(key, ccLook{it.state, it.at}) {
+			continue
+		}
 		act := f.activity()
 		switch {
 		case it.perm:
@@ -750,7 +769,7 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 		if name == "" {
 			name, sub = f.project, act
 		}
-		main := Row{Name: name, Sub: sub, Value: fmtTokens(f.tokens()), State: it.state}
+		main := Row{Key: key, Name: name, Sub: sub, Value: fmtTokens(f.tokens()), State: it.state}
 		if f.app != "" && reSession.MatchString(f.session) {
 			main.ID, main.App = f.session, f.app
 		}
@@ -763,13 +782,16 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 			if kind == "" {
 				kind = "subagent"
 			}
-			r := Row{Name: kind, Sub: join(k.desc, k.activity()), Value: fmtTokens(k.tokens()), State: "work", Child: true, ID: main.ID, App: main.App}
+			r := Row{Key: lineKey(paths[k]), Name: kind, Sub: join(k.desc, k.activity()), Value: fmtTokens(k.tokens()), State: "work", Child: true, ID: main.ID, App: main.App}
 			if !working(k) {
 				r.State, r.Sub = "done", join(k.desc, tr("Done"))
 			}
-			rows = append(rows, r)
+			if show(r.Key, ccLook{r.State, k.last}) {
+				rows = append(rows, r)
+			}
 		}
 	}
+	c.shown, c.hidden = shown, hidden
 	return
 }
 

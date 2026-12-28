@@ -15,7 +15,7 @@ All tests run in CI and before every build.
 | Websites cannot reach it through a made-up host name | Requests with another `Host` are refused | `TestOnlyLocalHostnames` |
 | Websites cannot change anything | Every change needs the `X-Dashboard` header | `TestWritingNeedsHeader`, `TestOpenSession` |
 | Websites cannot load the screens in a hidden frame | `frame-ancestors` | `TestFraming` |
-| The phone can only read, and open a session from the list | Separate port without the settings routes | `TestPhoneCannotReachSettings`, `TestOpenSession` |
+| The phone can only read, open a session from the list and hide lines of that list | Separate port without the settings routes | `TestPhoneCannotReachSettings`, `TestOpenSession`, `TestHideFromScreen` |
 | Prompts, commands and full paths never appear on a screen | Only descriptions and file names are kept | `TestClaude` |
 | Reporting permission requests keeps nothing but the session id and the time | The hook ignores the rest of what Claude Code sends | `TestSaveAsk` |
 | The settings of Claude Code change only when the user turns that on, and only by one hook | Everything else in the file stays; a file the app cannot read is left alone | `TestWithHook`, `TestClaudeHook` |
@@ -49,7 +49,7 @@ The owner accepted these risks too on 2026-12-28, with the same review date.
 | Risk | Why it remains |
 |---|---|
 | Every device that is paired with the phone can connect to the app and show its own page there | The phone cannot tell which paired device is your computer. Such a page can only reach the device that sent it |
-| Another app on the phone with Bluetooth access can pose as the app, read the dashboard and open a session on the computer | The computer recognises the phone, not the app. Prompts, commands and settings stay out of reach |
+| Another app on the phone with Bluetooth access can pose as the app, read the dashboard, hide lines of the list and open a session on the computer | The computer recognises the phone, not the app. Prompts, commands and settings stay out of reach |
 | Everyone who can change the repository can use the signing key | GitHub needs it to build a release. The key is not readable for visitors or pull requests from forks |
 | A lost signing key means that nobody can update the app any more | Android demands the same key. The owner has to keep a backup outside GitHub |
 
