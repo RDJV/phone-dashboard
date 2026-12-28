@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod}
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+
+  controles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod}
+      - name: Opmaak
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: Modules compleet en zonder omleiding
+        run: |
+          go mod tidy -diff
+          go mod verify
+          # Met een replace zoekt govulncheck onder de verkeerde naam.
+          if grep -nE '^\s*replace\b' go.mod; then exit 1; fi
+      - name: Racecondities
+        run: go test -race -count=1 ./...
+      - name: Bekende kwetsbaarheden
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          for os in windows linux darwin; do GOOS=$os govulncheck .; done
+      - name: Shellscripts
+        run: shellcheck build.sh scripts/*.sh linux/*.sh linux/talen/*.sh
+      - name: Bouwen
+        run: ./build.sh
+
+  linux-installatie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod}
+      - name: Installeren, afscherming controleren en verwijderen
+        run: linux/test-installatie.sh
+
+  adb-socket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Eigen adb-socket op de ondersteunde distributies
+        run: linux/test-adb-socket.sh
+
+  # Een vaste naam voor de verplichte controle op main.
+  geslaagd:
+    if: always()
+    needs: [test, controles, linux-installatie, adb-socket]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: exit 1

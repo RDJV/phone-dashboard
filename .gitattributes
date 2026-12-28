@@ -1,0 +1,6 @@
+# Overal dezelfde regeleinden, anders geeft een clone op Windows een andere build.
+* text=auto eol=lf
+*.png binary
+*.cmd text eol=crlf
+*.ico binary
+*.icns binary

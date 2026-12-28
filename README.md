@@ -1,0 +1,297 @@
+<img src="logo/logo.svg" alt="" width="96">
+
+# Phone Dashboard
+
+Turns Android phones and tablets into live status screens for your computer, over USB. It shows:
+
+- **Hardware:** GPU, CPU, memory, network, disks, temperatures and fans
+- **Claude Code:** which sessions and subagents are working on what, token use, skills and plan limits
+
+For each device you choose the metrics, their order, which ones are large, and the colours. You can
+connect several devices at once. The app runs on Windows, Mac and Linux servers, in English, Dutch,
+German, French, Spanish, Italian, Norwegian and Swedish.
+
+This is an unofficial hobby project. It is not made, sponsored or endorsed by Anthropic or Microsoft.
+
+![A tablet showing GPU temperature, CPU load and other hardware metrics on the left, and Claude Code sessions, tokens and skills on the right](docs/screenshot.png)
+
+*Tablet view with sample data. A phone splits the same content over several pages.*
+
+## Requirements
+
+- A phone or tablet with Android 5 or newer, and a USB cable that carries data (many only charge)
+- `adb`, Google's tool for talking to the phone:
+  - Windows: click **Install adb** in the settings window the first time. Nothing else is needed. An
+    `adb` you already have is used instead.
+  - Mac: `brew install --cask android-platform-tools`
+  - Linux: the setup wizard installs it for you
+
+## Getting started
+
+1. Download the file for your system from the [latest release](../../releases/latest) and start the app:
+   - **Windows:** run `telefoon-dashboard.exe`. It is not signed, so Windows can warn you the first
+     time. Compare the file with `SHA256SUMS`, then choose More info > Run anyway.
+   - **Mac (Apple Silicon):** extract `Telefoon-dashboard-mac.zip` and open the app. It is
+     not signed. If macOS blocks it, go to System Settings > Privacy & Security and choose
+     "Open Anyway".
+   - **Linux server:** see [Linux server](#linux-server).
+2. Click **Connect a phone** and follow the steps for your brand. They cover developer options, USB
+   debugging and common problems.
+3. Select the phone on the left and turn on **Use as screen**. The dashboard opens in the phone's
+   browser.
+4. Tap the phone once for full screen.
+
+Closing the window does not stop the app. Start it again to get the window back, or click
+**Stop program** to quit.
+
+The app is made and used on Windows. The Mac version has not been tried on a real Mac yet, and the Linux
+service only in automated tests. Reports about either are welcome.
+
+## Using the screen
+
+- If not everything fits, the metrics are split over pages. Swipe or tap to change page, or set
+  **Change pages** to do it every 10 to 60 seconds.
+- Choose a colour theme or set the main, secondary, text and background colours yourself. Orange and
+  red are reserved for high values, such as temperatures and plan limits.
+- **App colours** at the top changes the settings window itself: automatic (light or dark, like your
+  computer), the same as the selected device, or your own colours. Colours that are hard to read are
+  adjusted slightly there, so the window always stays usable.
+- No phone or tablet at hand? Click **Show on this computer** under the preview. See
+  [On the computer itself](#on-the-computer-itself).
+- The phone stays awake while it is connected and in use as a screen.
+- Choose the language at the top of the settings window. The first time, the app follows your browser.
+
+## On the computer itself
+
+**Show on this computer** opens the dashboard of the selected device in a small window. The device does
+not have to be connected, as long as the app has seen it before and you have set it up.
+
+The window opens in the shape of the preview: choose **Phone** or **Tablet** above it, and **Rotate** for
+upright. A phone shows metrics and lists on separate pages, a tablet shows them together. The window keeps
+that layout at any size. To switch, choose the other shape and click the button again.
+
+On Windows the window has no title bar:
+
+- Drag it anywhere to move it, and drag an edge to resize it. It remembers its place per device
+  and shape.
+- It stays on top of other windows. Move the mouse over it for the pin that turns this off, and the
+  button to close it.
+- Click to change page. Click a session with an icon to open it.
+
+On a Mac and on Linux it is a normal browser window that does not stay on top.
+
+## What runs on the computer
+
+In Task Manager on Windows you see:
+
+| Name | What it is |
+|---|---|
+| Telefoon-dashboard | The app itself. It has no window and keeps running when you close the settings |
+| Telefoon-dashboard, once per open window | The settings window and each dashboard window. They close together with the app |
+| Microsoft Edge WebView2 | Part of Windows that draws the contents of those windows |
+| adb | Google's tool for the phone. Other Android programs share it, so it keeps its own name, and it keeps running when the app stops |
+
+For a moment you can also see `nvidia-smi` (GPU values) and `claude` (plan limits). Without WebView2 the
+settings open in Microsoft Edge or your browser instead.
+
+## Metrics
+
+| | Windows | Mac | Linux |
+|---|---|---|---|
+| CPU load, memory, network, disks, clock, uptime | yes | yes | yes |
+| NVIDIA GPU: temperature, load, VRAM, power, fan, clock speed | yes | n/a | yes |
+| Mac GPU load and memory | n/a | yes | n/a |
+| CPU or chip temperature and separate sensors | via LibreHardwareMonitor | yes | yes |
+
+LibreHardwareMonitor is optional and only adds CPU temperature, fan speeds and other sensors on
+Windows. Start it as administrator and choose Options > Remote Web Server > Run (port 8085).
+
+### Claude Code
+
+The app reads the session files of Claude Code on this computer (`~/.claude/projects`, or
+`projects` inside `CLAUDE_CONFIG_DIR`).
+
+| Metric | Shows |
+|---|---|
+| Who is working on what | Running sessions with their subagents, task and current step |
+| Tokens by agent, model and project | Today's use |
+| Skills | How often each skill was used today |
+| Tokens today, Output today, From cache today, Tokens 7 days | Totals |
+| Sessions working, Subagents working | Number active now |
+| 5-hour limit, Weekly limit, Limits | Percentage of your plan used, and when it resets |
+
+- **Tap a session** with an icon to open that chat on the computer: `< >` opens VS Code, a speech
+  bubble opens the Claude app. For VS Code, the window with the right project comes forward first. VS Code
+  asks for permission the first time.
+  Sessions in a terminal have no icon and cannot be opened. Opening in the Claude app uses a link that
+  Anthropic does not document, so an update can break it.
+- **Tokens** are input + output + cache writes. Cache reads are counted separately.
+- **Working** means that something was added to the session in the last 10 minutes.
+- **Plan limits** are only fetched if you put one of those metrics on a screen. The app then runs
+  `claude -p "/usage"` in the background every 5 minutes, which costs no tokens. This needs a recent
+  Claude Code, standalone or from the VS Code extension, signed in with a subscription. The app
+  itself does not read your credentials.
+
+**Privacy:** commands, prompts and file contents are never shown. Session titles, project and file
+names, and the short descriptions Claude gives its own steps are.
+
+**Not visible:** chats on claude.ai and in the Claude app, cloud sessions, and Claude Code inside WSL or
+on another computer. The Linux service runs as its own user and cannot see these files either.
+
+The session file format is internal to Claude Code and can change with an update.
+
+## Linux server
+
+Requires systemd and an x64 or arm64 processor. Download `telefoon-dashboard-linux.tar.gz` from the
+[latest release](../../releases/latest), copy it to the server and run:
+
+    tar xzf telefoon-dashboard-linux.tar.gz
+    sudo bash telefoon-dashboard/installeer.sh
+
+The wizard installs `adb`, waits for the phone, lets you choose metrics and sets up a systemd service
+that starts with the server. It follows the system language; use
+`sudo TD_LANG=en bash telefoon-dashboard/installeer.sh` to force English. The other codes are `nl`, `de`,
+`fr`, `es`, `it`, `nb` and `sv`.
+
+| To | Run |
+|---|---|
+| Change your choices | the wizard again |
+| Open the settings window for a while | `sudo bash telefoon-dashboard/installeer.sh --settings` |
+| Uninstall, including settings | `sudo bash telefoon-dashboard/installeer.sh --remove` |
+| See the status | `systemctl status telefoon-dashboard` |
+| Read the log | `journalctl -u telefoon-dashboard` |
+
+The service keeps the settings window closed, because every account on the server could use it. With
+`--settings` it is available until you press Ctrl+C, for example to change the colours. Stop the app on
+your own computer first, because it uses the same ports. Then run this command there and browse to
+`http://localhost:8790`:
+
+    ssh -L 8790:localhost:8790 -L 8765:localhost:8765 user@server
+
+## Settings and log
+
+`config.json` and `log.txt` are stored together:
+
+| System | Folder |
+|---|---|
+| Windows | `%AppData%\telefoon-dashboard` |
+| Mac | `~/Library/Application Support/telefoon-dashboard` |
+| Linux service | `/var/lib/telefoon-dashboard` |
+| Linux, started by hand | `~/.config/telefoon-dashboard` |
+
+`log.txt` is kept when the app restarts. Above 1 MB it is renamed to `log.1.txt` at the next start.
+
+On Windows, the folder `vensters` next to `config.json` holds the place of each window, and
+`%LocalAppData%\telefoon-dashboard\webview2` the browser data of the windows.
+
+On Windows, **Install adb** puts `adb` in `%LocalAppData%\telefoon-dashboard\platform-tools`.
+
+## Network and security
+
+Both web servers listen on localhost only, so other computers on your network cannot reach them.
+
+| Port | Used for |
+|---|---|
+| 8765 | The phone screen, and the only port passed on to the phone. It can only read, and open a session from the list on the computer |
+| 8790 | The settings window. The Linux service does not open this port |
+
+If a port is taken, the app tries the next eight (up to 8773 and 8798).
+
+Other accounts on the same computer can reach these ports. `adb` also listens on port 5037 without
+asking who you are, so any account on the computer can control a connected phone through it. The Linux
+service avoids this by giving `adb` a socket that only the service can open. That needs `adb` 29 or newer.
+Ubuntu 22.04 and Debian 11 have an older version; the wizard then warns you and uses port 5037.
+
+USB debugging gives a computer a lot of control over the phone. Only allow your own computer. An old
+phone without personal data is the safest choice. When you no longer use the dashboard:
+
+1. Turn off USB debugging.
+2. Revoke the USB debugging authorisations in Developer options.
+3. Turn Auto Blocker back on, if you turned it off on a Samsung.
+
+[SECURITY.md](SECURITY.md) lists the security requirements, how each one is tested and the known risks.
+
+### Check a download
+
+Releases on GitHub contain a `SHA256SUMS` file. Put it in the same folder as your download and run:
+
+    sha256sum -c --ignore-missing SHA256SUMS
+
+On Windows, compare the output of `Get-FileHash telefoon-dashboard.exe` with the file. The programs are
+not signed by Apple or Microsoft.
+
+## Command line
+
+| Option | Effect |
+|---|---|
+| `-no-window` | Start without opening the settings window |
+| `-no-settings` | Keep the settings window and its port closed altogether |
+| `-config <path>` | Use another `config.json`; the log goes in the same folder |
+| `-version` | Print the version |
+| `-licenses` | Print the licences. They are also under **Connect a phone** in the settings window |
+
+These commands are meant for computers without a screen. The Linux wizard uses them too.
+
+| Command | Effect |
+|---|---|
+| `phones` | List connected phones: id, state, serial number, model |
+| `metrics` | List metrics: id, default choice (`-` no, `x` yes, `G` large), group, name, value |
+| `set -config <path> -serial <serial> -items <ids> [-big <ids>] [-name <name>]` | Set up a phone; separate metric ids with commas |
+
+Restart the app after `set`; it reads the settings only at startup.
+
+## Development
+
+Written in Go, with plain HTML and JavaScript for the two screens. You need the Go version from
+`go.mod` or newer.
+
+| Task | Command |
+|---|---|
+| Test | `go test ./...` |
+| Build for Windows | `.\build.ps1` |
+| Build for all systems | `./build.sh` (in Git Bash on Windows) |
+| Check whether the built-in `adb` version is still current | `scripts/controleer-adb.sh` |
+| Release | raise `VERSION`, merge, then push a tag such as `v0.10.0` |
+
+Both build scripts run the tests first and leave the previous build alone if anything fails.
+`build.sh` replaces the whole `dist/` folder, so do not keep other files there. Stop the app before
+building: Windows locks a running `.exe`.
+
+GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, installs the Linux
+service for real, and checks for known vulnerabilities. A weekly run repeats the vulnerability check and
+looks for a newer `adb`. `scripts/bescherm-main.sh` makes these checks mandatory for `main`; on a private
+repository that needs GitHub Pro.
+
+After adding or updating a package, run `go run ./tools/licenses`. A test fails if you forget.
+
+If you add or change a text, update it in every `web/lang/*.json` or `linux/talen/*.sh` file too.
+`go test ./...` reports what is missing.
+
+| File | Contains |
+|---|---|
+| `main.go`, `log.go` | Startup, ports and log; a second start only opens the window |
+| `metrics.go`, `lhm.go`, `proc.go`, `platform_*.go` | Measurements, with the differences per system |
+| `claude.go` | Reads the Claude Code session files |
+| `open.go` | Opens a session in VS Code or the Claude app |
+| `usage.go` | Fetches the plan limits |
+| `phones.go` | Phones, through `adb` |
+| `adb_install.go` | Downloads `adb` on Windows; the version and checksum are in `platform_windows.go` |
+| `server.go`, `config.go` | Web server and settings |
+| `venster_windows.go`, `venster_other.go` | The app's own windows on Windows |
+| `cli.go`, `linux/installeer.sh` | Commands and the wizard for servers |
+| `lang.go` | Languages. English and Dutch sit side by side in the code |
+| `web/lang/*.json`, `linux/talen/*.sh` | The other languages, with the English text as key |
+| `web/settings.html`, `web/display.html` | The settings window and the phone screen |
+| `logo/` | The logo. The `.ico` (Windows) and `.icns` (Mac) are made from `logo.svg` |
+| `tools/winres/` | Puts the name, version and logo in the Windows program |
+| `tools/pack/` | Makes the Mac and Linux archives |
+| `tools/licenses/` | Collects the licences of the packages in `THIRD-PARTY-LICENSES.txt` |
+| `eerste-versie/` | The original PowerShell script |
+
+## Licence
+
+[MIT](LICENSE). The programs also contain other people's work, listed in
+[THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+
+Claude is a trademark of Anthropic, and Visual Studio Code of Microsoft. Other names belong to their owners.
+They are only used here to say what the app works with.

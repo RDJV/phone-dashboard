@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard</title>
+<link rel="icon" href="LOGO_URI">
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f4;--panel:#fff;--line:#d9dfdc;--ink:#17201d;--mut:#5b6863;--acc:#0b7a57;--accbg:#e2f3ec;--warn:#8a5300;--warnbg:#fff3dc;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--panel:#1a2220;--line:#2e3936;--ink:#e8ecea;--mut:#9fb0aa;--acc:#5fe0b0;--accbg:#1c3a30;--warn:#ffc04d;--warnbg:#33280f;--bad:#ff8a80}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;height:100vh;display:grid;grid-template:auto 1fr/230px minmax(330px,1fr) minmax(300px,390px)}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:16px;font-weight:600}header span{color:var(--mut);flex:1}
+h2{font-size:15px;font-weight:600;margin-bottom:8px}h3{font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 4px}
+button,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+nav,main,aside{overflow:auto;padding:16px 18px;min-height:0}
+nav{border-right:1px solid var(--line);padding:12px 10px}aside{border-left:1px solid var(--line)}
+.dev{display:block;width:100%;text-align:left;border-color:transparent;background:none;padding:8px 10px;margin-bottom:2px}
+.dev[aria-current=true]{background:var(--accbg)}
+.dev b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.dev small{color:var(--mut);font-size:13px}
+.dev small.on{color:var(--acc)}.dev small.w{color:var(--warn)}
+.note{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:9px 12px;margin-bottom:14px;font-size:14px}
+.note.err{color:var(--bad)}.note code{user-select:all;font-family:Consolas,Menlo,monospace}
+.note .fail{color:var(--bad);margin-bottom:6px}.note .act{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:8px}.note a{color:inherit}.note button{color:var(--ink)}
+.tip{display:flex;gap:10px;align-items:flex-start;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:8px 8px 8px 12px;margin-bottom:14px;font-size:14px}.tip span{flex:1}.tip button{padding:0 9px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.top input[type=text]{flex:1;min-width:140px;font-size:18px;font-weight:600;background:none;border:1px solid transparent;border-radius:6px;padding:3px 8px;margin-left:-9px}
+.top input[type=text]:hover,.top input[type=text]:focus{border-color:var(--line);background:var(--panel)}
+.sw{display:flex;align-items:center;gap:8px;cursor:pointer}
+.sw input{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--mut);position:relative;cursor:pointer;transition:background .15s}
+.sw input:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
+.sw input:checked{background:var(--acc)}.sw input:checked:after{left:19px}
+ul{list-style:none;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+li{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;border-top:1px solid var(--line)}li:first-child{border-top:0}
+li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .val{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;margin-right:4px}
+li button{padding:2px 9px}li button.g[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+li.empty{color:var(--mut)}
+#search{width:100%;padding:7px 10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:0}
+.add{margin-top:24px}
+.phone{background:#000;border-radius:16px;padding:12px;margin:0 auto;width:fit-content;border:1px solid var(--line)}
+.phone>div{overflow:hidden;position:relative}.phone iframe{border:0;transform-origin:0 0;display:block;cursor:pointer}
+.cols label{flex:1;cursor:pointer}.cols small{display:block;color:var(--mut);font-size:13px}.cols input{width:52px;height:32px;padding:2px;background:none;border:1px solid var(--line);border-radius:6px;cursor:pointer}[hidden]{display:none!important}
+.themes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.themes button{padding:0;width:44px;height:32px;overflow:hidden;position:relative}.themes i{position:absolute;left:8px;right:8px;height:4px;border-radius:2px}
+select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.ph h2{margin:0}
+.start{grid-column:2/-1;padding:22px 28px}.start>*{max-width:680px}
+.start h2{font-size:20px;margin-bottom:12px}.start h3{font-size:16px;color:var(--ink);margin:0 0 4px}
+.live{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:20px}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}.live.ok{background:var(--accbg);border-color:var(--acc)}.live.ok i{background:var(--acc)}
+.live.w{background:var(--warnbg)}.live.w i{background:var(--warn)}.live span{flex:1}
+.brands{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}.brands button[aria-pressed=true],.ph button[aria-pressed=true],header button[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.steps{list-style:none;counter-reset:s;background:none;border:0;padding:0}
+.steps>li{display:block;counter-increment:s;position:relative;padding:0 0 20px 42px;border:0}
+.steps>li:before{content:counter(s);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;background:var(--accbg);color:var(--acc);font-weight:600;display:grid;place-items:center}
+.path{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:6px 0}.path b{font-weight:600;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:2px 8px}.path span{color:var(--mut)}
+.start details{border-top:1px solid var(--line);padding:9px 0}.start summary{cursor:pointer;font-weight:600}.start details p{margin-top:5px}.start pre{margin-top:8px;max-height:320px;overflow:auto;white-space:pre-wrap;font-size:12px;color:var(--mut)}
+.looks label{display:flex;gap:10px;align-items:center;flex:1;cursor:pointer;padding:4px 0}.looks small{display:block;color:var(--mut);font-size:13px}.looks input{accent-color:var(--acc);width:16px;height:16px;flex:none}
+.start .foot{color:var(--mut);margin-top:16px;font-size:14px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--bad);color:var(--bg);padding:8px 16px;border-radius:6px;display:none}
+@media(max-width:900px){body{height:auto;grid-template:auto auto auto/200px 1fr}aside{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><img src="LOGO_URI" alt="" width="26" height="26"><h1 id="app"></h1><span id="host"></span><select id="lang" aria-label="Language"></select><button id="look"></button><button id="help"></button><button id="quit"></button></header>
+<nav><div id="devs"></div></nav>
+<main id="main"></main><aside id="side"></aside><div id="toast" role="alert"></div>
+<script>
+const $=s=>document.querySelector(s);
+// Teksten staan als paar in de code: t('Nederlands','English'). De andere talen komen uit web/lang,
+// met de Engelse tekst als sleutel; de server vult ze hier in. Wat na een | staat is alleen context.
+const T=/*TEXTS*/{},LANGS=[['nl','Nederlands'],['en','English'],['de','Deutsch'],['fr','Français'],['es','Español'],['it','Italiano'],['nb','Norsk'],['sv','Svenska']];
+let L=navigator.language.toLowerCase().slice(0,2);if(L==='no'||L==='nn')L='nb';if(!LANGS.some(x=>x[0]===L))L='en';
+const t=(n,e)=>L==='nl'?n:T[L]?.[e]??e.split('|')[0];
+let S=null,cur=null,drawn='',q='',saving=Promise.resolve(),help=false,look=false,brand='Samsung',busy=0,rev=0,stopped=false;
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a.startsWith('on'))e[a]=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
+// In het eigen venster van de app op Windows; in een gewone browser is dit leeg.
+const host=window.chrome?.webview;
+const dev=()=>S.devices.find(d=>d.id===cur);
+const dc=x=>L==='en'?x:x.replace('.',',');
+function fmt(m){if(!m)return t('niet beschikbaar','not available');if(m.kind==='list')return t('lijst','list')+(m.text?' · '+m.text:'');if(m.text)return m.text;if(m.value==null)return m.note||'–';
+ if(m.unit==='tokens')return m.value>=999500?dc((m.value/1e6).toFixed(1))+t(' mln','M'):m.value>=1000?Math.round(m.value/1e3)+'k':m.value;
+ const n=v=>m.unit==='MB/s'||(m.unit==='GB'&&v<100)?dc(v.toFixed(1)):Math.round(v);
+ return n(m.value)+(m.unit==='GB'&&m.max?' / '+Math.round(m.max):'')+(m.unit==='%'?'':' ')+m.unit}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',5000)}
+async function call(method,url,body){const r=await fetch(url,{method,headers:{'X-Dashboard':'1','Content-Type':'application/json'},body:body&&JSON.stringify(body)});if(!r.ok)throw Error((await r.text()).trim())}
+// Handlers werken altijd op de nieuwste gegevens, nooit op die van het moment van tekenen.
+function edit(f){const d=dev();if(d){f(d,id=>d.items.findIndex(i=>i.id===id));save()}}
+function save(quiet){rev++;const d=dev(),b={name:d.name,enabled:d.enabled,items:d.items,colors:d.colors,rotate:d.rotate},id=d.id;busy++;
+ saving=saving.then(()=>call('PUT','/api/device/'+id,b)).catch(e=>toast(t('Niet opgeslagen: ','Not saved: ')+e.message)).finally(()=>busy--);if(!quiet)render(true)}
+// Tijdens het slepen in de kleurkiezer komen er tientallen wijzigingen per seconde: bundel ze.
+let ct=0;
+function setColors(c){const d=dev();if(!d)return;d.colors=c;rev++;
+ $('#side iframe')?.contentWindow.postMessage({colors:c},`http://localhost:${S.displayPort}`);contrast(c);paint();
+ if(!ct)busy++;clearTimeout(ct);const id=d.id;
+ ct=setTimeout(()=>{ct=0;busy--;if(cur===id)save(true)},200)}
+function flushColors(){if(ct){clearTimeout(ct);ct=0;busy--;save(true)}}
+// De kleuren van dit scherm zelf. Zelfde opzet als hierboven, maar dan voor de app.
+let at=0;
+function setApp(x){Object.assign(S.app,x);rev++;paint();if(!at)busy++;clearTimeout(at);
+ at=setTimeout(()=>{at=0;saving=saving.then(()=>call('PUT','/api/theme',S.app)).catch(e=>toast(t('Niet opgeslagen: ','Not saved: ')+e.message)).finally(()=>busy--)},200)}
+const mix=(a,b,n)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-n)+parseInt(b.substr(i,2),16)*n).toString(16).padStart(2,'0')).join('');
+// Schuift een kleur naar zwart of wit tot hij leesbaar is, zodat je dit scherm altijd kunt blijven bedienen.
+function readable(c,on){const to=lum(on[0])>.18?'#000000':'#ffffff';for(let i=0;i<20;i++){const x=mix(c,to,i/20);if(on.every(b=>ratio(x,b)>=4.5))return x}return to}
+function palette(c){
+ const bg=c.background,light=lum(bg)>.18,panel=light?mix(bg,'#ffffff',.6):mix(bg,'#ffffff',.07),accbg=mix(bg,c.base,light?.14:.2),on=[bg,panel,accbg],
+  ink=readable(c.text,on),warn=readable(light?'#8a5300':'#ffc04d',[bg,panel,mix(bg,light?'#8a5300':'#ffc04d',.14)]);
+ return{bg,panel,line:mix(bg,ink,.2),ink,mut:readable(c.sub,on),acc:readable(c.base,on),accbg,warn,warnbg:mix(bg,light?'#8a5300':'#ffc04d',.14),bad:readable(light?'#b3261e':'#ff8a80',on)}}
+let painted;
+function wear(p){const r=document.documentElement.style;for(const k of['bg','panel','line','ink','mut','acc','accbg','warn','warnbg','bad'])p?r.setProperty('--'+k,p[k]):r.removeProperty('--'+k);
+ r.colorScheme=p?lum(p.bg)>.18?'light':'dark':'';host?.postMessage('kleur:'+getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}
+function paint(){const c=S.app.mode==='own'?S.app.colors:S.app.mode==='device'?dev()?.colors:null,p=c?palette(c):null,k=JSON.stringify(p);if(k===painted)return;painted=k;wear(p);
+ try{p?localStorage.app=k:localStorage.removeItem('app')}catch{}}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(S&&painted==='null')wear(null)});
+const lum=h=>{const v=[1,3,5].map(i=>{const x=parseInt(h.substr(i,2),16)/255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+const ratio=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return(x+.05)/(y+.05)};
+function contrast(c){const e=$('#contrast');if(!e)return;const bad=COLORS.filter(([k])=>k!=='background'&&ratio(c[k],c.background)<3).map(x=>L==='de'?t(...x[1]):t(...x[1]).toLowerCase());
+ e.hidden=!bad.length;e.textContent=t('Slecht leesbaar op deze achtergrond: ','Hard to read on this background: ')+bad.join(', ')+'.'}
+const COLORS=[['base',['Basiskleur','Main colour'],['Grote cijfers, balken en grafiek','Large numbers, bars and chart']],['sub',['Subkleur','Secondary colour'],['Namen en toelichting','Names and details']],['text',['Tekstkleur','Text colour'],['Waarden in de lijst','Values in the list']],['background',['Achtergrond','Background'],['Het hele scherm','The whole screen']]];
+const THEMES=[['Mint','#5fe0b0','#9fb0aa','#e8ecea','#000000'],['Terracotta','#e58a68','#b3a59c','#f6eee8','#000000'],['Oceaan|Ocean','#5ab4ff','#8fa3bf','#eaf2ff','#050b18'],['Amber','#ffb52e','#a89878','#fff3d6','#000000'],['Violet','#b79cff','#a29cb8','#f1edff','#0a0714'],['Papier|Paper','#0b6b50','#5a645f','#1c2421','#f4f1ea']];
+function stateText(d){
+ if(d.state==='unauthorized')return[t('Wacht op toestemming','Waiting for permission'),'w'];if(d.state==='offline')return[t('Reageert niet','Not responding'),'w'];
+ if(d.state==='away')return[t('Niet aangesloten','Not connected'),''];if(d.error)return[t('Koppeling mislukt','Connection failed'),'w'];
+ return d.enabled?(d.open?[t('Dashboard actief','Dashboard active'),'on']:[t('Verbinden…','Connecting…'),'']):[t('Aangesloten','Connected'),'']}
+function renderDevs(){
+ $('#devs').replaceChildren(...S.devices.map(d=>{const[t,c]=stateText(d);return el('button',{className:'dev','aria-current':d.id===cur&&!help&&!look,onclick(){flushColors();cur=d.id;help=look=false;render(true)}},el('b',{},d.name),el('small',{className:c},t))}),
+  S.devices.length?'':el('p',{style:'color:var(--mut);padding:8px 10px'},t('Nog geen telefoon','No phone yet')))}
+function adbNote(){
+ if(S.adb)return false;
+ if(!S.adbInstall)return el('div',{className:'note'},t('Het hulpprogramma adb ontbreekt, dus telefoons worden niet gevonden. Installeer het met ','The adb tool is missing, so phones cannot be found. Install it with '),el('code',{},S.adbHint),t('. Daarna gaat het vanzelf verder.','. After that it continues by itself.'));
+ if(S.adbBusy)return el('div',{className:'note',role:'status'},t('adb wordt opgehaald en geïnstalleerd…','Downloading and installing adb…'));
+ return el('div',{className:'note'},
+  S.adbError&&el('p',{className:'fail',role:'alert'},t('Installeren is niet gelukt: ','Installing did not work: ')+S.adbError+t('. Probeer het opnieuw, of installeer het zelf met ','. Try again, or install it yourself with '),el('code',{},S.adbHint),'.'),
+  el('p',{},t('Om je telefoon te vinden is adb nodig, een klein hulpprogramma van Google. De app kan het voor je installeren (download van 8 MB).','To find your phone, the app needs adb, a small tool from Google. The app can install it for you (8 MB download).')),
+  el('p',{className:'act'},el('button',{'data-k':'adb',onclick(){this.disabled=true;call('POST','/api/adb/install').then(poll).catch(e=>{this.disabled=false;toast(e.message)})}},t('adb installeren','Install adb')),
+   el('span',{},t('Je gaat dan akkoord met de ','By installing you accept the '),el('a',{href:'https://developer.android.com/studio/terms',target:'_blank',rel:'noreferrer'},t('voorwaarden van Google','Google terms')),'.')));
+}
+// Menunamen verschillen per merk en Android-versie; dit zijn de gangbare paden.
+const SET=['Instellingen','Settings'],DEV=['Ontwikkelaarsopties','Developer options'],USB=['USB-foutopsporing','USB debugging'],SYS=['Systeem','System'],ABOUT=['Over de telefoon','About phone'],BUILD=['Buildnummer','Build number'];
+const BRANDS={
+ 'Samsung':{dev:[SET,['Info telefoon','About phone|Samsung'],['Software-info','Software information'],BUILD],usb:[SET,DEV,USB],
+  tip:['Op oudere Samsungs kan het Toestelinfo en Versienummer heten.','On older Samsungs this can be called About device.']},
+ 'Google Pixel':{dev:[SET,ABOUT,BUILD],usb:[SET,SYS,DEV,USB]},
+ 'Xiaomi, Redmi, POCO':{dev:[SET,ABOUT,['MIUI-versie of OS-versie','MIUI version or OS version']],usb:[SET,['Aanvullende instellingen','Additional settings'],DEV,USB],
+  tip:['Bij Xiaomi tik je op de MIUI- of OS-versie, niet op een buildnummer.','On Xiaomi you tap the MIUI or OS version, not a build number.']},
+ 'OnePlus, OPPO':{dev:[SET,ABOUT,BUILD],usb:[SET,SYS,DEV,USB],
+  tip:['Op nieuwere modellen staat het buildnummer onder Versie. Het kan ook Versienummer heten.','On newer models the build number is under Version.']},
+ 'Huawei':{dev:[SET,ABOUT,BUILD],usb:[SET,['Systeem en updates','System & updates'],DEV,USB]},
+ '*':{dev:[SET,ABOUT,BUILD],usb:[SET,SYS,DEV,USB],
+  tip:['Niet gevonden? Zoek bovenin Instellingen op “buildnummer”. Op Android 7 en ouder staat Ontwikkelaarsopties direct in Instellingen.','Not there? Search for “build number” at the top of Settings. On Android 7 and older, Developer options is directly in Settings.']}};
+const path=a=>el('div',{className:'path'},...a.flatMap((x,i)=>i?[el('span',{'aria-hidden':'true'},'›'),el('b',{},t(...x))]:[el('b',{},t(...x))]));
+const more=(k,q,x)=>el('details',{'data-d':k},el('summary',{},q),el('p',{},x));
+// De licenties worden pas opgehaald als iemand ze opent.
+let licText='';
+const licenses=()=>el('details',{'data-d':'lic',ontoggle(){const p=this.querySelector('pre');if(this.open&&!licText)fetch('/api/licenses').then(r=>r.ok?r.text():Promise.reject(Error(r.status))).then(x=>{licText=p.textContent=x}).catch(e=>{p.textContent=String(e)})}},el('summary',{},t('Licenties','Licences')),el('pre',{tabIndex:0},licText||'…'));
+function liveBox(){
+ const ok=S.devices.find(d=>d.state==='device'),un=S.devices.find(d=>d.state==='unauthorized'),off=S.devices.find(d=>d.state==='offline');
+ if(un)return el('div',{className:'live w',role:'status'},el('i'),el('span',{},t('Telefoon gevonden. Ontgrendel hem en tik op Toestaan.','Phone found. Unlock it and tap Allow.')));
+ if(ok)return el('div',{className:'live ok',role:'status'},el('i'),el('span',{},ok.name+t(' is aangesloten en klaar voor gebruik.',' is connected and ready to use.')),el('button',{onclick(){cur=ok.id;help=look=false;render(true)}},t('Instellen','Set up')));
+ if(off)return el('div',{className:'live w',role:'status'},el('i'),el('span',{},t('De telefoon reageert niet. Trek de kabel eruit en sluit hem opnieuw aan.','The phone is not responding. Unplug the cable and connect it again.')));
+ return el('div',{className:'live',role:'status'},el('i'),el('span',{},S.adb?t('Nog geen telefoon gevonden. Dit verandert vanzelf zodra het lukt.','No phone found yet. This updates by itself once it works.'):t('Zoeken kan pas als adb geïnstalleerd is.','Searching needs adb to be installed first.')));
+}
+function renderHelp(){
+ const b=BRANDS[brand],m=$('#main'),sc=m.scrollTop,f=document.activeElement?.dataset?.k,open=[...m.querySelectorAll('details[open]')].map(x=>x.dataset.d);
+ $('#side').hidden=true;m.className='start';
+ m.replaceChildren(...[el('h2',{},t('Je Android-telefoon aansluiten','Connect your Android phone or tablet')),adbNote(),liveBox(),
+  el('div',{className:'brands',role:'group','aria-label':t('Merk van je telefoon','Brand of your phone')},...Object.keys(BRANDS).map(n=>el('button',{'aria-pressed':n===brand,'data-k':'b'+n,onclick(){brand=n;render(true)}},n==='*'?t('Ander merk','Other brand'):n))),
+  el('ol',{className:'steps'},
+   el('li',{},el('h3',{},t('Zet ontwikkelaarsopties aan','Turn on developer options')),el('p',{},t('Ga op de telefoon naar:','On the phone, go to:')),path(b.dev),el('p',{},t('Tik daar zeven keer achter elkaar op. Vul je pincode in als de telefoon erom vraagt.','Tap it seven times in a row. Enter your PIN if the phone asks for it.')),b.tip&&el('p',{style:'color:var(--mut)'},t(...b.tip))),
+   el('li',{},el('h3',{},t('Zet USB-foutopsporing aan','Turn on USB debugging')),path(b.usb),el('p',{},t('Bevestig met OK.','Confirm with OK.'))),
+   el('li',{},el('h3',{},t('Sluit de telefoon aan','Connect the phone')),el('p',{},t('Gebruik een USB-kabel. Ontgrendel de telefoon, vink “Altijd toestaan vanaf deze computer” aan en tik op Toestaan.','Use a USB cable. Unlock the phone, tick “Always allow from this computer” and tap Allow.'))),
+   el('li',{},el('h3',{},t('Zet het scherm aan','Turn on the screen')),el('p',{},t('Kies de telefoon links en zet “Gebruik als scherm” aan. Het dashboard opent dan vanzelf op de telefoon.','Choose the phone on the left and turn on “Use as screen”. The dashboard then opens on the phone by itself.')))),
+  el('h3',{style:'margin:4px 0 8px'},t('Werkt het niet?','Not working?')),
+  more('find',t('De telefoon wordt niet gevonden','The phone is not found'),t('Probeer eerst een andere kabel: veel kabels kunnen alleen opladen. Kies daarna in de USB-melding op de telefoon voor Bestandsoverdracht, of gebruik een andere USB-poort.','Try another cable first: many cables can only charge. Then choose File transfer in the USB notification on the phone, or use another USB port.')),
+  brand==='Samsung'&&more('grey',t('USB-foutopsporing is grijs of gaat niet aan','USB debugging is greyed out or will not turn on'),t('Op nieuwere Samsungs kan Auto Blocker dit tegenhouden. Zet die uit via Instellingen, Beveiliging en privacy, Auto Blocker.','On newer Samsungs, Auto Blocker can prevent this. Turn it off in Settings, Security and privacy, Auto Blocker.')),
+  more('ask',t('De vraag om toestemming verschijnt niet','The permission prompt does not appear'),t('Zet USB-foutopsporing uit en weer aan met de kabel aangesloten. Helpt dat niet, kies dan in Ontwikkelaarsopties voor het intrekken van USB-foutopsporingsautorisaties en sluit opnieuw aan.','Turn USB debugging off and on again with the cable connected. If that does not help, choose Revoke USB debugging authorisations in Developer options and reconnect.')),
+  more('safe',t('Is dit veilig?','Is this safe?'),t('Een computer die je toestemming geeft, kan veel op de telefoon. Tik dus alleen op Toestaan bij je eigen computer. Gebruik je de telefoon ook dagelijks, zet USB-foutopsporing dan weer uit als je het dashboard niet gebruikt.','A computer you allow can do a lot on the phone, so only tap Allow for your own computer. If you also use the phone every day, turn USB debugging off again when you are not using the dashboard.')),
+  more('done',t('Klaar met het dashboard?','Done with the dashboard?'),t('Zet USB-foutopsporing uit en trek in Ontwikkelaarsopties de USB-foutopsporingsautorisaties in. Heb je Auto Blocker uitgezet, zet die dan weer aan. Het veiligst is een oude telefoon zonder persoonlijke gegevens.','Turn off USB debugging and revoke the USB debugging authorisations in Developer options. If you turned off Auto Blocker, turn it back on. The safest choice is an old phone without personal data.')),
+  more('ios',t('Kan het ook met een iPhone?','Does it work with an iPhone?'),t('Nee, de app werkt alleen met Android 5 of nieuwer.','No, the app only works with Android 5 or newer.')),
+  licenses(),
+  el('p',{className:'foot'},t('Menunamen kunnen per model en Android-versie iets afwijken.','Menu names can differ slightly per model and Android version.'))].filter(Boolean));
+ m.querySelectorAll('details').forEach(d=>d.open=open.includes(d.dataset.d));
+ m.scrollTop=sc;if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
+}
+// Thema's en losse kleuren; p maakt de id's uniek, want het toestel en de app hebben elk hun eigen rij.
+function pickers(p,get,set,info){return[
+  el('div',{className:'themes'},...THEMES.map(([n,base,sub,text,background])=>{const c={base,sub,text,background},nm=t(n.split('|')[0],n.split('|').pop());return el('button',{title:nm,'aria-label':nm,style:'background:'+background,onclick(){for(const[k]of COLORS)$('#'+p+k).value=c[k];set(c)}},el('i',{style:'top:8px;background:'+base}),el('i',{style:'top:15px;right:18px;background:'+text}),el('i',{style:'top:21px;right:13px;background:'+sub}))})),
+  el('ul',{className:'cols'},...COLORS.map(([k,n,x])=>el('li',{},el('label',{htmlFor:p+k},t(...n),info&&el('small',{},t(...x))),el('input',{type:'color',id:p+k,value:get()[k],oninput(){set({...get(),[k]:this.value})}}))))]}
+function renderLook(){
+ $('#side').hidden=true;const m=$('#main'),f=document.activeElement?.dataset?.k;m.className='start';
+ const opt=(v,n,x)=>el('li',{},el('label',{},el('input',{type:'radio',name:'look',value:v,checked:S.app.mode===v,'data-k':'l'+v,onchange(){setApp({mode:v});render(true)}}),el('span',{},n,el('small',{},x))));
+ m.replaceChildren(el('h2',{},t('Kleuren van de app','App colours')),
+  el('p',{style:'color:var(--mut);margin-bottom:14px'},t('Dit zijn de kleuren van dit venster. De kleuren van een telefoon of tablet kies je bij het toestel zelf.','These are the colours of this window. You choose the colours of a phone or tablet at the device itself.')),
+  el('ul',{className:'looks',role:'radiogroup','aria-label':t('Kleuren van de app','App colours')},
+   opt('',t('Automatisch','Automatic'),t('Licht of donker, net als je computer','Light or dark, like your computer')),
+   opt('device',t('Zoals het gekozen toestel','Same as the selected device'),t('Wisselt mee als je links een ander toestel kiest','Changes when you choose another device on the left')),
+   opt('own',t('Eigen kleuren','Own colours'),t('Kies een thema of losse kleuren','Choose a theme or separate colours'))),
+  ...(S.app.mode==='own'?[el('div',{style:'height:18px'}),...pickers('a-',()=>S.app.colors,c=>setApp({colors:c}))]:[]),
+  S.app.mode?el('p',{className:'foot'},t('Kleuren die slecht leesbaar zijn, past de app in dit venster iets aan.','The app slightly adjusts colours that are hard to read in this window.')):'');
+ if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
+}
+function render(force){
+ L=S.lang;document.documentElement.lang=S.lang;const nm=t('Telefoon-dashboard','Phone Dashboard');if($('#app').textContent!==nm){document.title=$('#app').textContent=nm;host?.postMessage('titel:'+nm)}$('#host').textContent=S.host;
+ $('#look').textContent=t('Kleuren van de app','App colours');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Telefoon aansluiten','Connect a phone');$('#quit').textContent=t('Programma stoppen','Stop program');$('nav').setAttribute('aria-label',t('Telefoons','Phones'));
+ if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();
+ const d=dev();
+ const key=JSON.stringify([S.lang,S.claude,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open],S.metrics.map(m=>m.id+m.label)]);
+ if(!force&&key===drawn){tickValues();return}
+ if(!force&&document.activeElement?.id==='name')return;
+ drawn=key;
+ if(look){renderLook();return}
+ if(!d||help){renderHelp();return}
+ $('#side').hidden=false;$('#main').className='';
+ const f=document.activeElement?.dataset?.k,sc=$('#main').scrollTop,by=Object.fromEntries(S.metrics.map(m=>[m.id,m]));
+ const move=(id,n)=>edit((d,at)=>{const i=at(id);if(i<0)return;const[x]=d.items.splice(i,1);d.items.splice(i+n,0,x)});
+ const lab=it=>by[it.id]?.label||it.label;
+ const chosen=el('ul',{},...d.items.map((it,i)=>el('li',{},el('span',{className:'n',title:lab(it)},lab(it)),el('span',{className:'val','data-m':it.id},fmt(by[it.id])),
+  el('button',{className:'g','aria-pressed':!!it.big,'data-k':'g'+it.id,title:t('Groot weergeven','Show large'),onclick(){edit((d,at)=>{const x=d.items[at(it.id)];if(x)x.big=!x.big})}},t('Groot','Large')),
+  el('button',{disabled:!i,'data-k':'u'+it.id,'aria-label':lab(it)+t(' omhoog',' up'),onclick(){move(it.id,-1)}},'↑'),
+  el('button',{disabled:i===d.items.length-1,'data-k':'d'+it.id,'aria-label':lab(it)+t(' omlaag',' down'),onclick(){move(it.id,1)}},'↓'),
+  el('button',{'data-k':'x'+it.id,'aria-label':lab(it)+t(' verwijderen',' remove'),onclick(){edit(d=>{d.items=d.items.filter(x=>x.id!==it.id)})}},'×'))),
+  !d.items.length&&el('li',{className:'empty'},t('Nog niets gekozen. Voeg hieronder metrics toe.','Nothing chosen yet. Add metrics below.')));
+ const cat=el('div',{id:'cat'});
+ const fill=()=>{const g=new Map();for(const m of S.metrics){if(d.items.some(i=>i.id===m.id)||!(m.label+' '+m.group).toLowerCase().includes(q.toLowerCase()))continue;(g.get(m.group)||g.set(m.group,[]).get(m.group)).push(m)}
+  cat.replaceChildren(...[...g].flatMap(([n,ms])=>[el('h3',{},n),el('ul',{},...ms.map(m=>el('li',{},el('span',{className:'n',title:m.label},m.label),el('span',{className:'val','data-m':m.id},fmt(m)),
+   el('button',{'data-k':'a'+m.id,'aria-label':m.label+t(' toevoegen',' add'),onclick(){edit((d,at)=>{if(at(m.id)<0)d.items.push({id:m.id,label:m.label,unit:m.unit,kind:m.kind,big:false})})}},t('Toevoegen','Add')))))]),
+   g.size?'':el('p',{style:'color:var(--mut);margin-top:12px'},t('Geen metrics gevonden.','No metrics found.')))};fill();
+ $('#main').replaceChildren(...[adbNote(),
+  d.state==='unauthorized'&&el('div',{className:'note'},t('Ontgrendel de telefoon en tik op “USB-foutopsporing toestaan”.','Unlock the phone and tap “Allow USB debugging”.')),
+  d.error&&el('div',{className:'note err'},d.error),
+  el('div',{className:'top'},el('input',{type:'text',id:'name',value:d.name,maxLength:40,'aria-label':t('Naam van de telefoon','Name of the phone'),onchange(){const v=this.value.trim();edit(d=>{d.name=v||d.model||t('Telefoon','Phone')})}}),
+   d.state==='away'?el('button',{onclick(){if(this.dataset.s){call('DELETE','/api/device/'+d.id).then(()=>{cur=null;poll()}).catch(e=>toast(e.message))}else{this.dataset.s=1;this.textContent=t('Zeker weten?','Are you sure?')}}},t('Vergeten','Forget')):
+   d.enabled&&el('button',{'data-k':'open',onclick(){call('POST','/api/device/'+d.id+'/open').catch(e=>toast(e.message))}},t('Opnieuw openen','Open again')),
+   el('label',{className:'sw'},el('input',{type:'checkbox',checked:d.enabled,'data-k':'en',onchange(){const v=this.checked;edit(d=>{d.enabled=v})}}),t('Gebruik als scherm','Use as screen'))),
+  el('h2',{},t('Op het scherm','On the screen')),chosen,
+  el('h2',{className:'add'},t('Metrics toevoegen','Add metrics')),
+  S.sensorTip&&el('div',{className:'tip'},el('span',{},t('Tip: ook CPU-temperatuur en ventilatoren zien? Start LibreHardwareMonitor als administrator en kies Options, Remote Web Server, Run.','Tip: want CPU temperature and fans too? Start LibreHardwareMonitor as administrator and choose Options, Remote Web Server, Run.')),
+   el('button',{'data-k':'tip',title:t('Tip verbergen','Hide tip'),'aria-label':t('Tip verbergen','Hide tip'),onclick(){call('DELETE','/api/tip/sensors').then(()=>{S.sensorTip=false;render(true)}).catch(e=>toast(e.message))}},'×')),
+  S.claude==='missing'&&el('p',{style:'color:var(--mut);margin-bottom:10px;font-size:14px'},t('Claude Code is op deze computer niet gevonden, dus agents, tokens en skills ontbreken. Gezocht in ','Claude Code was not found on this computer, so agents, tokens and skills are missing. Looked in ')+S.claudeDir),
+  el('input',{id:'search',type:'search',placeholder:t('Zoek een metric','Search for a metric'),'aria-label':t('Zoek een metric','Search for a metric'),'data-k':'q',value:q,oninput(){q=this.value;fill()}}),cat].filter(Boolean));
+ $('#main').scrollTop=sc;if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
+ preview(d);
+}
+// De vorm van het voorbeeld; het venster op deze computer opent in dezelfde vorm. Samsung-tablets heten SM-T, SM-X of SM-P.
+function shape(d){let v;try{v=JSON.parse(localStorage['vorm-'+d.id])}catch{}return v||{tablet:/\bSM[ -][TXP]\d|\btab|pad\b/i.test(d.model+' '+d.name),land:true}}
+function reshape(x){const d=dev();shapes[d.id]={...(shapes[d.id]||shape(d)),...x};try{localStorage['vorm-'+d.id]=JSON.stringify(shapes[d.id])}catch{}preview(d)}
+const shapes={};
+function preview(d){
+ const{tablet,land}=shapes[d.id]||shape(d);
+ const url=`http://localhost:${S.displayPort}/d/${d.id}`,k=url+land+tablet+S.lang;if($('#side').dataset.k===k)return;$('#side').dataset.k=k;
+ let w=tablet?1024:640,h=tablet?640:360;if(!land)[w,h]=[h,w];const s=Math.min(304/w,400/h),f=document.activeElement?.dataset?.k;
+ const sel=el('select',{id:'rot',onchange(){const v=+this.value;edit(d=>{d.rotate=v})}},...[0,10,20,30,60].map(n=>el('option',{value:n,selected:n===d.rotate},n?t('Elke {n} seconden','Every {n} seconds').replace('{n}',n):t('Zelf vegen of tikken','Swipe or tap'))));
+ $('#side').replaceChildren(el('div',{className:'ph'},el('h2',{},t('Voorbeeld','Preview')),el('span',{style:'display:flex;gap:6px',role:'group','aria-label':t('Voorbeeld','Preview')},el('button',{'aria-pressed':!tablet,'data-k':'phone',onclick(){reshape({tablet:false})}},t('Telefoon','Phone')),el('button',{'aria-pressed':tablet,'data-k':'tablet',onclick(){reshape({tablet:true})}},t('Tablet','Tablet')),el('button',{'data-k':'turn',onclick(){reshape({land:!land})}},t('Draaien','Rotate')))),
+  el('div',{className:'phone'},el('div',{style:`width:${w*s}px;height:${h*s}px`},el('iframe',{src:url,title:t('Voorbeeld van het telefoonscherm','Preview of the phone screen'),tabIndex:-1,style:`width:${w}px;height:${h}px;transform:scale(${s})`}))),
+  el('button',{style:'display:block;margin:14px auto 0','data-k':'pane',onclick(){pane(dev())}},t('Tonen op deze computer','Show on this computer')),
+  el('p',{style:'color:var(--mut);margin:8px 0 14px;font-size:14px'},S.panes?t('Handig als je toestel er niet bij is. Sleep het venster waar je het wilt hebben; het blijft bovenop en onthoudt zijn plaats.','Useful when you do not have the device with you. Drag the window where you want it; it stays on top and remembers its place.'):t('Handig als je toestel er niet bij is.','Useful when you do not have the device with you.')),
+  el('p',{style:'color:var(--mut);margin:14px 0;font-size:14px'},t('Eerste tik op de telefoon: volledig scherm. Past niet alles, dan krijg je pagina’s. In dit voorbeeld blader je door te klikken.','First tap on the phone: full screen. If it does not all fit, you get pages. In this preview, click to turn the page.')),
+  el('label',{className:'ph',htmlFor:'rot',style:'margin:0'},t('Pagina’s wisselen','Change pages'),sel),
+  el('div',{className:'ph',style:'margin:22px 0 8px'},el('h2',{},t('Kleuren','Colours'))),
+  ...pickers('c-',()=>dev().colors,setColors,true),
+  el('p',{id:'contrast',className:'note',role:'status',style:'margin-top:12px',hidden:true}));contrast(d.colors);if(f)$('#side').querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
+}
+// Windows heeft een eigen venster dat bovenop kan blijven; elders opent de browser er een.
+async function pane(d){
+ const{tablet,land}=shapes[d.id]||shape(d);let[w,h]=tablet?[800,500]:[480,300];if(!land)[w,h]=[h,w];
+ if(S.panes)try{await call('POST','/api/device/'+d.id+'/pane?vorm='+(tablet?'tablet':'telefoon')+(land?'':'&staand=1'));return}catch{}
+ window.open(`http://localhost:${S.displayPort}/d/${d.id}?venster=${tablet?'tablet':'telefoon'}`,'scherm-'+d.id,`popup,width=${w},height=${h}`)}
+function tickValues(){const by=Object.fromEntries(S.metrics.map(m=>[m.id,m]));document.querySelectorAll('[data-m]').forEach(e=>e.textContent=fmt(by[e.dataset.m]))}
+async function poll(){
+ if(busy||stopped)return;
+ const at=rev;
+ try{const r=await fetch('/api/state'),n=await r.json();if(at!==rev)return;n.metrics=n.metrics||[];S=n;
+  if(!dev())cur=(S.devices.find(d=>d.state==='device')||S.devices[0]||{}).id||null;if(!S.devices.length)help=true;if(!n.langSet&&!setLang.done){setLang.done=1;setLang(L);return}render()}
+ catch(e){if(!stopped)toast(t('Geen verbinding met het programma. Start het opnieuw.','No connection to the program. Start it again.'))}
+}
+async function setLang(l){rev++;try{await call('PUT','/api/lang/'+l);S.lang=l;S.langSet=true;await new Promise(r=>setTimeout(r,250));poll()}catch(e){toast(e.message)}}
+$('#lang').append(...LANGS.map(([v,n])=>el('option',{value:v,lang:v},n)));$('#lang').onchange=e=>setLang(e.target.value);
+$('#look').onclick=()=>{if(S){flushColors();look=true;render(true);$('#main').scrollTop=0}};
+$('#help').onclick=()=>{if(S){help=true;look=false;render(true);$('#main').scrollTop=0}};
+$('#quit').onclick=async()=>{try{stopped=true;await call('POST','/api/quit');document.body.replaceChildren(el('main',{className:'start'},el('h2',{},t('Het programma is gestopt','The program has stopped')),el('p',{},t('Je kunt dit venster sluiten.','You can close this window.'))))}catch(e){stopped=false;toast(e.message)}};
+if(host)document.addEventListener('click',e=>{const a=e.target.closest?.('a[target=_blank]');if(a){e.preventDefault();host.postMessage('link:'+a.href)}});
+try{const p=JSON.parse(localStorage.app);if(p)wear(p)}catch{}
+poll();setInterval(poll,1500);
+</script></body></html>

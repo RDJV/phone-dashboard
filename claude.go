@@ -1,0 +1,749 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Claude Code schrijft per sessie en per subagent een jsonl-bestand onder
+// ~/.claude/projects. We lezen die alleen, en alleen wat er nieuw bij is gekomen.
+// Het formaat is intern en kan per versie veranderen; onbekende regels slaan we over.
+//
+// Bewust nooit getoond: opdrachten, prompts en bestandsinhoud. Wel: sessietitel,
+// bestandsnaam en de korte omschrijving die Claude zelf aan een stap geeft.
+
+const (
+	workWindow  = 10 * time.Minute // zonder nieuwe regel telt iets niet meer als bezig
+	waitWindow  = 30 * time.Minute // zo lang blijft een wachtende sessie zichtbaar
+	doneWindow  = 5 * time.Minute  // zo lang blijft een klare subagent zichtbaar
+	historyDays = 7
+)
+
+type ccMsg struct {
+	at                      time.Time
+	in, out, cacheW, cacheR int64
+	model, agent, skill     string
+	project                 string
+}
+
+// tokens telt wat nieuw verwerkt is. Uit de cache gelezen tokens staan apart,
+// omdat die bij elke stap opnieuw meetellen en het beeld zouden overheersen.
+func (m *ccMsg) tokens() int64 { return m.in + m.out + m.cacheW }
+
+type ccUse struct {
+	at    time.Time
+	skill string
+}
+
+type ccFile struct {
+	offset  int64
+	session string // id van de hoofdsessie
+	agent   bool   // subagent-bestand
+	kind    string // soort subagent, bijvoorbeeld "reviewer"
+	desc    string // taak van de subagent
+	metaOK  bool
+
+	project, title, custom string
+	cwd, app               string // map en programma waarin de sessie draait
+	started, last          time.Time
+	finished               bool // laatste beurt is afgerond
+	tool, arg              string
+	tokensByID             map[string]int64
+}
+
+type claudeReader struct {
+	root string
+
+	mu   sync.Mutex
+	busy bool
+	next time.Time
+
+	// alleen aangeraakt door refresh en onder mu bij het samenvatten
+	files  map[string]*ccFile
+	msgs   map[string]*ccMsg
+	uses   map[string]ccUse
+	slash  map[string]ccUse // via /naam gestart; telt pas mee als het een skill blijkt
+	skills map[string]bool
+	found  bool
+	ready  bool
+}
+
+func claudeRoot() string {
+	if d := os.Getenv("CLAUDE_CONFIG_DIR"); d != "" {
+		return filepath.Join(d, "projects")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, ".claude", "projects")
+}
+
+func newClaude(root string) *claudeReader {
+	return &claudeReader{root: root, files: map[string]*ccFile{}, msgs: map[string]*ccMsg{}, uses: map[string]ccUse{}, slash: map[string]ccUse{}, skills: map[string]bool{}}
+}
+
+type ccLine struct {
+	Type             string    `json:"type"`
+	UUID             string    `json:"uuid"`
+	SessionID        string    `json:"sessionId"`
+	Timestamp        time.Time `json:"timestamp"`
+	Cwd              string    `json:"cwd"`
+	Entrypoint       string    `json:"entrypoint"`
+	IsMeta           bool      `json:"isMeta"`
+	IsSidechain      bool      `json:"isSidechain"`
+	AITitle          string    `json:"aiTitle"`
+	CustomTitle      string    `json:"customTitle"`
+	Summary          string    `json:"summary"`
+	AttributionSkill string    `json:"attributionSkill"`
+	AttributionAgent string    `json:"attributionAgent"`
+	Message          *struct {
+		ID         string          `json:"id"`
+		Model      string          `json:"model"`
+		StopReason string          `json:"stop_reason"`
+		Content    json.RawMessage `json:"content"`
+		Usage      *struct {
+			In     int64 `json:"input_tokens"`
+			Out    int64 `json:"output_tokens"`
+			CacheW int64 `json:"cache_creation_input_tokens"`
+			CacheR int64 `json:"cache_read_input_tokens"`
+		} `json:"usage"`
+	} `json:"message"`
+}
+
+type ccBlock struct {
+	Type  string `json:"type"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Input struct {
+		FilePath     string `json:"file_path"`
+		NotebookPath string `json:"notebook_path"`
+		Description  string `json:"description"`
+		SubagentType string `json:"subagent_type"`
+		Skill        string `json:"skill"`
+	} `json:"input"`
+}
+
+func baseName(p string) string {
+	p = strings.TrimRight(p, `/\`)
+	return p[strings.LastIndexAny(p, `/\`)+1:]
+}
+
+var reSlash = regexp.MustCompile(`<command-name>/?([^<]+)</command-name>`)
+
+func startOfDay(t time.Time) time.Time {
+	y, m, d := t.Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
+}
+
+// refresh zoekt bestanden op en leest nieuwe regels.
+func (c *claudeReader) refresh(now time.Time) {
+	since := startOfDay(now).AddDate(0, 0, 1-historyDays)
+	type job struct {
+		path, session string
+		agent         bool
+	}
+	var jobs []job
+	projects, err := os.ReadDir(c.root)
+	found := err == nil
+	recent := func(e fs.DirEntry) bool {
+		i, err := e.Info()
+		return err == nil && i.ModTime().After(since)
+	}
+	for _, p := range projects {
+		if !p.IsDir() {
+			continue
+		}
+		dir := filepath.Join(c.root, p.Name())
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			path := filepath.Join(dir, e.Name())
+			switch {
+			case e.IsDir() && e.Name() != "memory":
+				filepath.WalkDir(filepath.Join(path, "subagents"), func(f string, d fs.DirEntry, err error) error {
+					if err == nil && !d.IsDir() && strings.HasPrefix(d.Name(), "agent-") && strings.HasSuffix(f, ".jsonl") && recent(d) {
+						jobs = append(jobs, job{f, e.Name(), true})
+					}
+					return nil
+				})
+			case strings.HasSuffix(e.Name(), ".jsonl") && recent(e):
+				agent := strings.HasPrefix(e.Name(), "agent-") // oudere versies
+				s := strings.TrimSuffix(e.Name(), ".jsonl")
+				if agent {
+					s = ""
+				}
+				jobs = append(jobs, job{path, s, agent})
+			}
+		}
+	}
+	for _, j := range jobs {
+		c.mu.Lock()
+		f := c.files[j.path]
+		if f == nil {
+			f = &ccFile{session: j.session, agent: j.agent, tokensByID: map[string]int64{}}
+			c.files[j.path] = f
+		}
+		c.mu.Unlock()
+		if j.agent && !f.metaOK {
+			c.readMeta(j.path, f)
+		}
+		c.readFile(j.path, f, since)
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for k, m := range c.msgs {
+		if m.at.Before(since) {
+			delete(c.msgs, k)
+		}
+	}
+	for k, f := range c.files {
+		if f.last.Before(since) && !f.last.IsZero() {
+			delete(c.files, k)
+		}
+	}
+	c.found, c.ready = found, true
+}
+
+func (c *claudeReader) readMeta(path string, f *ccFile) {
+	b, err := os.ReadFile(strings.TrimSuffix(path, ".jsonl") + ".meta.json")
+	if err != nil {
+		return
+	}
+	var m struct{ AgentType, Description string }
+	if json.Unmarshal(b, &m) == nil {
+		c.mu.Lock()
+		f.metaOK, f.desc = true, m.Description
+		if m.AgentType != "" {
+			f.kind = m.AgentType
+		}
+		c.mu.Unlock()
+	}
+}
+
+func (c *claudeReader) readFile(path string, f *ccFile, since time.Time) {
+	fh, err := os.Open(path)
+	if err != nil {
+		return
+	}
+	defer fh.Close()
+	st, err := fh.Stat()
+	if err != nil || st.Size() == f.offset {
+		return
+	}
+	if st.Size() < f.offset {
+		f.offset = 0 // opnieuw geschreven; dubbele berichten vallen weg op id
+	}
+	if _, err := fh.Seek(f.offset, io.SeekStart); err != nil {
+		return
+	}
+	r := bufio.NewReaderSize(fh, 1<<20)
+	for {
+		line, err := r.ReadBytes('\n')
+		if err != nil {
+			return // een halve laatste regel lezen we de volgende keer
+		}
+		f.offset += int64(len(line))
+		var l ccLine
+		if json.Unmarshal(line, &l) != nil {
+			continue
+		}
+		c.mu.Lock()
+		c.apply(f, &l, since)
+		c.mu.Unlock()
+	}
+}
+
+func (c *claudeReader) apply(f *ccFile, l *ccLine, since time.Time) {
+	switch {
+	case l.CustomTitle != "":
+		f.custom = l.CustomTitle
+	case l.AITitle != "":
+		f.title = l.AITitle
+	case l.Type == "summary" && l.Summary != "" && f.title == "":
+		f.title = l.Summary
+	}
+	if l.Message == nil || (l.Type != "user" && l.Type != "assistant") {
+		return
+	}
+	if f.session == "" {
+		f.session = l.SessionID
+	}
+	if f.project == "" && l.Cwd != "" {
+		f.project, f.cwd = baseName(l.Cwd), l.Cwd
+	}
+	if l.Entrypoint != "" {
+		f.app = appOf(l.Entrypoint) // de laatste telt: je kunt een sessie elders voortzetten
+	}
+	if f.started.IsZero() {
+		f.started = l.Timestamp
+	}
+	own := f.agent || !l.IsSidechain // oude versies zetten subagents in hetzelfde bestand
+	if l.Type == "user" {
+		c.applyUser(f, l, own)
+		return
+	}
+	if l.AttributionAgent != "" && f.agent {
+		f.kind = l.AttributionAgent
+	}
+	if l.AttributionSkill != "" {
+		c.skills[l.AttributionSkill] = true
+	}
+	id := l.Message.ID
+	if id == "" {
+		id = l.UUID
+	}
+	if u := l.Message.Usage; u != nil && l.Message.Model != "<synthetic>" {
+		// Een antwoord staat verspreid over meerdere regels met hetzelfde id; de laatste telt.
+		m := c.msgs[id]
+		if m == nil {
+			m = &ccMsg{at: l.Timestamp, project: f.project}
+			switch {
+			case f.agent:
+				m.agent = f.kind
+				if m.agent == "" {
+					m.agent = "subagent"
+				}
+			case l.IsSidechain:
+				m.agent = "subagent"
+			}
+			if !l.Timestamp.Before(since) {
+				c.msgs[id] = m
+			}
+		}
+		m.in, m.out, m.cacheW, m.cacheR, m.model = u.In, u.Out, u.CacheW, u.CacheR, l.Message.Model
+		if l.AttributionSkill != "" {
+			m.skill = l.AttributionSkill
+		}
+		f.tokensByID[id] = m.tokens()
+	}
+	var blocks []ccBlock
+	json.Unmarshal(l.Message.Content, &blocks)
+	for _, b := range blocks {
+		if b.Type == "tool_use" && b.Name == "Skill" && b.Input.Skill != "" {
+			c.skills[b.Input.Skill] = true
+			c.uses[b.ID] = ccUse{l.Timestamp, b.Input.Skill}
+		}
+		if !own {
+			continue
+		}
+		f.tool, f.arg = b.Type, ""
+		if b.Type == "tool_use" {
+			f.tool = b.Name
+			switch b.Name {
+			case "Bash", "PowerShell":
+				f.arg = b.Input.Description
+			case "Agent", "Task":
+				f.arg = b.Input.SubagentType
+			case "Skill":
+				f.arg = b.Input.Skill
+			default:
+				f.arg = baseName(b.Input.FilePath + b.Input.NotebookPath)
+			}
+		}
+	}
+	if own {
+		f.last = l.Timestamp
+		s := l.Message.StopReason
+		f.finished = s != "" && s != "tool_use" && s != "pause_turn"
+	}
+}
+
+func (c *claudeReader) applyUser(f *ccFile, l *ccLine, own bool) {
+	raw := bytes.TrimSpace(l.Message.Content)
+	if len(raw) < 4000 {
+		if m := reSlash.FindSubmatch(raw); m != nil {
+			c.slash[l.UUID] = ccUse{l.Timestamp, strings.TrimSpace(string(m[1]))}
+			return
+		}
+		if bytes.Contains(raw, []byte("[Request interrupted by user")) {
+			if own {
+				f.last, f.finished = l.Timestamp, true
+			}
+			return
+		}
+	}
+	if !own || l.IsMeta || bytes.Contains(raw[:min(len(raw), 40)], []byte("<local-command")) {
+		return
+	}
+	f.last, f.finished, f.tool, f.arg = l.Timestamp, false, "thinking", ""
+}
+
+func (f *ccFile) activity() string {
+	with := func(verb string) string {
+		if f.arg == "" {
+			return verb
+		}
+		return verb + " " + f.arg
+	}
+	switch f.tool {
+	case "Edit", "MultiEdit", "Write", "NotebookEdit":
+		return with(tr("Bewerkt", "Editing"))
+	case "Read":
+		return with(tr("Leest", "Reading"))
+	case "Bash", "PowerShell":
+		if f.arg != "" {
+			return f.arg
+		}
+		return tr("Voert een opdracht uit", "Running a command")
+	case "Grep", "Glob", "LS", "LSP", "ToolSearch":
+		return tr("Zoekt in de code", "Searching the code")
+	case "WebSearch", "WebFetch":
+		return tr("Zoekt op het web", "Searching the web")
+	case "Agent", "Task":
+		return with(tr("Zet agent aan het werk:", "Delegating to"))
+	case "Skill":
+		return with(tr("Gebruikt skill", "Using skill"))
+	case "AskUserQuestion", "ExitPlanMode":
+		return tr("Heeft een vraag voor je", "Has a question for you")
+	case "TodoWrite", "TaskCreate", "TaskUpdate":
+		return tr("Werkt het plan bij", "Updating the plan")
+	case "text":
+		return tr("Schrijft een antwoord", "Writing a reply")
+	case "", "thinking", "redacted_thinking":
+		return tr("Denkt na", "Thinking")
+	}
+	if p := strings.Split(f.tool, "__"); len(p) >= 3 && p[0] == "mcp" {
+		return tr("Gebruikt ", "Using ") + strings.ReplaceAll(p[1], "_", " ")
+	}
+	return tr("Gebruikt ", "Using ") + f.tool
+}
+
+func (f *ccFile) tokens() (n int64) {
+	for _, v := range f.tokensByID {
+		n += v
+	}
+	return
+}
+
+var reDate = regexp.MustCompile(`^\d{6,}$`)
+
+// modelName maakt van "claude-opus-5-5-20260101" de naam "Opus 5.5".
+func modelName(m string) string {
+	var name, num []string
+	for _, p := range strings.Split(strings.TrimPrefix(m, "claude-"), "-") {
+		p, _, _ = strings.Cut(p, "[")
+		switch {
+		case p == "" || reDate.MatchString(p):
+		case p[0] >= '0' && p[0] <= '9':
+			num = append(num, p)
+		default:
+			name = append(name, strings.ToUpper(p[:1])+p[1:])
+		}
+	}
+	return strings.TrimSpace(strings.Join(name, " ") + " " + strings.Join(num, "."))
+}
+
+type tally struct {
+	name   string
+	tokens int64
+	count  int
+	models map[string]int64
+}
+
+func top(m map[string]*tally, less func(a, b *tally) bool) []*tally {
+	var out []*tally
+	for _, t := range m {
+		out = append(out, t)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if less(out[i], out[j]) != less(out[j], out[i]) {
+			return less(out[i], out[j])
+		}
+		return out[i].name < out[j].name
+	})
+	if len(out) > 20 {
+		out = out[:20]
+	}
+	return out
+}
+
+func byTokens(a, b *tally) bool { return a.tokens > b.tokens }
+
+func (c *claudeReader) metrics(now time.Time) []Metric {
+	if c.root == "" {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.busy && now.After(c.next) {
+		c.busy = true
+		go func() {
+			c.refresh(time.Now())
+			c.mu.Lock()
+			c.busy, c.next = false, time.Now().Add(3*time.Second)
+			c.mu.Unlock()
+		}()
+	}
+	if !c.ready || !c.found {
+		return nil
+	}
+	return c.summarize(now)
+}
+
+func (c *claudeReader) summarize(now time.Time) []Metric {
+	const group = "Claude Code"
+	today := startOfDay(now)
+	agents, models, projects, skills := map[string]*tally{}, map[string]*tally{}, map[string]*tally{}, map[string]*tally{}
+	add := func(m map[string]*tally, name string) *tally {
+		if m[name] == nil {
+			m[name] = &tally{name: name, models: map[string]int64{}}
+		}
+		return m[name]
+	}
+	var day, week, out, cache int64
+	mainName := tr("Hoofdsessie", "Main session")
+	for _, m := range c.msgs {
+		n := m.tokens()
+		week += n
+		if m.at.Before(today) {
+			continue
+		}
+		day += n
+		out += m.out
+		cache += m.cacheR
+		name := m.agent
+		if name == "" {
+			name = mainName
+		}
+		a := add(agents, name)
+		a.tokens += n
+		a.models[modelName(m.model)] += n
+		add(models, modelName(m.model)).tokens += n
+		if m.project != "" {
+			add(projects, m.project).tokens += n
+		}
+		if m.skill != "" {
+			add(skills, m.skill).tokens += n
+		}
+	}
+	for _, u := range c.uses {
+		if !u.at.Before(today) {
+			add(skills, u.skill).count++
+		}
+	}
+	for _, u := range c.slash {
+		if !u.at.Before(today) && c.skills[u.skill] {
+			add(skills, u.skill).count++
+		}
+	}
+	for _, f := range c.files {
+		if f.agent && !f.started.Before(today) {
+			k := f.kind
+			if k == "" {
+				k = "subagent"
+			}
+			add(agents, k).count++
+		}
+	}
+
+	bars := func(ts []*tally, sub func(*tally) string) []Row {
+		rows := []Row{}
+		for _, t := range ts {
+			if t.tokens == 0 {
+				continue
+			}
+			rows = append(rows, Row{Name: t.name, Sub: sub(t), Value: fmtTokens(t.tokens), Share: num(float64(t.tokens) / float64(max(ts[0].tokens, 1)))})
+		}
+		return rows
+	}
+	none := func(*tally) string { return "" }
+	agentSub := func(t *tally) string {
+		var ms []string
+		for m := range t.models {
+			ms = append(ms, m)
+		}
+		sort.Slice(ms, func(i, j int) bool { return t.models[ms[i]] > t.models[ms[j]] })
+		s := strings.Join(ms[:min(len(ms), 2)], ", ")
+		if t.count > 0 {
+			s += " · " + itoa(t.count) + "×"
+		}
+		return s
+	}
+	skillRows := []Row{}
+	st := top(skills, func(a, b *tally) bool {
+		if a.count != b.count {
+			return a.count > b.count
+		}
+		return a.tokens > b.tokens
+	})
+	for _, t := range st {
+		r := Row{Name: t.name, Value: itoa(t.count) + "×", Share: num(float64(t.count) / float64(max(st[0].count, 1)))}
+		if t.tokens > 0 {
+			r.Sub = fmtTokens(t.tokens) + " tokens"
+		}
+		skillRows = append(skillRows, r)
+	}
+	live, nSessions, nAgents := c.live(now)
+
+	count := func(id, label string, v float64) Metric {
+		return Metric{ID: id, Group: group, Label: label, Value: num(v)}
+	}
+	tok := func(id, label string, v int64) Metric {
+		return Metric{ID: id, Group: group, Label: label, Unit: "tokens", Value: num(float64(v))}
+	}
+	list := func(id, label, text, empty string, rows []Row) Metric {
+		return Metric{ID: id, Group: group, Label: label, Kind: "list", Text: text, Empty: empty, Rows: rows}
+	}
+	nothing := tr("Vandaag nog niets gebruikt", "Nothing used today yet")
+	return []Metric{
+		list("claude.live", tr("Wie werkt waaraan", "Who is working on what"), itoa(nSessions+nAgents)+tr(" bezig", " working"), tr("Geen actieve sessies", "No active sessions"), live),
+		list("claude.agents", tr("Tokens per agent", "Tokens by agent"), tr("vandaag", "today"), nothing, bars(top(agents, byTokens), agentSub)),
+		list("claude.skills", tr("Skills", "Skills"), tr("vandaag", "today"), tr("Vandaag nog geen skills gebruikt", "No skills used today yet"), skillRows),
+		list("claude.models", tr("Tokens per model", "Tokens by model"), tr("vandaag", "today"), nothing, bars(top(models, byTokens), none)),
+		list("claude.projects", tr("Tokens per project", "Tokens by project"), tr("vandaag", "today"), nothing, bars(top(projects, byTokens), none)),
+		tok("claude.today", tr("Tokens vandaag", "Tokens today"), day),
+		tok("claude.output", tr("Output vandaag", "Output today"), out),
+		tok("claude.cache", tr("Uit cache vandaag", "From cache today"), cache),
+		tok("claude.week", tr("Tokens 7 dagen", "Tokens 7 days"), week),
+		count("claude.nagents", tr("Subagents bezig", "Subagents working"), float64(nAgents)),
+		count("claude.nsessions", tr("Sessies bezig", "Sessions working"), float64(nSessions)),
+	}
+}
+
+// openable zoekt een sessie die nu in de lijst staat en die je kunt openen.
+func (c *claudeReader) openable(id string) (app, dir string, ok bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	rows, _, _ := c.live(time.Now())
+	for _, r := range rows {
+		if r.App == "" || r.ID != id {
+			continue
+		}
+		var last time.Time
+		for _, f := range c.files {
+			if !f.agent && f.session == id && f.last.After(last) {
+				app, dir, last = f.app, f.cwd, f.last
+			}
+		}
+		return app, dir, app != ""
+	}
+	return "", "", false
+}
+
+// live maakt de lijst van sessies met hun subagents eronder.
+func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
+	rows = []Row{}
+	kids := map[string][]*ccFile{}
+	mains := map[string]*ccFile{}
+	for _, f := range c.files {
+		if f.last.IsZero() {
+			continue
+		}
+		if f.agent {
+			kids[f.session] = append(kids[f.session], f)
+		} else if o := mains[f.session]; o == nil || f.last.After(o.last) {
+			mains[f.session] = f
+		}
+	}
+	working := func(f *ccFile) bool { return !f.finished && now.Sub(f.last) < workWindow }
+	type item struct {
+		f     *ccFile
+		kids  []*ccFile
+		state string
+		at    time.Time
+	}
+	var items []item
+	for id, f := range mains {
+		it := item{f: f, at: f.last}
+		busy := working(f)
+		for _, k := range kids[id] {
+			if working(k) {
+				agents++
+				busy = true
+			} else if !k.finished || now.Sub(k.last) > doneWindow {
+				continue
+			}
+			if k.last.After(it.at) {
+				it.at = k.last
+			}
+			it.kids = append(it.kids, k)
+		}
+		ask := f.tool == "AskUserQuestion" || f.tool == "ExitPlanMode"
+		switch {
+		case busy && !ask:
+			it.state = "work"
+			sessions++
+		case now.Sub(f.last) < waitWindow && (f.finished || ask):
+			it.state = "wait"
+		default:
+			continue
+		}
+		sort.Slice(it.kids, func(i, j int) bool {
+			if a, b := working(it.kids[i]), working(it.kids[j]); a != b {
+				return a
+			}
+			return it.kids[i].started.Before(it.kids[j].started)
+		})
+		items = append(items, it)
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if a, b := items[i].state == "work", items[j].state == "work"; a != b {
+			return a
+		}
+		return items[i].at.After(items[j].at)
+	})
+	join := func(a, b string) string {
+		if a == "" || b == "" {
+			return a + b
+		}
+		return a + " · " + b
+	}
+	for _, it := range items {
+		f := it.f
+		act := f.activity()
+		if it.state == "wait" && f.finished {
+			act = tr("Wacht op jou", "Waiting for you")
+		} else if f.finished {
+			act = tr("Wacht op subagents", "Waiting for subagents")
+		}
+		title := f.custom
+		if title == "" {
+			title = f.title
+		}
+		name := title
+		sub := join(f.project, act)
+		if name == "" {
+			name, sub = f.project, act
+		}
+		main := Row{Name: name, Sub: sub, Value: fmtTokens(f.tokens()), State: it.state}
+		if f.app != "" && reSession.MatchString(f.session) {
+			main.ID, main.App = f.session, f.app
+		}
+		rows = append(rows, main)
+		for _, k := range it.kids {
+			kind := k.kind
+			if kind == "" {
+				kind = "subagent"
+			}
+			r := Row{Name: kind, Sub: join(k.desc, k.activity()), Value: fmtTokens(k.tokens()), State: "work", Child: true, ID: main.ID, App: main.App}
+			if !working(k) {
+				r.State, r.Sub = "done", join(k.desc, tr("Klaar", "Done"))
+			}
+			rows = append(rows, r)
+		}
+	}
+	return
+}
+
+// status is "ok", "missing" of "" zolang de eerste keer inlezen nog bezig is.
+func (c *claudeReader) status() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	switch {
+	case !c.ready:
+		return ""
+	case c.found:
+		return "ok"
+	}
+	return "missing"
+}
