@@ -36,6 +36,7 @@ func localApp(t *testing.T) (a *App, config string, quits *int) {
 		adb:     &adbInstaller{},
 		update:  &updater{auto: cfg.updateCheck, kick: make(chan struct{}, 1), url: "http://127.0.0.1:1"},
 		opener:  &opener{},
+		hook:    newClaudeHook(""),
 		quit:    func() { *quits++ },
 	}
 	a.bt = newBluetooth(cfg, nil, a.displayRoutes(), a.phones.ready)

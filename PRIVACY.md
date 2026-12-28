@@ -22,6 +22,8 @@ and Linux.
 - It reads the measurements of the computer and, if you use Claude Code, its session files. This stays on your
   computer and goes only to the screens that you connect.
 - It stores your settings and a log on your own computer. The README says where.
+- If you turn on that it shows when Claude asks for permission, it adds a hook to the settings of Claude Code on your
+  computer. The hook saves which session asked and when, not what for. Turning it off removes both.
 - It uses the internet for two things: to download Google's `adb`, when you click the button for that, and to ask GitHub
   for the latest version, when it starts and once a day. It sends nothing about you or your computer, but GitHub sees
   your IP address. You can turn the check off under App settings. It downloads a new version only when you click Update.
@@ -67,6 +69,8 @@ Linux.
 - Het leest de metingen van de computer en, als je Claude Code gebruikt, de sessiebestanden daarvan. Dat blijft op je
   computer en gaat alleen naar de schermen die je zelf aansluit.
 - Je instellingen en een logboek staan op je eigen computer. In de README staat waar.
+- Zet je aan dat het meldt wanneer Claude toestemming vraagt, dan komt er een hook in de instellingen van Claude Code
+  op je computer. Die bewaart welke sessie het vroeg en wanneer, niet waarvoor. Uitzetten haalt beide weg.
 - Het gebruikt internet voor twee dingen: om `adb` van Google te downloaden, als je op de knop daarvoor klikt, en om
   GitHub naar de nieuwste versie te vragen, bij het starten en een keer per dag. Het stuurt niets over jou of je
   computer mee, maar GitHub ziet wel je IP-adres. Je zet dit uit bij App-instellingen. Een nieuwe versie downloadt het

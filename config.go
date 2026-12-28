@@ -47,6 +47,7 @@ func (d DeviceConfig) colors() Colors {
 
 type DeviceConfig struct {
 	Rotate    int     `json:"rotate,omitempty"` // seconden per pagina, 0 = zelf bladeren
+	Graph     int     `json:"graph,omitempty"`  // minuten in de grafieken; zie graphSpans
 	Colors    *Colors `json:"colors,omitempty"` // nil = standaardkleuren
 	Serial    string  `json:"serial"`
 	Name      string  `json:"name"`

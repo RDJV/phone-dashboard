@@ -275,5 +275,16 @@
   "Paste": "Einsetzen",
   "Select all": "Alles auswählen",
   "Allow Phone Dashboard to use Bluetooth. You can also do this in System Settings, Privacy & Security, Bluetooth.": "Erlaube Phone Dashboard, Bluetooth zu verwenden. Das geht auch in den Systemeinstellungen unter Datenschutz & Sicherheit, Bluetooth.",
-  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "Öffne auf dem Gerät in den Einstellungen die Bluetooth-Seite und lass sie offen. Wähle auf dem Mac unter Geräte in der Nähe neben dem Gerät Verbinden. Ist der Code auf beiden gleich, bestätige ihn auf beiden innerhalb einer halben Minute."
+  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "Öffne auf dem Gerät in den Einstellungen die Bluetooth-Seite und lass sie offen. Wähle auf dem Mac unter Geräte in der Nähe neben dem Gerät Verbinden. Ist der Code auf beiden gleich, bestätige ihn auf beiden innerhalb einer halben Minute.",
+  "Asks for permission": "Bittet um Erlaubnis",
+  "Also show when Claude asks for permission": "Auch melden, wenn Claude um Erlaubnis bittet",
+  "A question from Claude always appears at the top of the screen. When Claude asks for permission, the app can only see that through a hook in the settings of Claude Code: ": "Eine Frage von Claude steht immer oben auf dem Bildschirm. Bittet Claude um Erlaubnis, sieht die App das nur über einen Hook in den Einstellungen von Claude Code: ",
+  ". This applies to all screens. Turning it off removes the hook again.": ". Das gilt für alle Bildschirme. Beim Ausschalten wird der Hook wieder entfernt.",
+  "1 hour": "1 Stunde",
+  "24 hours": "24 Stunden",
+  "Charts": "Diagramme",
+  "Last few minutes": "Letzte Minuten",
+  "Last hour": "Letzte Stunde",
+  "Last 24 hours": "Letzte 24 Stunden",
+  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Große Messwerte bekommen ein Diagramm. Dafür misst die App alle 10 Sekunden weiter, auch wenn kein Bildschirm verbunden ist. Beim Neustart der App beginnt das Diagramm von vorn."
 }
