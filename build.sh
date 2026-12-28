@@ -5,6 +5,16 @@ set -euo pipefail
 cd "$(dirname "$0")"
 V=$(tr -d '[:space:]' <VERSION)
 export CGO_ENABLED=0
+
+# De Android-app zit in het programma. android/bouw.sh maakt hem vooraf, want dat vraagt andere hulpmiddelen.
+APK=android/apk/phone-dashboard.apk
+if [[ ! -e $APK ]]; then
+    echo "Let op: zonder android/bouw.sh komt de Android-app er niet in." >&2
+elif [[ -n $(find VERSION android/src android/res android/AndroidManifest.xml -newer "$APK") ]]; then
+    echo "De Android-app is ouder dan de code; draai eerst android/bouw.sh." >&2
+    exit 1
+fi
+
 go run ./tools/winres rsrc_windows_amd64.syso # naam, versie en logo van de exe
 go vet ./...
 go test -count=1 ./...
@@ -65,6 +75,7 @@ fi
 go run ./tools/pack "$D/mac/phone-dashboard-mac.zip" "$APP"
 go run ./tools/pack "$D/linux/phone-dashboard-linux.tar.gz" "$L"
 rm -rf "$APP" "$L"
+if [[ -e $APK ]]; then mkdir "$D/android" && cp "$APK" "$D/android/"; fi
 (cd "$D" && sha256sum -- */* >SHA256SUMS)
 
 # Windows houdt een nieuwe exe soms even vast, bijvoorbeeld voor een virusscan.

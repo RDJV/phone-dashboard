@@ -54,6 +54,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 .steps{list-style:none;counter-reset:s;background:none;border:0;padding:0}
 .steps>li{display:block;counter-increment:s;position:relative;padding:0 0 20px 42px;border:0}
 .steps>li:before{content:counter(s);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;background:var(--accbg);color:var(--acc);font-weight:600;display:grid;place-items:center}
+.steps .act{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:8px}
 .path{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:6px 0}.path b{font-weight:600;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:2px 8px}.path span{color:var(--mut)}
 .start details{border-top:1px solid var(--line);padding:9px 0}.start summary{cursor:pointer;font-weight:600}.start details p{margin-top:5px}.start pre{margin-top:8px;max-height:320px;overflow:auto;white-space:pre-wrap;font-size:12px;color:var(--mut)}
 .looks label{display:flex;gap:10px;align-items:center;flex:1;cursor:pointer;padding:4px 0}.looks small{display:block;color:var(--mut);font-size:13px}.looks input{accent-color:var(--acc);width:16px;height:16px;flex:none}
@@ -72,7 +73,7 @@ const $=s=>document.querySelector(s);
 const T=/*TEXTS*/{},LANGS=[['nl','Nederlands'],['en','English'],['de','Deutsch'],['fr','Français'],['es','Español'],['it','Italiano'],['nb','Norsk'],['sv','Svenska']];
 let L=navigator.language.toLowerCase().slice(0,2);if(L==='no'||L==='nn')L='nb';if(!LANGS.some(x=>x[0]===L))L='en';
 const t=(n,e)=>L==='nl'?n:T[L]?.[e]??e.split('|')[0];
-let S=null,cur=null,drawn='',q='',saving=Promise.resolve(),help=false,look=false,brand='Samsung',busy=0,rev=0,stopped=false;
+let S=null,cur=null,drawn='',q='',saving=Promise.resolve(),help=false,look=false,wire=false,paired=[],put='',brand='Samsung',busy=0,rev=0,stopped=false;
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a.startsWith('on'))e[a]=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
 // In het eigen venster van de app op Windows; in een gewone browser is dit leeg.
 const host=window.chrome?.webview;
@@ -120,10 +121,11 @@ const COLORS=[['base',['Basiskleur','Main colour'],['Grote cijfers, balken en gr
 const THEMES=[['Mint','#5fe0b0','#9fb0aa','#e8ecea','#000000'],['Terracotta','#e58a68','#b3a59c','#f6eee8','#000000'],['Oceaan|Ocean','#5ab4ff','#8fa3bf','#eaf2ff','#050b18'],['Amber','#ffb52e','#a89878','#fff3d6','#000000'],['Violet','#b79cff','#a29cb8','#f1edff','#0a0714'],['Papier|Paper','#0b6b50','#5a645f','#1c2421','#f4f1ea']];
 function stateText(d){
  if(d.state==='unauthorized')return[t('Wacht op toestemming','Waiting for permission'),'w'];if(d.state==='offline')return[t('Reageert niet','Not responding'),'w'];
+ if(d.wireless)return[t('Dashboard actief via Bluetooth','Dashboard active over Bluetooth'),'on'];if(d.state==='away'&&d.bluetooth&&d.enabled)return[t('Wacht op Bluetooth','Waiting for Bluetooth'),''];
  if(d.state==='away')return[t('Niet aangesloten','Not connected'),''];if(d.error)return[t('Koppeling mislukt','Connection failed'),'w'];
  return d.enabled?(d.open?[t('Dashboard actief','Dashboard active'),'on']:[t('Verbinden…','Connecting…'),'']):[t('Aangesloten','Connected'),'']}
 function renderDevs(){
- $('#devs').replaceChildren(...S.devices.map(d=>{const[t,c]=stateText(d);return el('button',{className:'dev','aria-current':d.id===cur&&!help&&!look,onclick(){flushColors();cur=d.id;help=look=false;render(true)}},el('b',{},d.name),el('small',{className:c},t))}),
+ $('#devs').replaceChildren(...S.devices.map(d=>{const[t,c]=stateText(d);return el('button',{className:'dev','aria-current':d.id===cur&&!help&&!look,onclick(){flushColors();cur=d.id;help=look=wire=false;put='';render(true)}},el('b',{},d.name),el('small',{className:c},t))}),
   S.devices.length?'':el('p',{style:'color:var(--mut);padding:8px 10px'},t('Nog geen telefoon','No phone yet')))}
 function adbNote(){
  if(S.adb)return false;
@@ -170,6 +172,7 @@ function renderHelp(){
    el('li',{},el('h3',{},t('Zet USB-foutopsporing aan','Turn on USB debugging')),path(b.usb),el('p',{},t('Bevestig met OK.','Confirm with OK.'))),
    el('li',{},el('h3',{},t('Sluit de telefoon aan','Connect the phone')),el('p',{},t('Gebruik een USB-kabel. Ontgrendel de telefoon, vink “Altijd toestaan vanaf deze computer” aan en tik op Toestaan.','Use a USB cable. Unlock the phone, tick “Always allow from this computer” and tap Allow.'))),
    el('li',{},el('h3',{},t('Zet het scherm aan','Turn on the screen')),el('p',{},t('Kies de telefoon links en zet “Gebruik als scherm” aan. Het dashboard opent dan vanzelf op de telefoon.','Choose the phone on the left and turn on “Use as screen”. The dashboard then opens on the phone by itself.')))),
+  S.bluetooth&&el('h3',{style:'margin:4px 0 0'},t('Zonder kabel, via Bluetooth','Without a cable, over Bluetooth')),S.bluetooth&&btSteps(null),
   el('h3',{style:'margin:4px 0 8px'},t('Werkt het niet?','Not working?')),
   more('find',t('De telefoon wordt niet gevonden','The phone is not found'),t('Probeer eerst een andere kabel: veel kabels kunnen alleen opladen. Kies daarna in de USB-melding op de telefoon voor Bestandsoverdracht, of gebruik een andere USB-poort.','Try another cable first: many cables can only charge. Then choose File transfer in the USB notification on the phone, or use another USB port.')),
   brand==='Samsung'&&more('grey',t('USB-foutopsporing is grijs of gaat niet aan','USB debugging is greyed out or will not turn on'),t('Op nieuwere Samsungs kan Auto Blocker dit tegenhouden. Zet die uit via Instellingen, Beveiliging en privacy, Auto Blocker.','On newer Samsungs, Auto Blocker can prevent this. Turn it off in Settings, Security and privacy, Auto Blocker.')),
@@ -182,6 +185,30 @@ function renderHelp(){
  m.querySelectorAll('details').forEach(d=>d.open=open.includes(d.dataset.d));
  m.scrollTop=sc;if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
 }
+// Bluetooth instellen. Met d deelt het de instellingen van dat toestel, zonder d komt er een nieuw toestel bij.
+const doing=(b,p)=>{b.disabled=true;return p.catch(e=>toast(e.message)).finally(()=>{b.disabled=false})};
+function btSteps(d){
+ const cable=d?.state==='device'&&S.apk;
+ return el('ol',{className:'steps',style:'margin-top:14px'},
+  el('li',{},el('h3',{},t('Zet de app op het toestel','Put the app on the device')),el('p',{},t('De app Phone Dashboard toont hetzelfde scherm en vervangt de browser.','The Phone Dashboard app shows the same screen and replaces the browser.')),
+   cable?el('p',{className:'act'},el('button',{'data-k':'apk',disabled:put==='busy',onclick(){const id=d.id;put='busy';render(true);call('POST','/api/device/'+id+'/app').then(()=>{put='ok'}).catch(e=>{put='';toast(t('Installeren is niet gelukt: ','Installing did not work: ')+e.message)}).finally(()=>render(true))}},t('App installeren','Install the app')),
+     el('span',{role:'status'},put==='busy'?t('Bezig met installeren…','Installing…'):put?t('De app staat op het toestel en is geopend.','The app is on the device and has been opened.'):''))
+    :el('p',{},t('Sluit het toestel eenmalig met de kabel aan om de app te installeren, of download phone-dashboard.apk op het toestel zelf via ','Connect the device with the cable once to install the app, or download phone-dashboard.apk on the device itself from '),el('a',{href:'https://github.com/RDJV/phone-dashboard/releases/latest',target:'_blank',rel:'noreferrer',style:'color:inherit'},t('de releasepagina','the release page')),'.')),
+  el('li',{},el('h3',{},t('Koppel het toestel met deze computer','Pair the device with this computer')),el('p',{},t('Open op het toestel het Bluetooth-scherm in de instellingen en laat het openstaan. Kies op de computer Apparaat toevoegen, Bluetooth. Is de code op beide gelijk, bevestig dan op allebei binnen een halve minuut.','On the device, open the Bluetooth screen in the settings and keep it open. On the computer, choose Add device, Bluetooth. If the code is the same on both, confirm on both within half a minute.')),
+   el('p',{className:'act'},el('button',{'data-k':'btset',onclick(){doing(this,call('POST','/api/bluetooth/settings'))}},t('Bluetooth-instellingen van de computer openen','Open the Bluetooth settings of the computer')))),
+  el('li',{},el('h3',{},t('Kies het gekoppelde toestel','Choose the paired device')),
+   paired.length?el('ul',{style:'margin-top:6px'},...paired.map(p=>{const by=S.devices.find(x=>x.bluetooth===p.addr);return el('li',{},el('span',{className:'n'},p.name||p.addr),by&&el('span',{className:'val'},t('hoort nu bij {n}','now used by {n}').replace('{n}',by.name)),
+     // Hoort het al bij een toestel, dan zou een nieuw toestel dat zijn verbinding afpakken.
+     by&&!d?el('button',{'data-k':'p'+p.addr,onclick(){cur=by.id;help=false;render(true)}},t('Instellen','Set up')):el('button',{'data-k':'p'+p.addr,onclick(){doing(this,call('POST','/api/bluetooth',{addr:p.addr,id:d?.id||''}).then(async()=>{wire=help=false;put='';await poll();cur=S.devices.find(x=>x.bluetooth===p.addr)?.id||cur;render(true)}))}},t('Kies','Choose')))}))
+    :el('p',{role:'status',style:'color:var(--mut)'},t('Nog geen gekoppelde telefoon of tablet gevonden. Dit verandert vanzelf zodra het lukt.','No paired phone or tablet found yet. This updates by itself once it works.'))))}
+function btBox(d){
+ if(!S.bluetooth)return false;
+ const say=d.wireless?t('Verbonden via Bluetooth.','Connected over Bluetooth.'):d.state==='device'?t('Met de kabel gaat USB voor. Trek de kabel eruit en open de app om Bluetooth te gebruiken.','While the cable is connected, USB goes first. Unplug it and open the app to use Bluetooth.'):
+  d.enabled?t('Open de app Phone Dashboard op het toestel. De computer verbindt dan vanzelf, meestal binnen een minuut.','Open the Phone Dashboard app on the device. The computer then connects by itself, usually within a minute.'):t('Zet “Gebruik als scherm” aan om te verbinden.','Turn on “Use as screen” to connect.');
+ return el('section',{style:'margin-bottom:18px'},el('h2',{},t('Zonder kabel, via Bluetooth','Without a cable, over Bluetooth')),
+  d.bluetooth?el('div',{className:'live'+(d.wireless?' ok':''),role:'status',style:'margin:0'},el('i'),el('span',{},say),el('button',{'data-k':'btoff',onclick(){doing(this,call('DELETE','/api/device/'+d.id+'/bluetooth').then(poll))}},t('Bluetooth niet meer gebruiken','Stop using Bluetooth')))
+   :el('button',{'data-k':'wire','aria-expanded':wire,onclick(){wire=!wire;put='';render(true);if(wire)poll()}},wire?t('Sluiten','Close'):t('Bluetooth instellen','Set up Bluetooth')),
+  !d.bluetooth&&wire&&btSteps(d))}
 // Thema's en losse kleuren; p maakt de id's uniek, want het toestel en de app hebben elk hun eigen rij.
 function pickers(p,get,set,info){return[
   el('div',{className:'themes'},...THEMES.map(([n,base,sub,text,background])=>{const c={base,sub,text,background},nm=t(n.split('|')[0],n.split('|').pop());return el('button',{title:nm,'aria-label':nm,style:'background:'+background,onclick(){for(const[k]of COLORS)$('#'+p+k).value=c[k];set(c)}},el('i',{style:'top:8px;background:'+base}),el('i',{style:'top:15px;right:18px;background:'+text}),el('i',{style:'top:21px;right:13px;background:'+sub}))})),
@@ -204,7 +231,7 @@ function render(force){
  $('#look').textContent=t('Kleuren van de app','App colours');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Telefoon aansluiten','Connect a phone');$('#quit').textContent=t('Programma stoppen','Stop program');$('nav').setAttribute('aria-label',t('Telefoons','Phones'));
  if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();
  const d=dev();
- const key=JSON.stringify([S.lang,S.claude,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open],S.metrics.map(m=>m.id+m.label)]);
+ const key=JSON.stringify([S.lang,S.claude,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless],wire,put,paired,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
  if(!force&&key===drawn){tickValues();return}
  if(!force&&document.activeElement?.id==='name')return;
  drawn=key;
@@ -232,6 +259,7 @@ function render(force){
    d.state==='away'?el('button',{onclick(){if(this.dataset.s){call('DELETE','/api/device/'+d.id).then(()=>{cur=null;poll()}).catch(e=>toast(e.message))}else{this.dataset.s=1;this.textContent=t('Zeker weten?','Are you sure?')}}},t('Vergeten','Forget')):
    d.enabled&&el('button',{'data-k':'open',onclick(){call('POST','/api/device/'+d.id+'/open').catch(e=>toast(e.message))}},t('Opnieuw openen','Open again')),
    el('label',{className:'sw'},el('input',{type:'checkbox',checked:d.enabled,'data-k':'en',onchange(){const v=this.checked;edit(d=>{d.enabled=v})}}),t('Gebruik als scherm','Use as screen'))),
+  btBox(d),
   el('h2',{},t('Op het scherm','On the screen')),chosen,
   el('h2',{className:'add'},t('Metrics toevoegen','Add metrics')),
   S.sensorTip&&el('div',{className:'tip'},el('span',{},t('Tip: ook CPU-temperatuur en ventilatoren zien? Start LibreHardwareMonitor als administrator en kies Options, Remote Web Server, Run.','Tip: want CPU temperature and fans too? Start LibreHardwareMonitor as administrator and choose Options, Remote Web Server, Run.')),
@@ -269,14 +297,16 @@ function tickValues(){const by=Object.fromEntries(S.metrics.map(m=>[m.id,m]));do
 async function poll(){
  if(busy||stopped)return;
  const at=rev;
- try{const r=await fetch('/api/state'),n=await r.json();if(at!==rev)return;n.metrics=n.metrics||[];S=n;
+ try{const r=await fetch('/api/state'),n=await r.json();if(at!==rev)return;n.metrics=n.metrics||[];
+  if(n.bluetooth&&(wire||help||!n.devices.length))try{paired=(await(await fetch('/api/bluetooth')).json()).devices||[]}catch{}
+  if(at!==rev)return;S=n;
   if(!dev())cur=(S.devices.find(d=>d.state==='device')||S.devices[0]||{}).id||null;if(!S.devices.length)help=true;if(!n.langSet&&!setLang.done){setLang.done=1;setLang(L);return}render()}
  catch(e){if(!stopped)toast(t('Geen verbinding met het programma. Start het opnieuw.','No connection to the program. Start it again.'))}
 }
 async function setLang(l){rev++;try{await call('PUT','/api/lang/'+l);S.lang=l;S.langSet=true;await new Promise(r=>setTimeout(r,250));poll()}catch(e){toast(e.message)}}
 $('#lang').append(...LANGS.map(([v,n])=>el('option',{value:v,lang:v},n)));$('#lang').onchange=e=>setLang(e.target.value);
 $('#look').onclick=()=>{if(S){flushColors();look=true;render(true);$('#main').scrollTop=0}};
-$('#help').onclick=()=>{if(S){help=true;look=false;render(true);$('#main').scrollTop=0}};
+$('#help').onclick=()=>{if(S){help=true;look=wire=false;put='';render(true);$('#main').scrollTop=0;poll()}};
 $('#quit').onclick=async()=>{try{stopped=true;await call('POST','/api/quit');document.body.replaceChildren(el('main',{className:'start'},el('h2',{},t('Het programma is gestopt','The program has stopped')),el('p',{},t('Je kunt dit venster sluiten.','You can close this window.'))))}catch(e){stopped=false;toast(e.message)}};
 if(host)document.addEventListener('click',e=>{const a=e.target.closest?.('a[target=_blank]');if(a){e.preventDefault();host.postMessage('link:'+a.href)}});
 try{const p=JSON.parse(localStorage.app);if(p)wear(p)}catch{}

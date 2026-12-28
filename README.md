@@ -2,7 +2,8 @@
 
 # Phone Dashboard
 
-Turns Android phones and tablets into live status screens for your computer, over USB. It shows:
+Turns Android phones and tablets into live status screens for your computer, over USB or Bluetooth.
+It shows:
 
 - **Hardware:** GPU, CPU, memory, network, disks, temperatures and fans
 - **Claude Code:** which sessions and subagents are working on what, token use, skills and plan limits
@@ -19,8 +20,11 @@ This is an unofficial hobby project. It is not made, sponsored or endorsed by An
 
 ## Requirements
 
-- A phone or tablet with Android 5 or newer, and a USB cable that carries data (many only charge)
-- `adb`, Google's tool for talking to the phone:
+- A phone or tablet with Android 5 or newer
+- One of these connections:
+  - **USB**, on Windows, Mac and Linux: a cable that carries data (many only charge)
+  - **Bluetooth**, on Windows only for now: see [Without a cable](#without-a-cable-over-bluetooth)
+- For USB, `adb`, Google's tool for talking to the phone:
   - Windows: click **Install adb** in the settings window the first time. Nothing else is needed. An
     `adb` you already have is used instead.
   - Mac: `brew install --cask android-platform-tools`
@@ -46,6 +50,31 @@ Closing the window does not stop the app. Start it again to get the window back,
 
 The app is made and used on Windows. The Mac version has not been tried on a real Mac yet, and the Linux
 service only in automated tests. Reports about either are welcome.
+
+## Without a cable, over Bluetooth
+
+This needs Windows and a computer with Bluetooth. The phone shows the dashboard in the Phone Dashboard app
+instead of the browser. The app is only a screen: it does nothing without this program on your computer.
+
+1. Put the app on the phone, in one of two ways:
+   - **With the cable, once:** connect the phone as described above, select it, and choose
+     **Set up Bluetooth** > **Install the app**.
+   - **Without USB debugging:** on the phone, download `phone-dashboard.apk` from the
+     [latest release](../../releases/latest) and open it. Android asks whether you trust the source. Play
+     Protect can block the app because it does not come from the Play Store; the cable is then the easier way.
+2. Pair the phone and the computer in their own Bluetooth settings. Keep the Bluetooth screen open on the
+   phone, and confirm on both within half a minute if the codes are the same.
+3. Choose the phone in the list: under **Set up Bluetooth** for a phone you already use, or under **Connect a
+   phone** for a new one.
+4. Open the app on the phone. The computer connects by itself, usually within a minute.
+
+Good to know:
+
+- While the cable is connected with USB debugging on, USB goes first. Unplug it to use Bluetooth.
+- The connection comes back by itself after you walk away and return, or turn Bluetooth off and on.
+- The app must stay open on the phone. The screen stays on while the computer is connected, so keep an
+  eye on the battery.
+- Tried on Android 7 and 13. Reports about other versions are welcome.
 
 ## Using the screen
 
@@ -189,7 +218,8 @@ On Windows, **Install adb** puts `adb` in `%LocalAppData%\phone-dashboard\platfo
 
 ## Network and security
 
-Both web servers listen on localhost only, so other computers on your network cannot reach them.
+Both web servers listen on localhost only, so other computers on your network cannot reach them. Bluetooth
+opens no port on the computer.
 
 | Port | Used for |
 |---|---|
@@ -202,6 +232,10 @@ Other accounts on the same computer can reach these ports. `adb` also listens on
 asking who you are, so any account on the computer can control a connected phone through it. The Linux
 service avoids this by giving `adb` a socket that only the service can open. That needs `adb` 29 or newer.
 Ubuntu 22.04 and Debian 11 have an older version; the wizard then warns you and uses port 5037.
+
+Over Bluetooth, the computer only connects to devices that you paired and chose yourself, and the connection is
+encrypted. The phone can reach the same as over the cable: its own screen, not the settings. The app has no
+internet access, and Bluetooth does not need USB debugging.
 
 USB debugging gives a computer a lot of control over the phone. Only allow your own computer. An old
 phone without personal data is the safest choice. When you no longer use the dashboard:
@@ -250,6 +284,7 @@ Written in Go, with plain HTML and JavaScript for the two screens. You need the 
 |---|---|
 | Test | `go test ./...` |
 | Build for Windows | `.\build.ps1` |
+| Build the Android app | `android/bouw.sh` (in Git Bash on Windows) |
 | Build for all systems | `./build.sh` (in Git Bash on Windows) |
 | Check whether the built-in `adb` version is still current | `scripts/controleer-adb.sh` |
 | Release | raise `VERSION`, merge, then push a tag such as `v0.10.0` |
@@ -257,6 +292,16 @@ Written in Go, with plain HTML and JavaScript for the two screens. You need the 
 Both build scripts run the tests first and leave the previous build alone if anything fails.
 `build.sh` replaces the whole `dist/` folder, so do not keep other files there. Stop the app before
 building: Windows locks a running `.exe`.
+
+The Android app needs no Gradle. `android/bouw.sh` uses a JDK (17 or newer, in `JAVA_HOME`) and the Android SDK
+with platform 36 and build-tools 36.1.0 (in `ANDROID_HOME`). Build it before the other builds, because the
+Windows program carries the app along to install it over the cable. Without the app everything else still
+builds.
+
+Android only updates an app that is signed with the same key. A release takes that key from the repository
+secrets `ANDROID_KEYSTORE` (the keystore in base64) and `ANDROID_KEYSTORE_PASS`, and stops if it does not match
+`android/sleutel.sha256`. Your own builds use a test key, so remove the app from the phone before you switch
+between the two. In a fork, use your own key, replace the fingerprint and change the package name.
 
 GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, installs the Linux
 service for real, and checks for known vulnerabilities. A weekly run repeats the vulnerability check and
@@ -266,7 +311,8 @@ repository that needs GitHub Pro.
 After adding or updating a package, run `go run ./tools/licenses`. A test fails if you forget.
 
 If you add or change a text, update it in every `web/lang/*.json` or `linux/talen/*.sh` file too.
-`go test ./...` reports what is missing.
+`go test ./...` reports what is missing. The texts of the Android app are in `android/res/values*/strings.xml`;
+no test covers those.
 
 | File | Contains |
 |---|---|
@@ -276,6 +322,8 @@ If you add or change a text, update it in every `web/lang/*.json` or `linux/tale
 | `open.go` | Opens a session in VS Code or the Claude app |
 | `usage.go` | Fetches the plan limits |
 | `phones.go` | Phones, through `adb` |
+| `bluetooth.go`, `bluetooth_windows.go` | The Bluetooth connection, and the part that is specific to Windows |
+| `android/` | The Android app that shows the dashboard over Bluetooth |
 | `adb_install.go` | Downloads `adb` on Windows; the version and checksum are in `platform_windows.go` |
 | `server.go`, `config.go` | Web server and settings |
 | `venster_windows.go`, `venster_other.go` | The app's own windows on Windows |

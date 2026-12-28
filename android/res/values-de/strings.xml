@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wait_title">Warten auf den Computer…</string>
+    <string name="wait_text">Starte Phone Dashboard auf dem Computer. Das Dashboard erscheint dann hier von selbst, meist innerhalb einer Minute.</string>
+    <string name="pair_title">Mit dem Computer koppeln</string>
+    <string name="pair_text">Öffne auf diesem Gerät die Bluetooth-Einstellungen und lass sie offen. Wähle auf dem Computer in Phone Dashboard „Bluetooth einrichten“.</string>
+    <string name="off_title">Bluetooth ist aus</string>
+    <string name="off_text">Der Computer sendet das Dashboard über Bluetooth.</string>
+    <string name="off_button">Einschalten</string>
+    <string name="ask_title">Bluetooth erlauben</string>
+    <string name="ask_text">Android fragt nach Zugriff auf Geräte in der Nähe. Die App nutzt ihn nur, um mit deinem eigenen Computer zu sprechen.</string>
+    <string name="ask_button">Erlauben</string>
+    <string name="none_title">Dieses Gerät hat kein Bluetooth</string>
+    <string name="settings_button">Bluetooth-Einstellungen</string>
+    <string name="program_note">Diese App arbeitet mit dem kostenlosen Programm Phone Dashboard auf deinem Windows-Computer zusammen. Lade es dort herunter:</string>
+</resources>

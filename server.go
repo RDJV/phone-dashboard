@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -22,6 +23,7 @@ type App struct {
 	cfg         *Config
 	sampler     *Sampler
 	phones      *Phones
+	bt          *Bluetooth
 	adb         *adbInstaller
 	opener      *opener
 	displayPort int
@@ -131,17 +133,19 @@ func (a *App) displayRoutes() http.Handler {
 }
 
 type deviceView struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Model   string `json:"model"`
-	Serial  string `json:"serial"`
-	State   string `json:"state"` // device, unauthorized, offline, away
-	Enabled bool   `json:"enabled"`
-	Open    bool   `json:"open"`
-	Error   string `json:"error,omitempty"`
-	Items   []Item `json:"items"`
-	Colors  Colors `json:"colors"`
-	Rotate  int    `json:"rotate"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Model     string `json:"model"`
+	Serial    string `json:"serial"`
+	State     string `json:"state"` // device, unauthorized, offline, away
+	Enabled   bool   `json:"enabled"`
+	Open      bool   `json:"open"`
+	Error     string `json:"error,omitempty"`
+	Items     []Item `json:"items"`
+	Colors    Colors `json:"colors"`
+	Rotate    int    `json:"rotate"`
+	Bluetooth string `json:"bluetooth"` // adres, of leeg
+	Wireless  bool   `json:"wireless"`  // nu via Bluetooth verbonden
 }
 
 func (a *App) devices(ms []Metric) []deviceView {
@@ -158,11 +162,18 @@ func (a *App) devices(ms []Metric) []deviceView {
 		if name == "" {
 			name = tr("Telefoon", "Phone")
 		}
-		out = append(out, deviceView{p.ID, name, p.Model, p.Serial, p.State, c.Enabled, open[p.ID], errs[p.ID], a.items(p.ID, ms), c.colors(), c.Rotate})
+		out = append(out, deviceView{p.ID, name, p.Model, p.Serial, p.State, c.Enabled, open[p.ID], errs[p.ID], a.items(p.ID, ms), c.colors(), c.Rotate, c.Bluetooth, false})
 	}
 	for id, c := range a.cfg.all() {
 		if !seen[id] {
-			out = append(out, deviceView{ID: id, Name: c.Name, Serial: c.Serial, State: "away", Enabled: c.Enabled, Items: a.items(id, ms), Colors: c.colors(), Rotate: c.Rotate})
+			out = append(out, deviceView{ID: id, Name: c.Name, Serial: c.Serial, State: "away", Enabled: c.Enabled, Items: a.items(id, ms), Colors: c.colors(), Rotate: c.Rotate, Bluetooth: c.Bluetooth})
+		}
+	}
+	for i := range out {
+		on, err := a.bt.status(out[i].ID)
+		out[i].Wireless = on
+		if out[i].Error == "" {
+			out[i].Error = err
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name+out[i].ID < out[j].Name+out[j].ID })
@@ -182,7 +193,7 @@ func (a *App) settingsRoutes() http.Handler {
 		host, _ := os.Hostname()
 		canInstall, installing, installErr := a.adb.status()
 		writeJSON(w, map[string]any{
-			"version": version, "host": host, "os": runtime.GOOS, "displayPort": a.displayPort, "panes": a.show != nil,
+			"version": version, "host": host, "os": runtime.GOOS, "displayPort": a.displayPort, "bluetooth": a.bt.radio != nil, "apk": androidApp() != nil, "panes": a.show != nil,
 			"adb": tools.find("adb") != "", "adbHint": adbHint, "defaultColors": defaultColors, "app": a.cfg.appTheme(), "lang": curLang(), "langSet": a.cfg.lang() != "", "claude": a.sampler.claude.status(), "claudeDir": a.sampler.claude.root,
 			"adbInstall": canInstall, "adbBusy": installing, "adbError": installErr,
 			"sensorTip": useLHM && !a.sampler.lhm.ok() && !a.cfg.sensorTipHidden(), "metrics": ms, "devices": a.devices(ms),
@@ -221,11 +232,91 @@ func (a *App) settingsRoutes() http.Handler {
 		if in.Items == nil {
 			in.Items = []Item{}
 		}
-		if err := a.cfg.set(id, DeviceConfig{Serial: serial, Name: in.Name, Enabled: in.Enabled, Items: in.Items, Colors: in.Colors, Rotate: min(max(in.Rotate, 0), 600)}); err != nil {
+		old, _ := a.cfg.get(id)
+		if err := a.cfg.set(id, DeviceConfig{Bluetooth: old.Bluetooth, Serial: serial, Name: in.Name, Enabled: in.Enabled, Items: in.Items, Colors: in.Colors, Rotate: min(max(in.Rotate, 0), 600)}); err != nil {
 			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		a.phones.refresh()
+		a.bt.refresh()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	m.HandleFunc("GET /api/bluetooth", func(w http.ResponseWriter, _ *http.Request) {
+		ds, err := a.bt.paired()
+		if err != nil {
+			log.Print(err)
+		}
+		writeJSON(w, map[string]any{"supported": a.bt.radio != nil, "devices": ds})
+	})
+	m.HandleFunc("POST /api/bluetooth/settings", a.write(func(w http.ResponseWriter, _ *http.Request) {
+		if a.bt.radio == nil {
+			http.Error(w, "geen Bluetooth", http.StatusNotImplemented)
+			return
+		}
+		if err := a.opener.url("ms-settings:bluetooth"); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	m.HandleFunc("POST /api/device/{id}/app", a.write(func(w http.ResponseWriter, r *http.Request) {
+		apk := androidApp()
+		if apk == nil {
+			http.Error(w, "deze build bevat de app niet", http.StatusNotImplemented)
+			return
+		}
+		if err := a.phones.installApp(r.Context(), r.PathValue("id"), apk); errors.Is(err, errNoCable) {
+			http.Error(w, tr("onbekende telefoon", "unknown phone"), http.StatusNotFound)
+			return
+		} else if err != nil {
+			log.Printf("app installeren: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	// Zonder id komt er een nieuw toestel bij; met id deelt Bluetooth de instellingen van dat toestel.
+	m.HandleFunc("POST /api/bluetooth", a.write(func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Addr, ID string }
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&in); err != nil {
+			http.Error(w, tr("ongeldige gegevens", "invalid data"), http.StatusBadRequest)
+			return
+		}
+		ds, _ := a.bt.paired()
+		i := slices.IndexFunc(ds, func(d btDevice) bool { return d.Addr == in.Addr })
+		known := in.ID == "" || slices.ContainsFunc(a.devices(nil), func(d deviceView) bool { return d.ID == in.ID })
+		if i < 0 || !known {
+			http.Error(w, tr("onbekende telefoon", "unknown phone"), http.StatusNotFound)
+			return
+		}
+		fresh := DeviceConfig{Serial: in.Addr, Name: ds[i].Name, Enabled: true}
+		if in.ID == "" {
+			in.ID = phoneID(in.Addr)
+		} else {
+			for _, d := range a.devices(nil) { // aangesloten, maar nog nooit ingesteld
+				if d.ID == in.ID {
+					fresh = DeviceConfig{Serial: d.Serial, Name: d.Name}
+				}
+			}
+		}
+		if err := a.cfg.linkBluetooth(in.ID, in.Addr, fresh); err != nil {
+			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		a.bt.refresh()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	m.HandleFunc("DELETE /api/device/{id}/bluetooth", a.write(func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if _, ok := a.cfg.get(id); !ok {
+			http.Error(w, tr("onbekende telefoon", "unknown phone"), http.StatusNotFound)
+			return
+		}
+		if err := a.cfg.linkBluetooth(id, "", DeviceConfig{}); err != nil {
+			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		a.bt.refresh()
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	m.HandleFunc("PUT /api/lang/{lang}", a.write(func(w http.ResponseWriter, r *http.Request) {

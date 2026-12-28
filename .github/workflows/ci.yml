@@ -51,7 +51,11 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           for os in windows linux darwin; do GOOS=$os govulncheck .; done
       - name: Shellscripts
-        run: shellcheck build.sh scripts/*.sh linux/*.sh linux/talen/*.sh
+        run: shellcheck build.sh android/bouw.sh scripts/*.sh linux/*.sh linux/talen/*.sh
+      - name: Hulpmiddelen voor de Android-app
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" >/dev/null
+      - name: Android-app, met een testsleutel
+        run: JAVA_HOME=$JAVA_HOME_21_X64 android/bouw.sh
       - name: Bouwen
         run: ./build.sh
 

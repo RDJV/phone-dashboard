@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wait_title">Wachten op de computer…</string>
+    <string name="wait_text">Start Phone Dashboard op de computer. Het dashboard verschijnt hier dan vanzelf, meestal binnen een minuut.</string>
+    <string name="pair_title">Koppel met de computer</string>
+    <string name="pair_text">Open op dit toestel de Bluetooth-instellingen en laat ze openstaan. Kies op de computer “Bluetooth instellen” in Phone Dashboard.</string>
+    <string name="off_title">Bluetooth staat uit</string>
+    <string name="off_text">De computer stuurt het dashboard via Bluetooth.</string>
+    <string name="off_button">Aanzetten</string>
+    <string name="ask_title">Sta Bluetooth toe</string>
+    <string name="ask_text">Android vraagt om toegang tot apparaten in de buurt. De app gebruikt dat alleen om met je eigen computer te praten.</string>
+    <string name="ask_button">Toestaan</string>
+    <string name="none_title">Dit toestel heeft geen Bluetooth</string>
+    <string name="settings_button">Bluetooth-instellingen</string>
+    <string name="program_note">Deze app werkt samen met het gratis programma Phone Dashboard op je Windows-computer. Download het daar via:</string>
+</resources>
