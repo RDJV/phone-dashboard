@@ -290,5 +290,12 @@
   "Mint": "Menthe",
   "Terracotta": "Terre cuite",
   "Amber": "Ambre",
-  "Violet": "Violet"
+  "Violet": "Violet",
+  "Back to top": "Revenir en haut",
+  "{n} hidden": "{n} masquées",
+  "Show again": "Afficher à nouveau",
+  "Hidden until something happens": "Masqué jusqu’à la prochaine activité",
+  "Could not hide it": "Impossible de masquer",
+  "Everything is shown again": "Tout est de nouveau affiché",
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Les longues listes défilent. Le bouton avec l’œil masque une ligne de « Qui travaille sur quoi ». La ligne revient quand il s’y passe quelque chose."
 }

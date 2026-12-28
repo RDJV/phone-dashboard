@@ -290,5 +290,12 @@
   "Mint": "Menta",
   "Terracotta": "Terracotta",
   "Amber": "Ambra",
-  "Violet": "Viola"
+  "Violet": "Viola",
+  "Back to top": "Torna all’inizio",
+  "{n} hidden": "{n} nascoste",
+  "Show again": "Mostra di nuovo",
+  "Hidden until something happens": "Nascosto finché non succede qualcosa",
+  "Could not hide it": "Impossibile nascondere",
+  "Everything is shown again": "È di nuovo tutto visibile",
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Gli elenchi lunghi scorrono. Il pulsante con l’occhio nasconde una riga di “Chi lavora a cosa”. La riga torna quando vi succede qualcosa."
 }

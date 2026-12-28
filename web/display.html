@@ -27,12 +27,19 @@ html,body{height:100%;background:#000;color:#e8ecea;font-family:Roboto,"Segoe UI
 .dot{position:absolute;left:.1em;top:.42em;width:.62em;height:.62em;border-radius:50%}
 .work .dot,.ask .dot{-webkit-animation:p 1.6s ease-in-out infinite;animation:p 1.6s ease-in-out infinite}
 .done{opacity:.6}
+/* A long list scrolls. The line below it says how much more there is, and takes you there. */
+.box{position:relative;overflow:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}.box::-webkit-scrollbar{display:none}
+.more{cursor:pointer;line-height:1.3}
+.hid{display:none;cursor:pointer;margin-left:.6em;padding:0 .5em;line-height:1.25;-webkit-align-self:center;align-self:center;border:1px solid;border-radius:.5em}
 /* The bar at the top of every page when Claude is waiting for an answer. */
 #ask{display:none;position:absolute;top:0;right:0;left:0;padding:8px 14px 6px;white-space:nowrap;cursor:pointer}
 /* You can tap a line with an icon: it opens in that program on the computer. */
 .go{cursor:pointer}.li.app{padding-right:3.5em}
 .li .o{position:absolute;right:0;top:.3em;height:2.1em;width:3em;border-radius:.5em;border:1px solid;white-space:nowrap;text-align:center;line-height:2em}
-.o svg{width:1.25em;height:1.25em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.o i{display:inline-block;width:.42em;height:.42em;margin-left:.3em;border:solid;border-width:2px 2px 0 0;vertical-align:middle;-webkit-transform:rotate(45deg);transform:rotate(45deg)}
+.o svg,.x svg{width:1.25em;height:1.25em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.o i{display:inline-block;width:.42em;height:.42em;margin-left:.3em;border:solid;border-width:2px 2px 0 0;vertical-align:middle;-webkit-transform:rotate(45deg);transform:rotate(45deg)}
+/* The button that hides a line. You can also hit it just outside its edge. */
+.li .x{position:absolute;right:0;top:.3em;height:2.1em;width:2.1em;border-radius:.5em;border:1px solid;text-align:center;line-height:1.9em;cursor:pointer}
+.x:before{content:'';position:absolute;top:-.4em;right:-.5em;bottom:-.6em;left:-.2em}.li.can{padding-right:2.6em}.li.app.can{padding-right:6em}.can .o{right:2.5em}
 #toast{display:none;position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:16px}#toast span{display:inline-block;padding:8px 18px;border-radius:20px}
 @-webkit-keyframes p{50%{opacity:.25}}@keyframes p{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){.work .dot,.ask .dot{-webkit-animation:none;animation:none}}
@@ -53,12 +60,15 @@ var app=$('app'),dots=$('dots'),msg=$('msg'),id=location.pathname.split('/').pop
 /* With ?window this screen is on the computer itself; host is the app's own window. The Android app sends ?venster, see MainActivity.java. */
 var pane=/[?&](?:window|venster)(=(\w+))?/.exec(location.search),form=pane&&pane[2],zoom=1,host=pane&&window.chrome&&window.chrome.webview;
 var tiles=[],els=[],pages=[],page=0,rotate=0,flipped=Date.now(),hist={},sig='',tkey='',col={base:'#5fe0b0'},last=0,start=Date.now(),empty=false,held=0;
+/* Lists: where each one is scrolled to, the finger on the screen, and the lines that were just hidden. */
+var scrolls={},down=0,touched=0,away={};
 /* Translations: English text -> text, per language. The server fills this in from web/lang. */
 var T=/*TEXTS*/{},L=(navigator.language||'').toLowerCase().substr(0,2);
 if(L==='no'||L==='nn')L='nb';if(!T[L])L='en';
 function tr(e){return T[L]&&T[L][e]||e}
 /* Signs of our own, no brand logos: code for VS Code, a speech bubble for the Claude app. */
 var APPS={vscode:'VS Code',claude:'Claude'},
+ HIDE='<svg viewBox="0 0 24 24"><path d="M4 4l16 16M10 5.3A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.7 3.6M6.4 7A17 17 0 0 0 2.5 12S6 19 12 19a9 9 0 0 0 4.2-1"/></svg>',
  ICONS={vscode:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',claude:'<path d="M4 4h16v12h-9l-5 4v-4H4z"/>'};
 function has(v){return v!==null&&v!==undefined}
 function mk(c,p,tag){var e=document.createElement(tag||'div');if(c)e.className=c;p.appendChild(e);return e}
@@ -89,7 +99,7 @@ function theme(c){
  for(i=0;i<3;i++)a[i]=Math.round(b[i]*.84+w[i]*.16);
  $('theme').textContent='html,body,#msg{background:'+c.background+'}body{color:'+c.text+'}.l,.li .s,.tt{color:'+c.sub+'}.big .v,.sum{color:'+c.base+'}.row .v,.li .v{color:'+c.text+'}.b{background:rgb('+m+')}.b i,.dot,#dots i{background:'+c.base+'}'+
   '.line{border-top:1px solid rgb('+g+')}.edge{border-left:1px solid rgb('+g+')}.wait .dot,.ask .dot{background:'+warn+'}.ask .s{color:'+warn+'}#ask{background:rgb('+a+');border-bottom:2px solid '+warn+'}.done .dot{background:'+c.sub+'}'+
-  '.li .o{color:'+c.sub+';border-color:rgb('+m+');background:rgb('+g+')}#bar{background:rgb('+m+');color:'+c.text+';border-radius:0 0 0 9px}#bar button:hover,#bar button:focus-visible{background:rgb('+g+');outline:1px solid '+c.sub+'}.go:active{background:rgb('+g+')}#toast span{background:'+c.base+';color:'+c.background+'}'+
+  '.li .o,.li .x{color:'+c.sub+';border-color:rgb('+m+');background:rgb('+g+')}#bar{background:rgb('+m+');color:'+c.text+';border-radius:0 0 0 9px}#bar button:hover,#bar button:focus-visible{background:rgb('+g+');outline:1px solid '+c.sub+'}.go:active{background:rgb('+g+')}.li .x:hover,.li .x:active{color:'+c.text+'}#toast span{background:'+c.base+';color:'+c.background+'}.hid{color:'+c.sub+';border-color:rgb('+m+');background:rgb('+g+')}'+
   '.t .v.warm,#msg{color:'+warn+'}.t .v.hot{color:'+hot+'}.b i.warm{background:'+warn+'}.b i.hot{background:'+hot+'}';
  document.querySelector('meta[name=theme-color]').setAttribute('content',c.background);
  if(host)host.postMessage('color:'+c.background);
@@ -165,12 +175,19 @@ function list(z){
  var f=Math.max(13,Math.min(20,Math.min(z.a[2]*.044,z.a[3]*.06)));e.style.fontSize=f+'px';if(z.edge)e.style.paddingLeft='14px';
  if(z.line)e.style.paddingTop='8px';
  var h=mk('h',e);h.style.lineHeight='1.4';h.style.marginBottom=f*.35+'px';mk('l',h).textContent=t.label;
- els[z.i]={sum:mk('sum',h),box:mk('',e),h:z.a[3]-f*1.75-(z.line?8:0),f:f,k:''};
+ var o=els[z.i]={sum:mk('sum',h),hid:mk('hid',h),box:mk('box',e),more:mk('l more',e),h:z.a[3]-f*1.75-(z.line?8:0),f:f,k:'',y:[]};
+ o.hid.setAttribute('role','button');o.hid.setAttribute('data-all',1);
+ o.box.onscroll=function(){var y=o.box.scrollTop;if(touched&&y!==scrolls[t.id])touched=Date.now();scrolls[t.id]=y;more(o)}; /* it can go on after the finger is gone */
+ o.more.onclick=function(ev){ev.stopPropagation();if(Date.now()-swiped<500||pulled)return;touched=Date.now();o.box.scrollTop=o.next};
 }
 /* A line in a list. */
 function line(box,r,h){
  var n,d=mk('li'+(r.st?' st '+r.st:'')+(r.c?' ch':''),box);d.style.height=h+'px';d.style.lineHeight='1.35';
  if(r.st)mk('dot',d);
+ if(r.k){
+  d.className+=' can';d.setAttribute('data-h',r.k);d.setAttribute('data-st',r.st);
+  n=mk('x',d);n.title=tr('Hide');n.setAttribute('aria-label',n.title);n.setAttribute('role','button');n.setAttribute('data-x',1);n.innerHTML=HIDE;
+ }
  if(r.id&&APPS[r.a]){
   d.className+=' go'+(r.c?'':' app');d.setAttribute('data-s',r.id);d.setAttribute('data-a',r.a);
   if(!r.c){n=mk('o',d);n.title=APPS[r.a];n.setAttribute('role','img');n.setAttribute('aria-label',APPS[r.a]);n.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[r.a]+'</svg>';mk('',n,'i')}
@@ -179,11 +196,17 @@ function line(box,r,h){
  if(r.s){n=mk('s',d);n.style.fontSize='88%';n.textContent=r.s}
  if(has(r.p)){var b=mk('b',d);b.style.height='4px';mk('',b,'i').style.width=Math.max(1,r.p*100)+'%'}
 }
+/* Counts the lines below what is visible, and remembers where the next part starts. */
+function more(o){
+ var i,n=0,b=o.box.scrollTop+o.box.clientHeight+4;o.next=0;
+ for(i=0;i<o.y.length;i++)if(o.y[i]>b){if(!n)o.next=i?o.y[i-1]:0;n++}
+ txt(o.more,n?'+'+n+tr(' more'):tr('Back to top'));
+}
 /* When Claude waits for an answer, that is at the top of every page until the answer is there or you tap it. */
 var gone={},asked='',askH=0;
 function need(){
  var i,j,r,h,k,q=[],e=$('ask');
- for(i=0;i<tiles.length;i++)for(j=0;j<(tiles[i].rows||[]).length;j++){r=tiles[i].rows[j];if(r.st==='ask'&&!gone[key(r)])q.push(r)}
+ for(i=0;i<tiles.length;i++)for(j=0;j<(tiles[i].rows||[]).length;j++){r=tiles[i].rows[j];if(r.st==='ask'&&!gone[key(r)]&&!just(r))q.push(r)}
  k=JSON.stringify(q);if(k===asked)return;asked=k;e.innerHTML='';e.style.display=q.length?'block':'none';
  if(q.length){
   r=q[0];var f=Math.max(14,Math.min(20,$('stage').clientWidth*.04));e.style.fontSize=f+'px';e.setAttribute('data-k',key(r));
@@ -192,14 +215,21 @@ function need(){
  h=e.offsetHeight;if(h!==askH){askH=h;app.style.top=8+h+'px';sig=''}
 }
 function key(r){return (r.id||r.n)+'|'+r.t}
+function just(r){return Date.now()-(away[r.k]||0)<5000}
 function fill(e,t){
- var rows=t.rows||[],k=JSON.stringify(rows)+t.empty;txt(e.sum,has(t.kind)&&t.text||'');if(k===e.k)return;e.k=k;
- var box=e.box,f=e.f,i,n,used=0,hs=[],shown;box.innerHTML='';
+ var all=t.rows||[],rows=[],i,off=false;
+ for(i=0;i<all.length;i++){ /* what was just hidden is gone at once, a session with its subagents */
+  if(!all[i].c)off=just(all[i]);if(!off&&!just(all[i]))rows.push(all[i]);
+ }
+ txt(e.hid,t.hidden?tr('{n} hidden').replace('{n}',t.hidden):'');e.hid.style.display=t.hidden?'block':'none';e.hid.title=tr('Show again');
+ var k=JSON.stringify(rows)+t.empty;txt(e.sum,has(t.kind)&&t.text||'');if(k===e.k)return;e.k=k;
+ var box=e.box,f=e.f,n,used=0,hs=[],shown;box.innerHTML='';box.style.height='auto';box.style.overflowY='hidden';e.more.style.display='none';e.y=[];
  if(!rows.length){n=mk('l',box);n.style.paddingTop=f+'px';n.style.whiteSpace='normal';n.textContent=t.empty||'\u2013';return}
  for(i=0;i<rows.length;i++)hs[i]=f*(1.35+(rows[i].s?1.2:0)+.75)+(has(rows[i].p)?8:0);
  for(shown=0;shown<rows.length;shown++){var rest=shown<rows.length-1?f*1.3:0;if(used+hs[shown]+rest>e.h+f*.5)break;used+=hs[shown]}
- for(i=0;i<shown;i++)line(box,rows[i],hs[i]);
- if(shown<rows.length)mk('l',box).textContent='+'+(rows.length-shown)+tr(' more');
+ for(i=0;i<rows.length;i++){line(box,rows[i],hs[i]);e.y[i]=(i?e.y[i-1]:0)+hs[i]}
+ if(shown===rows.length)return;
+ box.style.height=(used||Math.max(0,e.h-f*1.3))+'px';box.style.overflowY='auto';e.more.style.display='block';box.scrollTop=scrolls[t.id]||0;scrolls[t.id]=box.scrollTop;more(e);
 }
 /* The window on the computer keeps the chosen layout, however large or small you make it: a tablet always
       gets at least the space of a tablet and is scaled down, a phone is scaled up. */
@@ -240,8 +270,9 @@ function draw(c,t){
  }
  if(end)dot(end[end.length-1],2.5); /* only if there are measurements up to now */
 }
-function show(){
+function show(now){
  var s=page+'|',i,t,e,p;
+ if(!now&&(down?Date.now()-down<10000:Date.now()-touched<1000))return; /* a new list would stop the finger that is scrolling */
  for(i=0;i<tiles.length;i++){t=tiles[i];s+=t.id+name(t)+(t.big?'+'+parts(t).join('').length:'')+(has(t.max)?'m':'')+(t.kind||'')+'|'}
  if(s!==sig){sig=s;build()}
  for(i=0;i<tiles.length;i++){t=tiles[i];e=els[i];if(!e)continue;
@@ -253,12 +284,13 @@ function show(){
 }
 function flip(d){
  if(pages.length<2)return;flipped=Date.now();app.style.opacity=0;
- setTimeout(function(){page=(page+d+pages.length)%pages.length;show();app.style.opacity=1},180);
+ setTimeout(function(){page=(page+d+pages.length)%pages.length;show(1);app.style.opacity=1},180);
 }
 function status(){
  var lost=Date.now()-(last||start)>10000,m=lost?tr('No connection to the computer'):!last?tr('Connecting to computer…'):empty?tr('No metrics chosen for this screen yet'):'';
  txt(msg,m);msg.style.display=m?'flex':'none';
- if(rotate&&Date.now()-flipped>rotate*1000)flip(1);
+ if(rotate&&Date.now()-Math.max(flipped,touched)>rotate*1000)flip(1);
+ if(touched&&Date.now()-touched>30000){touched=0;scrolls={};for(var i=0;i<els.length;i++)if(els[i]&&els[i].box)els[i].box.scrollTop=0} /* the top has what matters most */
 }
 function tick(){
  var x=new XMLHttpRequest();x.open('GET','/stats/'+id+'?'+Date.now());x.timeout=8000;
@@ -269,7 +301,7 @@ function tick(){
  x.onloadend=function(){setTimeout(tick,1500)};x.send();
 }
 setInterval(status,1000);
-fit();window.addEventListener('resize',function(){fit();sig=asked='';if(tiles.length){need();show()}});
+fit();window.addEventListener('resize',function(){fit();sig=asked='';if(tiles.length){need();show(1)}});
 /* AMOLED: shift a few pixels every minute against burn-in */
 var s=0;setInterval(function(){s=(s+1)%8;var o=[[0,0],[2,0],[4,0],[4,2],[4,4],[2,4],[0,4],[0,2]][s];app.style.webkitTransform=app.style.transform='translate('+(o[0]-2)+'px,'+(o[1]-2)+'px)'},60000);
 /* A swipe or tap turns the page, a tap on a session opens it on the computer; the first tap also goes full screen. */
@@ -285,20 +317,39 @@ function row(e){
 }
 var tt=0;
 function toast(s){var e=$('toast');e.firstChild.textContent=s;e.style.display='block';clearTimeout(tt);tt=setTimeout(function(){e.style.display='none'},3000)}
+function post(url,ok,fail){
+ var x=new XMLHttpRequest();x.open('POST',url);x.setRequestHeader('X-Dashboard','1');x.timeout=10000;
+ x.onload=function(){(x.status===204||x.status===429?ok:fail)()};x.onerror=x.ontimeout=fail;x.send();
+}
 function open(r){
- var x=new XMLHttpRequest();toast(tr('Opening on the computer in {n}…').replace('{n}',APPS[r[1]]));
- x.open('POST','/open/'+r[0]);x.setRequestHeader('X-Dashboard','1');x.timeout=10000;
- x.onload=function(){if(x.status!==204&&x.status!==429)x.onerror()};
- x.onerror=x.ontimeout=function(){delete gone[r[2]];toast(tr('Could not open it'))};x.send();
+ toast(tr('Opening on the computer in {n}…').replace('{n}',APPS[r[1]]));
+ post('/open/'+r[0],function(){},function(){delete gone[r[2]];toast(tr('Could not open it'))});
+}
+/* A hidden line stays away until something happens in it. */
+function up(e,a){while(e&&e.getAttribute){if(e.getAttribute(a))return e;e=e.parentNode}return null}
+function hideLine(d){
+ var k=d.getAttribute('data-h');away[k]=Date.now();
+ post('/hide/'+k+'?state='+d.getAttribute('data-st'),function(){toast(tr('Hidden until something happens'))},function(){delete away[k];need();show(1);toast(tr('Could not hide it'))});
 }
 /* The list can be refreshed during the tap, so we remember the line at the start of the tap. */
-var sx=null,swiped=0,hit=null,hitAt=0;
-document.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;hit=row(e.target);hitAt=Date.now()});
-document.addEventListener('touchend',function(e){if(sx===null)return;var d=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(d)>40){swiped=Date.now();flip(d<0?1:-1)}});
+var sx=null,sy=0,swiped=0,hit=null,hitAt=0;
+document.addEventListener('touchstart',function(e){
+ sx=e.touches[0].clientX;sy=e.touches[0].clientY;hit=row(e.target);hitAt=down=touched=Date.now();swiped=0;
+});
+document.addEventListener('touchend',function(e){
+ down=0;touched=Date.now();if(sx===null)return;
+ var t=e.changedTouches[0],x=t.clientX-sx,y=Math.abs(t.clientY-sy);sx=null;
+ if(y>12)swiped=Date.now();if(Math.abs(x)>40&&Math.abs(x)>y){swiped=Date.now();flip(x<0?1:-1)}
+});
+document.addEventListener('touchcancel',function(){sx=null;down=0;touched=Date.now()});
+document.addEventListener('wheel',function(){touched=Date.now()});
+document.addEventListener('mousedown',function(){touched=Date.now()}); /* a new list during the click would lose it */
 document.addEventListener('click',function(ev){
  if(Date.now()-swiped<500||pulled)return;
+ if(up(ev.target,'data-all')){post('/show',function(){away={};toast(tr('Everything is shown again'))},function(){toast(tr('No connection to the computer'))});return}
+ var x=up(ev.target,'data-x');if(x){hideLine(x.parentNode);need();show(1);return}
  var e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen,r=Date.now()-hitAt<1000?hit:row(ev.target);
- hitAt=0;if(r&&r[2]){gone[r[2]]=1;need();show()}if(r&&r[0])open(r);
+ hitAt=0;if(r&&r[2]){gone[r[2]]=1;need();show(1)}if(r&&r[0])open(r);
  if(top&&!pane&&f&&!document.fullscreenElement&&!document.webkitFullscreenElement)f.call(e);else if(!r)flip(1);
 });
 /* The window on the computer has no title bar: you can drag it by any spot. After dragging there is

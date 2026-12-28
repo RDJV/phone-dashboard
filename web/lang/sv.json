@@ -290,5 +290,12 @@
   "Mint": "Mynta",
   "Terracotta": "Terrakotta",
   "Amber": "Bärnsten",
-  "Violet": "Violett"
+  "Violet": "Violett",
+  "Back to top": "Till toppen",
+  "{n} hidden": "{n} gömda",
+  "Show again": "Visa igen",
+  "Hidden until something happens": "Gömd tills något händer",
+  "Could not hide it": "Det gick inte att gömma",
+  "Everything is shown again": "Allt visas igen",
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Långa listor går att rulla. Knappen med ögat gömmer en rad i ”Vem arbetar med vad”. Raden kommer tillbaka när något händer i den."
 }

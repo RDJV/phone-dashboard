@@ -171,6 +171,12 @@ The app reads the session files of Claude Code on this computer (`~/.claude/proj
   asks for permission the first time.
   Sessions in a terminal have no icon and cannot be opened. Opening in the Claude app uses a link that
   Anthropic does not document, so an update can break it.
+- **Scroll** the list when it does not fit. The line below it shows how many more there are; tap it to go down.
+- **Hide a line** with the small button with the eye. It is then gone from all screens. Hiding a session also
+  hides its subagents.
+  - A session that waits for you comes back when something new happens in it.
+  - A session that is working comes back when it is done or needs you, not at every step.
+  - Tap **hidden** at the top of the list to show everything again. That also happens when the app restarts.
 - **When Claude needs you**, a bar appears at the top of every page of that screen, and the session moves to the top
   of the list. Tap the bar to open the session. The bar goes away when you answer or tap it. It is shown on
   screens that have **Who is working on what**.
@@ -278,7 +284,7 @@ opens no port on the computer.
 
 | Port | Used for |
 |---|---|
-| 8765 | The phone screen, and the only port passed on to the phone. It can only read, and open a session from the list on the computer |
+| 8765 | The phone screen, and the only port passed on to the phone. It can only read, open a session from the list on the computer, and hide lines of that list |
 | 8790 | The settings window. The Linux service does not open this port |
 
 If a port is taken, the app tries the next eight (up to 8773 and 8798).

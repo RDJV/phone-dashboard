@@ -290,5 +290,12 @@
   "Mint": "Mint",
   "Terracotta": "Terrakotta",
   "Amber": "Bernstein",
-  "Violet": "Violett"
+  "Violet": "Violett",
+  "Back to top": "Nach oben",
+  "{n} hidden": "{n} ausgeblendet",
+  "Show again": "Wieder anzeigen",
+  "Hidden until something happens": "Ausgeblendet, bis etwas passiert",
+  "Could not hide it": "Ausblenden nicht möglich",
+  "Everything is shown again": "Alles wird wieder angezeigt",
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Lange Listen lassen sich scrollen. Die Schaltfläche mit dem Auge blendet eine Zeile in „Wer arbeitet woran“ aus. Die Zeile kommt zurück, wenn darin etwas passiert."
 }
