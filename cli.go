@@ -75,7 +75,7 @@ func runCLI(cmd string, args []string) bool {
 			by[m.ID] = m
 		}
 		old, _ := cfg.get(phoneID(*serial)) // kleuren blijven bij opnieuw instellen staan
-		d := DeviceConfig{Colors: old.Colors, Rotate: old.Rotate, Serial: *serial, Name: *name, Enabled: true, Items: []Item{}}
+		d := DeviceConfig{Colors: old.Colors, Rotate: old.Rotate, Bluetooth: old.Bluetooth, Serial: *serial, Name: *name, Enabled: true, Items: []Item{}}
 		bigs := "," + *big + ","
 		for _, id := range strings.Split(*items, ",") {
 			m, ok := by[id]

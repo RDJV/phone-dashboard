@@ -7,7 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -87,6 +91,49 @@ func (p *Phones) status() (list []Phone, errs map[string]string, opened map[stri
 		opened[k] = true
 	}
 	return append([]Phone{}, p.list...), errs, opened
+}
+
+// ready meldt of een toestel via USB te gebruiken is.
+func (p *Phones) ready(id string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return slices.ContainsFunc(p.list, func(ph Phone) bool { return ph.ID == id && ph.State == "device" })
+}
+
+var errNoCable = errors.New("niet aangesloten")
+
+// installApp zet de Android-app op een aangesloten toestel en opent hem.
+func (p *Phones) installApp(ctx context.Context, id string, apk []byte) error {
+	p.mu.Lock()
+	i := slices.IndexFunc(p.list, func(ph Phone) bool { return ph.ID == id && ph.State == "device" })
+	var serial string
+	if i >= 0 {
+		serial = p.list[i].Serial
+	}
+	p.mu.Unlock()
+	if serial == "" {
+		return errNoCable
+	}
+	dir, err := os.MkdirTemp("", "phone-dashboard")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	file := filepath.Join(dir, "phone-dashboard.apk")
+	if err := os.WriteFile(file, apk, 0o600); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	if out, err := output(ctx, tools.find("adb"), "-s", serial, "install", "-r", file); err != nil {
+		var x *exec.ExitError
+		if errors.As(err, &x) && len(x.Stderr) > 0 {
+			out = string(x.Stderr)
+		}
+		return fmt.Errorf("%w %s", err, strings.TrimSpace(out))
+	}
+	_, err = p.adb(ctx, "-s", serial, "shell", "am", "start", "-n", "io.github.rdjv.phonedashboard/.MainActivity")
+	return err
 }
 
 func (p *Phones) adb(ctx context.Context, args ...string) (string, error) {

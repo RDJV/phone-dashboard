@@ -46,12 +46,13 @@ func (d DeviceConfig) colors() Colors {
 }
 
 type DeviceConfig struct {
-	Rotate  int     `json:"rotate,omitempty"` // seconden per pagina, 0 = zelf bladeren
-	Colors  *Colors `json:"colors,omitempty"` // nil = standaardkleuren
-	Serial  string  `json:"serial"`
-	Name    string  `json:"name"`
-	Enabled bool    `json:"enabled"`
-	Items   []Item  `json:"items"` // nil = nog nooit ingesteld, gebruik standaardkeuze
+	Rotate    int     `json:"rotate,omitempty"` // seconden per pagina, 0 = zelf bladeren
+	Colors    *Colors `json:"colors,omitempty"` // nil = standaardkleuren
+	Serial    string  `json:"serial"`
+	Name      string  `json:"name"`
+	Enabled   bool    `json:"enabled"`
+	Bluetooth string  `json:"bluetooth,omitempty"` // adres, of leeg = alleen USB
+	Items     []Item  `json:"items"`               // nil = nog nooit ingesteld, gebruik standaardkeuze
 }
 
 type Config struct {
@@ -111,6 +112,26 @@ func (c *Config) set(id string, d DeviceConfig) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.Devices[id] = &d
+	return c.save()
+}
+
+// linkBluetooth zet een Bluetooth-adres bij een toestel, en maakt dat zo nodig aan. Een adres hoort bij
+// een toestel tegelijk.
+func (c *Config) linkBluetooth(id, addr string, fresh DeviceConfig) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, d := range c.Devices {
+		if addr != "" && d.Bluetooth == addr {
+			d.Bluetooth = ""
+		}
+	}
+	if c.Devices[id] == nil {
+		c.Devices[id] = &fresh
+	}
+	c.Devices[id].Bluetooth = addr
+	if addr != "" {
+		c.Devices[id].Enabled = true
+	}
 	return c.save()
 }
 

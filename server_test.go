@@ -29,14 +29,16 @@ func localApp(t *testing.T) (a *App, config string, quits *int) {
 	first := make(chan struct{})
 	close(first)
 	quits = new(int)
-	return &App{
+	a = &App{
 		cfg:     cfg,
 		sampler: &Sampler{claude: newClaude(""), first: first, kick: make(chan struct{}, 1)},
 		phones:  newPhones(cfg, firstDisplayPort),
 		adb:     &adbInstaller{},
 		opener:  &opener{},
 		quit:    func() { *quits++ },
-	}, config, quits
+	}
+	a.bt = newBluetooth(cfg, nil, a.displayRoutes(), a.phones.ready)
+	return a, config, quits
 }
 
 func ask(h http.Handler, method, host, path, header string) *httptest.ResponseRecorder {

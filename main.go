@@ -33,6 +33,16 @@ var thirdParty string
 // licenses hoort bij elke kopie van het programma, dus zit het erin.
 func licenses() string { return license + "\n" + strings.Repeat("=", 78) + "\n\n" + thirdParty }
 
+// androidApp is de app voor Bluetooth, als die bij het bouwen klaarstond.
+//
+//go:embed all:android/apk
+var androidFS embed.FS
+
+func androidApp() []byte {
+	b, _ := androidFS.ReadFile("android/apk/phone-dashboard.apk")
+	return b
+}
+
 //go:embed web
 var webFS embed.FS
 
@@ -114,6 +124,8 @@ func main() {
 	}
 	app := &App{cfg: cfg, sampler: newSampler(), phones: newPhones(cfg, dport), opener: &opener{folder: focusFolder, url: openURL}, displayPort: dport, quit: stop, show: newWindows(filepath.Dir(*cfgPath))}
 
+	routes := app.displayRoutes()
+	app.bt = newBluetooth(cfg, systemRadio(), routes, app.phones.ready)
 	app.adb = &adbInstaller{url: adbURL, sum: adbSum, dir: ownADBDir(), done: func() {
 		tools.forget("adb")
 		app.phones.refresh()
@@ -121,11 +133,12 @@ func main() {
 	app.sampler.usage.wanted = func() bool { return cfg.uses("claude.limit") }
 
 	var wg sync.WaitGroup
-	wg.Add(2)
+	wg.Add(3)
 	go func() { defer wg.Done(); app.sampler.run(ctx) }()
 	go func() { defer wg.Done(); app.phones.run(ctx) }()
+	go func() { defer wg.Done(); app.bt.run(ctx) }()
 
-	ds := newServer(app.displayRoutes())
+	ds := newServer(routes)
 	defer ds.Close()
 	go ds.Serve(display)
 
@@ -142,7 +155,7 @@ func main() {
 		log.Printf(programName+" %s; zonder instellingenscherm, telefoonscherm op poort %d", version, dport)
 	}
 	<-ctx.Done()
-	wg.Wait() // ruimt de adb-koppelingen op
+	wg.Wait() // ruimt de koppelingen op
 }
 
 // showRunning vraagt het exemplaar dat al draait om zijn venster. Een oudere versie kent die vraag

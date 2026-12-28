@@ -2,3 +2,5 @@ dist/
 dist.new/
 dist.old/
 *.syso
+/android/uit/
+/android/apk/*.apk
