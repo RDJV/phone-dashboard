@@ -11,12 +11,12 @@ function Invoke-Go {
 Invoke-Go run ./tools/winres rsrc_windows_amd64.syso # naam, versie en logo van de exe
 Invoke-Go vet ./...
 Invoke-Go test -count=1 ./...
-$new = 'dist.new\windows\telefoon-dashboard.exe'
+$new = 'dist.new\windows\phone-dashboard.exe'
 Invoke-Go build -trimpath -buildvcs=false -ldflags '-s -w -H windowsgui' -o $new .
 $got = (& ".\$new" -version | Out-String).Trim()
 if ($got -ne $version) { throw "De build meldt versie '$got', verwacht '$version'." }
 New-Item -ItemType Directory -Force dist\windows | Out-Null
-Move-Item -Force $new dist\windows\telefoon-dashboard.exe
+Move-Item -Force $new dist\windows\phone-dashboard.exe
 Remove-Item -Recurse -Force dist.new
 # De controlesommen van een volledige build kloppen nu niet meer; build.sh maakt ze opnieuw.
 if (Test-Path dist\SHA256SUMS) { Remove-Item dist\SHA256SUMS }

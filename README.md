@@ -29,9 +29,9 @@ This is an unofficial hobby project. It is not made, sponsored or endorsed by An
 ## Getting started
 
 1. Download the file for your system from the [latest release](../../releases/latest) and start the app:
-   - **Windows:** run `telefoon-dashboard.exe`. It is not signed, so Windows can warn you the first
+   - **Windows:** run `phone-dashboard.exe`. It is not signed, so Windows can warn you the first
      time. Compare the file with `SHA256SUMS`, then choose More info > Run anyway.
-   - **Mac (Apple Silicon):** extract `Telefoon-dashboard-mac.zip` and open the app. It is
+   - **Mac (Apple Silicon):** extract `phone-dashboard-mac.zip` and open the app. It is
      not signed. If macOS blocks it, go to System Settings > Privacy & Security and choose
      "Open Anyway".
    - **Linux server:** see [Linux server](#linux-server).
@@ -86,8 +86,8 @@ In Task Manager on Windows you see:
 
 | Name | What it is |
 |---|---|
-| Telefoon-dashboard | The app itself. It has no window and keeps running when you close the settings |
-| Telefoon-dashboard, once per open window | The settings window and each dashboard window. They close together with the app |
+| Phone Dashboard | The app itself. It has no window and keeps running when you close the settings |
+| Phone Dashboard, once per open window | The settings window and each dashboard window. They close together with the app |
 | Microsoft Edge WebView2 | Part of Windows that draws the contents of those windows |
 | adb | Google's tool for the phone. Other Android programs share it, so it keeps its own name, and it keeps running when the app stops |
 
@@ -142,24 +142,24 @@ The session file format is internal to Claude Code and can change with an update
 
 ## Linux server
 
-Requires systemd and an x64 or arm64 processor. Download `telefoon-dashboard-linux.tar.gz` from the
+Requires systemd and an x64 or arm64 processor. Download `phone-dashboard-linux.tar.gz` from the
 [latest release](../../releases/latest), copy it to the server and run:
 
-    tar xzf telefoon-dashboard-linux.tar.gz
-    sudo bash telefoon-dashboard/installeer.sh
+    tar xzf phone-dashboard-linux.tar.gz
+    sudo bash phone-dashboard/installeer.sh
 
 The wizard installs `adb`, waits for the phone, lets you choose metrics and sets up a systemd service
 that starts with the server. It follows the system language; use
-`sudo TD_LANG=en bash telefoon-dashboard/installeer.sh` to force English. The other codes are `nl`, `de`,
+`sudo TD_LANG=en bash phone-dashboard/installeer.sh` to force English. The other codes are `nl`, `de`,
 `fr`, `es`, `it`, `nb` and `sv`.
 
 | To | Run |
 |---|---|
 | Change your choices | the wizard again |
-| Open the settings window for a while | `sudo bash telefoon-dashboard/installeer.sh --settings` |
-| Uninstall, including settings | `sudo bash telefoon-dashboard/installeer.sh --remove` |
-| See the status | `systemctl status telefoon-dashboard` |
-| Read the log | `journalctl -u telefoon-dashboard` |
+| Open the settings window for a while | `sudo bash phone-dashboard/installeer.sh --settings` |
+| Uninstall, including settings | `sudo bash phone-dashboard/installeer.sh --remove` |
+| See the status | `systemctl status phone-dashboard` |
+| Read the log | `journalctl -u phone-dashboard` |
 
 The service keeps the settings window closed, because every account on the server could use it. With
 `--settings` it is available until you press Ctrl+C, for example to change the colours. Stop the app on
@@ -170,21 +170,22 @@ your own computer first, because it uses the same ports. Then run this command t
 
 ## Settings and log
 
-`config.json` and `log.txt` are stored together:
+`config.json` and `log.txt` are stored together. Up to 0.13.0 these folders were called
+`telefoon-dashboard`; the app and the Linux wizard move them for you.
 
 | System | Folder |
 |---|---|
-| Windows | `%AppData%\telefoon-dashboard` |
-| Mac | `~/Library/Application Support/telefoon-dashboard` |
-| Linux service | `/var/lib/telefoon-dashboard` |
-| Linux, started by hand | `~/.config/telefoon-dashboard` |
+| Windows | `%AppData%\phone-dashboard` |
+| Mac | `~/Library/Application Support/phone-dashboard` |
+| Linux service | `/var/lib/phone-dashboard` |
+| Linux, started by hand | `~/.config/phone-dashboard` |
 
 `log.txt` is kept when the app restarts. Above 1 MB it is renamed to `log.1.txt` at the next start.
 
 On Windows, the folder `vensters` next to `config.json` holds the place of each window, and
-`%LocalAppData%\telefoon-dashboard\webview2` the browser data of the windows.
+`%LocalAppData%\phone-dashboard\webview2` the browser data of the windows.
 
-On Windows, **Install adb** puts `adb` in `%LocalAppData%\telefoon-dashboard\platform-tools`.
+On Windows, **Install adb** puts `adb` in `%LocalAppData%\phone-dashboard\platform-tools`.
 
 ## Network and security
 
@@ -217,7 +218,7 @@ Releases on GitHub contain a `SHA256SUMS` file. Put it in the same folder as you
 
     sha256sum -c --ignore-missing SHA256SUMS
 
-On Windows, compare the output of `Get-FileHash telefoon-dashboard.exe` with the file. The programs are
+On Windows, compare the output of `Get-FileHash phone-dashboard.exe` with the file. The programs are
 not signed by Apple or Microsoft.
 
 ## Command line
@@ -286,7 +287,6 @@ If you add or change a text, update it in every `web/lang/*.json` or `linux/tale
 | `tools/winres/` | Puts the name, version and logo in the Windows program |
 | `tools/pack/` | Makes the Mac and Linux archives |
 | `tools/licenses/` | Collects the licences of the packages in `THIRD-PARTY-LICENSES.txt` |
-| `eerste-versie/` | The original PowerShell script |
 
 ## Licence
 

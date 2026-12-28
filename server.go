@@ -44,7 +44,7 @@ type windowSpec struct {
 
 func (a *App) openSettings() {
 	if a.show != nil {
-		err := a.show(windowSpec{Key: "instellingen", State: "instellingen", Title: tr("Telefoon-dashboard", "Phone Dashboard"), URL: a.settingsURL, W: 1180, H: 800})
+		err := a.show(windowSpec{Key: "instellingen", State: "instellingen", Title: appTitle, URL: a.settingsURL, W: 1180, H: 800})
 		if err == nil {
 			return
 		}
@@ -172,7 +172,7 @@ func (a *App) devices(ms []Metric) []deviceView {
 func (a *App) settingsRoutes() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /{$}", page("settings.html"))
-	m.HandleFunc("GET /api/ping", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("telefoon-dashboard " + version)) })
+	m.HandleFunc("GET /api/ping", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(programName + " " + version)) })
 	m.HandleFunc("GET /api/licenses", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		io.WriteString(w, licenses())
@@ -281,7 +281,7 @@ func (a *App) settingsRoutes() http.Handler {
 			http.Error(w, "geen eigen vensters", http.StatusNotImplemented)
 			return
 		}
-		v := windowSpec{Key: "scherm-" + id, State: "scherm-" + id, Title: tr("Telefoon-dashboard", "Phone Dashboard") + " – " + all[i].Name, Pane: true, W: 480, H: 300}
+		v := windowSpec{Key: "scherm-" + id, State: "scherm-" + id, Title: appTitle + " – " + all[i].Name, Pane: true, W: 480, H: 300}
 		form := "telefoon"
 		if r.URL.Query().Get("vorm") == "tablet" {
 			form, v.W, v.H = "tablet", 800, 500

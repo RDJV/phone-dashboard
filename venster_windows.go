@@ -125,7 +125,6 @@ var (
 	pSetForegroundWindow      = user32.NewProc("SetForegroundWindow")
 	pSetDpiAwareness          = user32.NewProc("SetProcessDpiAwarenessContext")
 	pSetWindowPos             = user32.NewProc("SetWindowPos")
-	pSetWindowText            = user32.NewProc("SetWindowTextW")
 	pShowWindow               = user32.NewProc("ShowWindow")
 	pSystemParametersInfo     = user32.NewProc("SystemParametersInfoW")
 	pTranslateMessage         = user32.NewProc("TranslateMessage")
@@ -289,7 +288,7 @@ func runWindow(args []string) {
 	}
 	w.web = edge.NewChromium()
 	w.web.SetErrorCallback(fail)
-	w.web.DataPath = filepath.Join(os.Getenv("LOCALAPPDATA"), "telefoon-dashboard", "webview2")
+	w.web.DataPath = filepath.Join(appDir(os.Getenv("LOCALAPPDATA")), "webview2")
 	w.web.MessageCallback = func(m string, _ *edge.ICoreWebView2, _ *edge.ICoreWebView2WebMessageReceivedEventArgs) { w.message(m) }
 	w.web.ProcessFailedCallback = func(_ *edge.ICoreWebView2, a *edge.ICoreWebView2ProcessFailedEventArgs) {
 		if k, err := a.GetProcessFailedKind(); err == nil && k <= edge.COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
@@ -354,7 +353,7 @@ func (w *window) create(title string, width, height int32) error {
 		Icon: icon(32 * sysDPI / 96), IconSm: icon(16 * sysDPI / 96),
 	}
 	class.Size = uint32(unsafe.Sizeof(class))
-	class.ClassName, _ = windows.UTF16PtrFromString("telefoon-dashboard")
+	class.ClassName, _ = windows.UTF16PtrFromString(programName)
 	if r, _, err := pRegisterClassEx.Call(uintptr(unsafe.Pointer(&class))); r == 0 {
 		return err
 	}
@@ -468,8 +467,6 @@ func (w *window) remember() {
 func (w *window) message(m string) {
 	cmd, arg, _ := strings.Cut(m, ":")
 	switch cmd {
-	case "titel":
-		pSetWindowText.Call(w.hwnd, utf16(arg))
 	case "link":
 		if strings.HasPrefix(arg, "https://") {
 			openURL(arg)

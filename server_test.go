@@ -200,7 +200,7 @@ func TestPane(t *testing.T) {
 	if c := post("/api/device/abc/pane"); c != http.StatusNoContent {
 		t.Errorf("paneel: %d", c)
 	}
-	if want := []string{"scherm-abc", "Telefoon-dashboard – Test", "http://localhost:8766/d/abc?venster=telefoon", "true", "scherm-abc", "480x300"}; !slices.Equal(got, want) {
+	if want := []string{"scherm-abc", "Phone Dashboard – Test", "http://localhost:8766/d/abc?venster=telefoon", "true", "scherm-abc", "480x300"}; !slices.Equal(got, want) {
 		t.Errorf("paneel: %q", got)
 	}
 	post("/api/device/abc/pane?vorm=tablet&staand=1")

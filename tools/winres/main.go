@@ -15,7 +15,7 @@ import (
 	"github.com/tc-hib/winres/version"
 )
 
-const appName = "Telefoon-dashboard"
+const appName = "Phone Dashboard"
 
 func main() {
 	log.SetFlags(0)
@@ -26,7 +26,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	ico, err := os.ReadFile("logo/telefoon-dashboard.ico")
+	ico, err := os.ReadFile("logo/phone-dashboard.ico")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -54,8 +54,8 @@ func write(w io.Writer, ico []byte, v string) error {
 	for _, x := range [][2]string{
 		{version.FileDescription, appName}, // de naam in Taakbeheer
 		{version.ProductName, appName},
-		{version.InternalName, "telefoon-dashboard"},
-		{version.OriginalFilename, "telefoon-dashboard.exe"},
+		{version.InternalName, "phone-dashboard"},
+		{version.OriginalFilename, "phone-dashboard.exe"},
 	} {
 		if err := vi.Set(version.LangDefault, x[0], x[1]); err != nil {
 			return err

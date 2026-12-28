@@ -1,4 +1,4 @@
-// Telefoon-dashboard: toont pc-metrics op Android-telefoons die via USB zijn aangesloten.
+// Phone Dashboard: toont pc-metrics op Android-telefoons die via USB zijn aangesloten.
 package main
 
 import (
@@ -60,16 +60,6 @@ func main() {
 		fmt.Print(licenses())
 		return
 	}
-	if *cfgPath == "" {
-		dir, err := os.UserConfigDir()
-		if err != nil {
-			log.Fatal(err)
-		}
-		*cfgPath = filepath.Join(dir, "telefoon-dashboard", "config.json")
-	}
-	if err := os.MkdirAll(filepath.Dir(*cfgPath), 0o755); err != nil {
-		log.Fatal(err)
-	}
 	var settings net.Listener
 	var sport int
 	if !*noSettings {
@@ -81,6 +71,17 @@ func main() {
 			}
 			return
 		}
+	}
+	// Pas hier, zodat een map met de oude naam niet verhuist terwijl een ander exemplaar hem gebruikt.
+	if *cfgPath == "" {
+		dir, err := os.UserConfigDir()
+		if err != nil {
+			log.Fatal(err)
+		}
+		*cfgPath = filepath.Join(appDir(dir), "config.json")
+	}
+	if err := os.MkdirAll(filepath.Dir(*cfgPath), 0o755); err != nil {
+		log.Fatal(err)
 	}
 	// Op Windows is er geen console, dus alles gaat ook naar een logbestand. Pas hier, zodat een
 	// tweede start niet in het logbestand van het lopende exemplaar komt.
@@ -133,12 +134,12 @@ func main() {
 		defer ss.Close()
 		go ss.Serve(settings)
 		app.settingsURL = fmt.Sprintf("http://localhost:%d/", sport)
-		log.Printf("telefoon-dashboard %s; instellingen op %s, telefoonscherm op poort %d", version, app.settingsURL, dport)
+		log.Printf(programName+" %s; instellingen op %s, telefoonscherm op poort %d", version, app.settingsURL, dport)
 		if !*noWindow {
 			app.openSettings()
 		}
 	} else {
-		log.Printf("telefoon-dashboard %s; zonder instellingenscherm, telefoonscherm op poort %d", version, dport)
+		log.Printf(programName+" %s; zonder instellingenscherm, telefoonscherm op poort %d", version, dport)
 	}
 	<-ctx.Done()
 	wg.Wait() // ruimt de adb-koppelingen op
@@ -192,7 +193,7 @@ func listenSettings() (net.Listener, int, string) {
 		if r, err := c.Get(url + "api/ping"); err == nil {
 			b, _ := io.ReadAll(io.LimitReader(r.Body, 100))
 			r.Body.Close()
-			if strings.HasPrefix(string(b), "telefoon-dashboard") {
+			if isOurs(string(b)) {
 				return nil, 0, url
 			}
 		}

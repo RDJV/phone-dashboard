@@ -1,4 +1,4 @@
-module telefoon-dashboard
+module phone-dashboard
 
 go 1.27.5
 
