@@ -1,8 +1,8 @@
 Phone Dashboard: PC-Monitor
 
-Mach aus einem alten Handy eine Live-Statusanzeige für deinen Windows-PC.
+Mach aus einem alten Handy eine Live-Statusanzeige für deinen PC oder Mac.
 
-Du brauchst das kostenlose Programm Phone Dashboard auf deinem Windows-Computer. Diese App ist die Anzeige dafür und tut ohne das Programm nichts. Lade es am Computer herunter: github.com/RDJV/phone-dashboard
+Du brauchst das kostenlose Programm Phone Dashboard auf deinem Windows-PC oder Mac. Diese App ist die Anzeige dafür und tut ohne das Programm nichts. Lade es am Computer herunter: github.com/RDJV/phone-dashboard
 
 Gib einem alten Handy oder Tablet ein zweites Leben neben deiner Tastatur. Du siehst auf einen Blick, wie es deinem Computer geht:
 
@@ -22,7 +22,7 @@ ERST AUSPROBIEREN
 Wähle in der App „Beispiel ansehen“, um sie ohne Computer mit erfundenen Daten zu sehen.
 
 GUT ZU WISSEN
-• Benötigt einen Windows-Computer mit Bluetooth
+• Benötigt einen Windows-PC oder einen Mac (Apple Chip) mit Bluetooth
 • Lass die App geöffnet; der Bildschirm bleibt an, solange der Computer verbunden ist
 • Open Source unter der MIT-Lizenz
 

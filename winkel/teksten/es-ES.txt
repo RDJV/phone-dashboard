@@ -1,8 +1,8 @@
 Phone Dashboard: monitor de PC
 
-Convierte un móvil viejo en una pantalla de estado para tu PC con Windows.
+Convierte un móvil viejo en una pantalla de estado para tu PC o Mac.
 
-Necesitas el programa gratuito Phone Dashboard en tu ordenador con Windows. Esta aplicación es su pantalla y no hace nada sin él. Descárgalo en el ordenador desde github.com/RDJV/phone-dashboard
+Necesitas el programa gratuito Phone Dashboard en tu PC con Windows o Mac. Esta aplicación es su pantalla y no hace nada sin él. Descárgalo en el ordenador desde github.com/RDJV/phone-dashboard
 
 Dale una segunda vida a un móvil o una tableta junto a tu teclado. Mira de un vistazo cómo va tu ordenador:
 
@@ -22,7 +22,7 @@ PRUÉBALA ANTES
 Elige «Ver un ejemplo» en la aplicación para verla con datos inventados, sin ordenador.
 
 CONVIENE SABER
-• Necesita un ordenador con Windows y Bluetooth
+• Necesita un PC con Windows o un Mac (chip de Apple) con Bluetooth
 • Mantén la aplicación abierta; la pantalla sigue encendida mientras el ordenador esté conectado
 • Código abierto, con licencia MIT
 

@@ -246,14 +246,14 @@ func (a *App) settingsRoutes() http.Handler {
 		if err != nil {
 			log.Print(err)
 		}
-		writeJSON(w, map[string]any{"supported": a.bt.radio != nil, "devices": ds})
+		writeJSON(w, map[string]any{"supported": a.bt.radio != nil, "devices": ds, "advice": btAdvice(err)})
 	})
 	m.HandleFunc("POST /api/bluetooth/settings", a.write(func(w http.ResponseWriter, _ *http.Request) {
 		if a.bt.radio == nil {
 			http.Error(w, "geen Bluetooth", http.StatusNotImplemented)
 			return
 		}
-		if err := a.opener.url("ms-settings:bluetooth"); err != nil {
+		if err := a.opener.url(a.bt.radio.setup); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}

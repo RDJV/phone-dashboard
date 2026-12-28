@@ -43,10 +43,10 @@ ontwikkelaar kan daar niet bij. Google noemt Bluetooth niet apart; lees de vrage
 
 Tekst voor de beoordelaar:
 
-> No sign-in is needed. The app is a companion screen for our free Windows program and normally shows data that the
+> No sign-in is needed. The app is a companion screen for our free program for Windows and Mac and normally shows data that the
 > user's own computer sends over Bluetooth. To review it without a computer, open the app and tap "View an example".
 > This shows the same screen with made-up data; swipe to change page. If Android asks for access to nearby devices,
-> you can refuse: the example works without it. The Windows program is available at
+> you can refuse: the example works without it. The program is available at
 > https://github.com/RDJV/phone-dashboard/releases/latest
 
 ## 4. Testen

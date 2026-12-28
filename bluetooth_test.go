@@ -32,6 +32,7 @@ func fakeRadio(paired ...string) (*btRadio, chan net.Conn, *atomic.Int32) {
 			calls <- phone
 			return pc, nil
 		},
+		setup: "test:bluetooth",
 	}, calls, dialed
 }
 
@@ -252,8 +253,12 @@ func TestBluetoothHelpers(t *testing.T) {
 	opened := ""
 	a.opener.url = func(u string) error { opened = u; return nil }
 	a.bt.radio, _, _ = fakeRadio()
-	if got := post("/api/bluetooth/settings"); got != 204 || opened != "ms-settings:bluetooth" {
+	if got := post("/api/bluetooth/settings"); got != 204 || opened != "test:bluetooth" {
 		t.Errorf("%d %q", got, opened)
+	}
+	a.bt.radio.paired = func() ([]btDevice, error) { return nil, errNoAccess }
+	if b := ask(h, "GET", "localhost:8790", "/api/bluetooth", "").Body.String(); !strings.Contains(b, `"devices":[]`) || !strings.Contains(b, btAdvice(errNoAccess)[:20]) {
+		t.Error("zonder toestemming:", b)
 	}
 	// Installeren kan alleen op een toestel dat aan de kabel hangt.
 	if err := a.phones.installApp(context.Background(), "abc", []byte("x")); err != errNoCable {

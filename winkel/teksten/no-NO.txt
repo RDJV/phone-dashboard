@@ -1,8 +1,8 @@
 Phone Dashboard: PC-monitor
 
-Gjør en gammel telefon til en direkte statusskjerm for Windows-PC-en din.
+Gjør en gammel telefon til en direkte statusskjerm for PC-en eller Mac-en din.
 
-Du trenger gratisprogrammet Phone Dashboard på Windows-datamaskinen din. Denne appen er skjermen til det og gjør ingenting uten programmet. Last det ned på datamaskinen fra github.com/RDJV/phone-dashboard
+Du trenger gratisprogrammet Phone Dashboard på Windows-PC-en eller Mac-en din. Denne appen er skjermen til det og gjør ingenting uten programmet. Last det ned på datamaskinen fra github.com/RDJV/phone-dashboard
 
 Gi en gammel telefon eller et nettbrett et nytt liv ved siden av tastaturet. Se med ett blikk hvordan det står til med datamaskinen:
 
@@ -22,7 +22,7 @@ PRØV FØRST
 Velg «Se et eksempel» i appen for å se den med oppdiktede tall, uten datamaskin.
 
 GREIT Å VITE
-• Krever en Windows-datamaskin med Bluetooth
+• Krever en Windows-PC eller en Mac (Apple-chip) med Bluetooth
 • Hold appen åpen; skjermen er på så lenge datamaskinen er tilkoblet
 • Åpen kildekode med MIT-lisens
 

@@ -1,8 +1,8 @@
 Phone Dashboard: PC monitor
 
-Turn an old phone into a live status screen for your Windows PC.
+Turn an old phone into a live status screen for your PC or Mac.
 
-You need the free Phone Dashboard program on your Windows computer. This app is the screen for it and does nothing without the program. Download it on your computer from github.com/RDJV/phone-dashboard
+You need the free Phone Dashboard program on your Windows PC or Mac. This app is the screen for it and does nothing without the program. Download it on your computer from github.com/RDJV/phone-dashboard
 
 Give an old phone or tablet a second life next to your keyboard. See at a glance how your computer is doing:
 
@@ -22,7 +22,7 @@ TRY IT FIRST
 Choose “View an example” in the app to see it with made-up data, without a computer.
 
 GOOD TO KNOW
-• Needs a Windows computer with Bluetooth
+• Needs a Windows PC or a Mac (Apple silicon) with Bluetooth
 • Keep the app open; the screen stays on while the computer is connected
 • Open source, under the MIT licence
 

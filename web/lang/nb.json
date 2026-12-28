@@ -238,5 +238,15 @@
   "Without a cable, over Bluetooth": "Uten kabel, via Bluetooth",
   "Stop using Bluetooth": "Slutt å bruke Bluetooth",
   "Set up Bluetooth": "Sett opp Bluetooth",
-  "the device has an app with a different signature. Remove that one first.": "enheten har en app med en annen signatur. Fjern den først."
+  "the device has an app with a different signature. Remove that one first.": "enheten har en app med en annen signatur. Fjern den først.",
+  "Hide": "Skjul",
+  "Quit window": "Avslutt vinduet",
+  "Edit": "Rediger",
+  "Undo": "Angre",
+  "Cut": "Klipp ut",
+  "Copy": "Kopier",
+  "Paste": "Lim inn",
+  "Select all": "Marker alt",
+  "Allow Phone Dashboard to use Bluetooth. You can also do this in System Settings, Privacy & Security, Bluetooth.": "Gi Phone Dashboard tilgang til Bluetooth. Det kan du også gjøre i Systeminnstillinger, Personvern og sikkerhet, Bluetooth.",
+  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "Åpne Bluetooth-siden i innstillingene på enheten, og la den stå åpen. På Mac-en velger du Koble til ved siden av enheten, under Enheter i nærheten. Er koden lik på begge, bekrefter du på begge innen et halvt minutt."
 }

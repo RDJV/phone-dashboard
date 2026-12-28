@@ -12,7 +12,7 @@
     <string name="ask_button">Allow</string>
     <string name="none_title">This device has no Bluetooth</string>
     <string name="settings_button">Bluetooth settings</string>
-    <string name="program_note">This app works together with the free Phone Dashboard program on your Windows computer. Download it there from:</string>
+    <string name="program_note">This app works together with the free Phone Dashboard program on your Windows PC or Mac. Download it there from:</string>
     <string name="demo_button">View an example</string>
     <string name="demo_bar">Example with made-up data</string>
     <string name="demo_stop">Stop the example</string>

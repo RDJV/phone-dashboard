@@ -1,8 +1,8 @@
 Phone Dashboard: monitor PC
 
-Trasforma un vecchio telefono in uno schermo di stato per il tuo PC Windows.
+Trasforma un vecchio telefono in uno schermo di stato per il tuo PC o Mac.
 
-Ti serve il programma gratuito Phone Dashboard sul tuo computer Windows. Questa app ne è lo schermo e senza il programma non fa nulla. Scaricalo sul computer da github.com/RDJV/phone-dashboard
+Ti serve il programma gratuito Phone Dashboard sul tuo PC Windows o Mac. Questa app ne è lo schermo e senza il programma non fa nulla. Scaricalo sul computer da github.com/RDJV/phone-dashboard
 
 Dai una seconda vita a un vecchio telefono o tablet accanto alla tastiera. Vedi a colpo d’occhio come sta il tuo computer:
 
@@ -22,7 +22,7 @@ PROVALA PRIMA
 Scegli «Mostra un esempio» nell’app per vederla con dati inventati, senza computer.
 
 BUONO A SAPERSI
-• Richiede un computer Windows con Bluetooth
+• Richiede un PC Windows o un Mac (chip Apple) con Bluetooth
 • Tieni aperta l’app; lo schermo resta acceso finché il computer è collegato
 • Open source, con licenza MIT
 

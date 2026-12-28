@@ -1,8 +1,8 @@
 Phone Dashboard: pc-monitor
 
-Maak van een oude telefoon een live statusscherm voor je Windows-pc.
+Maak van een oude telefoon een live statusscherm voor je pc of Mac.
 
-Je hebt het gratis programma Phone Dashboard op je Windows-computer nodig. Deze app is het scherm daarvoor en doet niets zonder dat programma. Download het op je computer via github.com/RDJV/phone-dashboard
+Je hebt het gratis programma Phone Dashboard op je Windows-pc of Mac nodig. Deze app is het scherm daarvoor en doet niets zonder dat programma. Download het op je computer via github.com/RDJV/phone-dashboard
 
 Geef een oude telefoon of tablet een tweede leven naast je toetsenbord. Je ziet in één oogopslag hoe het met je computer gaat:
 
@@ -22,7 +22,7 @@ PROBEER HET EERST
 Kies in de app “Bekijk een voorbeeld” om hem met verzonnen cijfers te zien, zonder computer.
 
 GOED OM TE WETEN
-• Werkt met een Windows-computer met Bluetooth
+• Werkt met een Windows-pc of een Mac (Apple silicon) met Bluetooth
 • Houd de app open; het scherm blijft aan zolang de computer verbonden is
 • Open source, onder de MIT-licentie
 

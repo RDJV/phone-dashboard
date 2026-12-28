@@ -1,8 +1,8 @@
 Phone Dashboard : moniteur PC
 
-Faites d’un vieux téléphone un écran d’état en direct pour votre PC Windows.
+Faites d’un vieux téléphone un écran d’état en direct pour votre PC ou Mac.
 
-Vous avez besoin du programme gratuit Phone Dashboard sur votre ordinateur Windows. Cette application en est l’écran et ne fait rien sans lui. Téléchargez-le sur l’ordinateur : github.com/RDJV/phone-dashboard
+Vous avez besoin du programme gratuit Phone Dashboard sur votre PC Windows ou votre Mac. Cette application en est l’écran et ne fait rien sans lui. Téléchargez-le sur l’ordinateur : github.com/RDJV/phone-dashboard
 
 Offrez une seconde vie à un vieux téléphone ou à une tablette, à côté de votre clavier. Voyez d’un coup d’œil comment va votre ordinateur :
 
@@ -22,7 +22,7 @@ ESSAYEZ D’ABORD
 Choisissez « Voir un exemple » dans l’application pour la découvrir avec des données fictives, sans ordinateur.
 
 BON À SAVOIR
-• Nécessite un ordinateur Windows avec Bluetooth
+• Nécessite un PC Windows ou un Mac (puce Apple) avec Bluetooth
 • Gardez l’application ouverte ; l’écran reste allumé tant que l’ordinateur est connecté
 • Open source, sous licence MIT
 

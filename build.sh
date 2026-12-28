@@ -35,22 +35,20 @@ APP="$D/mac/Phone Dashboard.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp logo/phone-dashboard.icns LICENSE THIRD-PARTY-LICENSES.txt "$APP/Contents/Resources/"
 bouw darwin arm64 "$APP/Contents/MacOS/phone-dashboard"
-# De starter stopt meteen, zodat nog eens dubbelklikken het venster weer opent.
-cat >"$APP/Contents/MacOS/start" <<'S'
-#!/bin/sh
-nohup "$(dirname "$0")/phone-dashboard" >/dev/null 2>&1 &
-S
 cat >"$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>Phone Dashboard</string>
-<key>CFBundleIdentifier</key><string>local.phone-dashboard</string>
+<key>CFBundleIdentifier</key><string>io.github.rdjv.phonedashboard</string>
 <key>CFBundleIconFile</key><string>phone-dashboard</string>
-<key>CFBundleExecutable</key><string>start</string>
+<key>CFBundleExecutable</key><string>phone-dashboard</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$V</string>
 <key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+<key>NSBluetoothAlwaysUsageDescription</key><string>To send the dashboard to the phone or tablet that you choose.</string>
 </dict></plist>
 P
 

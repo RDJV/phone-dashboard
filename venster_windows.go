@@ -2,97 +2,20 @@ package main
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
-	"time"
 	"unsafe"
 
 	"github.com/wailsapp/go-webview2/pkg/edge"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
-
-// Eigen vensters, zodat ze in Windows onder de naam en het logo van de app staan in plaats van
-// onder Microsoft Edge. Elk venster draait in een eigen proces van dezelfde exe: de WebView2-
-// bibliotheek stopt bij een fout het hele proces, en dat mag de telefoons niet raken.
-//
-// Afspraken tussen de twee processen: het venster meldt "ok" als het zichtbaar is, "show" haalt het
-// naar voren, en als de app stopt sluit de verbinding en daarmee het venster.
-
-type windowManager struct {
-	dir  string // hier onthoudt elk venster zijn plaats
-	mu   sync.Mutex
-	open map[string]*liveWindow
-}
-
-type liveWindow struct {
-	in  io.WriteCloser
-	url string
-}
-
-func newWindows(configDir string) showFunc {
-	return (&windowManager{dir: filepath.Join(configDir, "vensters"), open: map[string]*liveWindow{}}).show
-}
-
-func (w *windowManager) show(v windowSpec) error {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	allowForeground()
-	if o := w.open[v.Key]; o != nil {
-		if o.url == v.URL {
-			if _, err := io.WriteString(o.in, "show\n"); err == nil {
-				return nil
-			}
-		}
-		o.in.Close() // het oude venster bewaart zijn plaats en sluit
-	}
-	self, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	c := exec.Command(self, "venster", "-title", v.Title, "-state", filepath.Join(w.dir, v.State+".json"), "-pane="+strconv.FormatBool(v.Pane),
-		"-breed", strconv.Itoa(v.W), "-hoog", strconv.Itoa(v.H), v.URL)
-	c.Stderr = log.Writer()
-	in, err := c.StdinPipe()
-	if err != nil {
-		return err
-	}
-	out, err := c.StdoutPipe()
-	if err != nil {
-		return err
-	}
-	if err := c.Start(); err != nil {
-		return err
-	}
-	giveUp := time.AfterFunc(20*time.Second, func() { c.Process.Kill() })
-	line, _ := bufio.NewReader(out).ReadString('\n')
-	giveUp.Stop()
-	if strings.TrimSpace(line) != "ok" {
-		c.Process.Kill()
-		return fmt.Errorf("venster openen mislukt: %v", c.Wait())
-	}
-	o := &liveWindow{in, v.URL}
-	w.open[v.Key] = o
-	go func() {
-		c.Wait()
-		w.mu.Lock()
-		defer w.mu.Unlock()
-		if w.open[v.Key] == o {
-			delete(w.open, v.Key)
-		}
-	}()
-	return nil
-}
 
 var (
 	user32  = windows.NewLazySystemDLL("user32.dll")
@@ -168,6 +91,9 @@ const (
 // allowForeground laat het volgende venster naar voren komen; anders knippert het alleen in de taakbalk.
 func allowForeground() { pAllowSetForegroundWindow.Call(0xFFFFFFFF) }
 
+// onMainThread is er voor de Mac, waar vensters en Bluetooth op de hoofdthread horen.
+func onMainThread(run func()) { run() }
+
 type rect struct{ Left, Top, Right, Bottom int32 }
 type point struct{ X, Y int32 }
 type message struct {
@@ -185,32 +111,6 @@ type windowClass struct {
 	Instance, Icon, Cursor, Background uintptr
 	MenuName, ClassName                *uint16
 	IconSm                             uintptr
-}
-
-// place is wat een venster onthoudt, in echte pixels.
-type place struct {
-	X, Y, W, H int32
-	Max        bool `json:",omitempty"`
-	Loose      bool `json:",omitempty"` // paneel niet altijd bovenop
-}
-
-func loadPlace(path string) (p place, ok bool) {
-	b, err := os.ReadFile(path)
-	if err != nil || json.Unmarshal(b, &p) != nil || p.W < 50 || p.H < 50 {
-		return place{}, false
-	}
-	return p, true
-}
-
-func (p place) save(path string) error {
-	b, err := json.Marshal(p)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(path, b, 0o600)
 }
 
 // defaultPlace zet het instellingenscherm in het midden en een paneel rechtsonder, binnen het werkvlak.
@@ -264,17 +164,7 @@ func utf16(s string) uintptr {
 
 // runWindow is het proces van een venster. De bibliotheek heeft de hoofdthread al vastgezet voor COM.
 func runWindow(args []string) {
-	fs := flag.NewFlagSet("venster", flag.ExitOnError)
-	title := fs.String("title", "", "titel")
-	state := fs.String("state", "", "bestand met de plaats van het venster")
-	pane := fs.Bool("pane", false, "paneel zonder titelbalk")
-	width := fs.Int("breed", 480, "breedte voor de eerste keer")
-	height := fs.Int("hoog", 300, "hoogte voor de eerste keer")
-	fs.Parse(args)
-	url := fs.Arg(0)
-	if *state == "" || !strings.HasPrefix(url, "http://localhost:") {
-		os.Exit(2)
-	}
+	a := parseWindowArgs(args)
 	log.SetOutput(io.Discard) // de bibliotheek logt ook als alles goed gaat
 	fail := func(err error) {
 		fmt.Fprintf(os.Stderr, "venster: %v\n", err)
@@ -282,8 +172,8 @@ func runWindow(args []string) {
 	}
 	pSetDpiAwareness.Call(^uintptr(3)) // per monitor, versie 2: scherp op elk scherm
 
-	w := &window{pane: *pane, state: *state}
-	if err := w.create(*title, int32(*width), int32(*height)); err != nil {
+	w := &window{pane: a.pane, state: a.state}
+	if err := w.create(a.title, int32(a.w), int32(a.h)); err != nil {
 		fail(err)
 	}
 	w.web = edge.NewChromium()
@@ -313,7 +203,7 @@ func runWindow(args []string) {
 		c.PutShouldDetectMonitorScaleChanges(true)
 	}
 	w.layout()
-	w.web.Navigate(url)
+	w.web.Navigate(a.url)
 	show := uintptr(swNormal)
 	if w.place.Max {
 		show = swMaximize
