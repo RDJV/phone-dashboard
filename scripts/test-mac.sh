@@ -46,7 +46,7 @@ wacht "de vensters sluiten niet" aantal 0
 open "$APP" # nog eens dubbelklikken
 wacht "heropenen toont het instellingenscherm niet" aantal 1
 
-vraag quit
+vraag quit || fout "stoppen geeft geen antwoord"
 wacht "de app stopt niet" gestopt
 if grep -n 'venster:' "$MAP/log.txt"; then fout "meldingen van een venster"; fi
 echo "De Mac-app werkt."

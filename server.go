@@ -408,6 +408,7 @@ func (a *App) settingsRoutes() http.Handler {
 	}))
 	m.HandleFunc("POST /api/quit", a.write(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
+		http.NewResponseController(w).Flush() // het antwoord moet weg zijn voor de server sluit
 		a.quit()
 	}))
 	return frameAncestors("'none'", m)
