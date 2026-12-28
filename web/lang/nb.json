@@ -297,5 +297,5 @@
   "Hidden until something happens": "Skjult til noe skjer",
   "Could not hide it": "Kunne ikke skjule",
   "Everything is shown again": "Alt vises igjen",
-  "Long lists scroll. To hide a line in “Who is working on what”, hold it and tap Hide; with a mouse, right-click it. It comes back when something happens in it.": "Lange lister kan rulles. For å skjule en linje i «Hvem jobber med hva», hold den inne og trykk på Skjul; med mus høyreklikker du. Den kommer tilbake når det skjer noe i den."
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Lange lister kan rulles. Knappen med øyet skjuler en linje i «Hvem jobber med hva». Linjen kommer tilbake når det skjer noe i den."
 }

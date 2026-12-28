@@ -297,5 +297,5 @@
   "Hidden until something happens": "Masqué jusqu’à la prochaine activité",
   "Could not hide it": "Impossible de masquer",
   "Everything is shown again": "Tout est de nouveau affiché",
-  "Long lists scroll. To hide a line in “Who is working on what”, hold it and tap Hide; with a mouse, right-click it. It comes back when something happens in it.": "Les longues listes défilent. Pour masquer une ligne de « Qui travaille sur quoi », maintenez-la appuyée et touchez Masquer ; avec une souris, faites un clic droit. Elle revient quand il s’y passe quelque chose."
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Les longues listes défilent. Le bouton avec l’œil masque une ligne de « Qui travaille sur quoi ». La ligne revient quand il s’y passe quelque chose."
 }

@@ -297,5 +297,5 @@
   "Hidden until something happens": "Oculto hasta que pase algo",
   "Could not hide it": "No se pudo ocultar",
   "Everything is shown again": "Se vuelve a mostrar todo",
-  "Long lists scroll. To hide a line in “Who is working on what”, hold it and tap Hide; with a mouse, right-click it. It comes back when something happens in it.": "Las listas largas se desplazan. Para ocultar una línea de «Quién trabaja en qué», mantenla pulsada y toca Ocultar; con el ratón, haz clic derecho. Vuelve cuando pasa algo en ella."
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Las listas largas se desplazan. El botón con el ojo oculta una línea de «Quién trabaja en qué». La línea vuelve cuando pasa algo en ella."
 }

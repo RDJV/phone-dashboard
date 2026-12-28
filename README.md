@@ -172,8 +172,8 @@ The app reads the session files of Claude Code on this computer (`~/.claude/proj
   Sessions in a terminal have no icon and cannot be opened. Opening in the Claude app uses a link that
   Anthropic does not document, so an update can break it.
 - **Scroll** the list when it does not fit. The line below it shows how many more there are; tap it to go down.
-- **Hide a line** by holding it and tapping **Hide**, or with a right-click in a window on the computer. It is
-  then gone from all screens. Hiding a session also hides its subagents.
+- **Hide a line** with the small button with the eye. It is then gone from all screens. Hiding a session also
+  hides its subagents.
   - A session that waits for you comes back when something new happens in it.
   - A session that is working comes back when it is done or needs you, not at every step.
   - Tap **hidden** at the top of the list to show everything again. That also happens when the app restarts.
