@@ -29,6 +29,13 @@ mkdir -p uit/klassen uit/dex uit/gen uit/test
 "$JAVA_HOME/bin/jar" --update --file=uit/basis.apk --date=1980-01-01T00:00:02Z -C uit/dex classes.dex
 "$BT/zipalign" -f 4 uit/basis.apk uit/klaar.apk
 
+# De app praat alleen via Bluetooth; zie SECURITY.md.
+rechten=$("$BT/aapt2" dump permissions uit/klaar.apk)
+if [[ $rechten != *BLUETOOTH_CONNECT* || $rechten == *INTERNET* ]]; then
+    echo "Onverwachte rechten: $rechten" >&2
+    exit 1
+fi
+
 vast=${KEYSTORE:-}
 if [[ -z $vast ]]; then
     KEYSTORE=$HOME/.android/phone-dashboard-test.keystore

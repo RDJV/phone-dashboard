@@ -19,6 +19,11 @@ All tests run in CI and before every build.
 | Prompts, commands and full paths never appear on a screen | Only descriptions and file names are kept | `TestClaude` |
 | The app only installs the intended `adb` | Fixed version and checksum | `TestInstallADB`, weekly `scripts/controleer-adb.sh` |
 | On a Linux server, only the administrator can change settings or control the phone | `-no-settings`, own user, `adb` on a private socket | `linux/test-installatie.sh` |
+| Over Bluetooth, a phone reaches only its own screen and not the settings | The same routes as port 8765, with the device filled in by the computer. No port is opened | `TestBluetoothReach` |
+| The computer only connects over Bluetooth to a device that the user paired and chose | The address must be in the settings and in the paired list of Windows | `TestBluetoothNeverCallsUnpaired`, `TestBluetoothSettings` |
+| Others nearby cannot read along over Bluetooth | Both sides demand pairing and encryption from the system | No automatic test; checked by reading `btDial` and `Link.java` |
+| The Android app cannot send anything over the internet | It does not ask for the internet permission | `android/bouw.sh` stops if it does |
+| An update of the Android app comes from this project | Permanent signing key, kept in the repository secrets | `android/bouw.sh` compares it with `android/sleutel.sha256` |
 | No known vulnerabilities | Pinned dependencies | `govulncheck` in CI and weekly |
 
 ## Known risks
@@ -33,3 +38,14 @@ The owner accepted these risks on 2026-12-28. Next review: 2027-06-28.
 | While `--settings` is running, other accounts on the server can use the settings window | It is temporary and started by the administrator |
 | The Windows and Mac programs are not signed | Certificates cost money. `SHA256SUMS` shows whether a download is intact |
 | An `adb` that the app installed earlier is not updated | The app only installs `adb` when it is missing |
+
+### New with Bluetooth
+
+The owner accepted these risks too on 2026-12-28, with the same review date.
+
+| Risk | Why it remains |
+|---|---|
+| Every device that is paired with the phone can connect to the app and show its own page there | The phone cannot tell which paired device is your computer. Such a page can only reach the device that sent it |
+| Another app on the phone with Bluetooth access can pose as the app, read the dashboard and open a session on the computer | The computer recognises the phone, not the app. Prompts, commands and settings stay out of reach |
+| Everyone who can change the repository can use the signing key | GitHub needs it to build a release. The key is not readable for visitors or pull requests from forks |
+| A lost signing key means that nobody can update the app any more | Android demands the same key. The owner has to keep a backup outside GitHub |
