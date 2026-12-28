@@ -40,6 +40,7 @@ vast=${KEYSTORE:-}
 if [[ -z $vast ]]; then
     KEYSTORE=$HOME/.android/phone-dashboard-test.keystore
     export KEYSTORE_PASS=android
+    mkdir -p "$HOME/.android"
     [[ -e $KEYSTORE ]] || "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEYSTORE" -storepass android \
         -alias app -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Test" 2>/dev/null
 fi
