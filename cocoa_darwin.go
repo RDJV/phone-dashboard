@@ -12,8 +12,8 @@ import (
 	"github.com/ebitengine/purego/objc"
 )
 
-// Vensters en Bluetooth praten hier rechtstreeks met macOS, zonder C-compiler. macOS wil dat op de
-// hoofdthread van het programma, dus de rest van het programma draait in een eigen goroutine.
+// Windows and Bluetooth talk to macOS directly here, without a C compiler. macOS wants that on the main
+// thread of the program, so the rest of the program runs in a goroutine of its own.
 
 var (
 	cocoaOnce   sync.Once
@@ -22,14 +22,14 @@ var (
 
 	taskMu sync.Mutex
 	tasks  []func()
-	helper objc.ID // object dat berichten van macOS ontvangt
+	helper objc.ID // object that receives messages from macOS
 )
 
-// Go start op de hoofdthread; door hem hier vast te zetten blijft main daar.
+// Go starts on the main thread; locking it here keeps main there.
 func init() { runtime.LockOSThread() }
 
-// onMainThread voert run uit en houdt de hoofdthread vrij voor macOS. Zonder vensters en Bluetooth,
-// zoals bij -version, start macOS niet eens mee.
+// onMainThread runs run and keeps the main thread free for macOS. Without windows and Bluetooth, as with
+// -version, macOS is not even started.
 func onMainThread(run func()) {
 	done := make(chan struct{})
 	go func() {
@@ -43,19 +43,19 @@ func onMainThread(run func()) {
 	}
 	for _, f := range []string{"Cocoa", "WebKit", "CoreBluetooth", "IOBluetooth"} {
 		if _, err := purego.Dlopen("/System/Library/Frameworks/"+f+".framework/"+f, purego.RTLD_GLOBAL|purego.RTLD_NOW); err != nil {
-			log.Fatalf("macOS-onderdeel %s: %v", f, err)
+			log.Fatalf("macOS framework %s: %v", f, err)
 		}
 	}
 	helper = newObject("PhoneDashboardHelper", "NSObject", helperMethods).Send(sel("init"))
 	app := sharedApp()
-	app.Send(sel("setActivationPolicy:"), 1) // geen pictogram in het Dock; een venster zet dat zelf aan
+	app.Send(sel("setActivationPolicy:"), 1) // no icon in the Dock; a window turns that on itself
 	app.Send(sel("setDelegate:"), helper)
 	go func() {
 		<-done
 		os.Exit(0)
 	}()
-	// Zonder dit remt macOS een programma zonder zichtbaar venster af, en dan haperen de telefoons.
-	class("NSProcessInfo").Send(sel("processInfo")).Send(sel("beginActivityWithOptions:reason:"), uint64(0x00EFFFFF), nsString("schermen bijwerken")).Send(sel("retain"))
+	// Without this, macOS slows down a program without a visible window, and then the phones stutter.
+	class("NSProcessInfo").Send(sel("processInfo")).Send(sel("beginActivityWithOptions:reason:"), uint64(0x00EFFFFF), nsString("updating the screens")).Send(sel("retain"))
 	close(cocoaReady)
 	app.Send(sel("run"))
 	os.Exit(0)
@@ -66,8 +66,8 @@ func startCocoa() {
 	<-cocoaReady
 }
 
-// onMain voert f uit op de hoofdthread en wacht erop. Niet aanroepen vanuit een bericht van macOS:
-// dat loopt zelf al op de hoofdthread.
+// onMain runs f on the main thread and waits for it. Do not call it from a message of macOS:
+// that already runs on the main thread itself.
 func onMain(f func()) {
 	startCocoa()
 	done := make(chan struct{})
@@ -96,7 +96,7 @@ func runTasks() {
 	}
 }
 
-// withPool ruimt tijdelijke objecten van macOS op.
+// withPool cleans up temporary objects of macOS.
 func withPool(f func()) {
 	pool := class("NSAutoreleasePool").Send(sel("alloc")).Send(sel("init"))
 	defer pool.Send(sel("drain"))
@@ -105,7 +105,7 @@ func withPool(f func()) {
 
 var helperMethods = []objc.MethodDef{
 	{Cmd: objc.RegisterName("runTasks"), Fn: func(objc.ID, objc.SEL) { runTasks() }},
-	// Nog eens dubbelklikken op de app: hetzelfde als een tweede start, en die opent het venster.
+	// Another double-click on the app: the same as a second start, and that opens the window.
 	{Cmd: objc.RegisterName("applicationShouldHandleReopen:hasVisibleWindows:"), Fn: func(objc.ID, objc.SEL, objc.ID, bool) bool {
 		if theWindow != nil && !theWindow.pane {
 			theWindow.front()
@@ -118,14 +118,14 @@ var helperMethods = []objc.MethodDef{
 		}
 		return false
 	}},
-	// Uitloggen, of Stop in het menu van een venster.
+	// Logging out, or Quit in the menu of a window.
 	{Cmd: objc.RegisterName("applicationShouldTerminate:"), Fn: func(objc.ID, objc.SEL, objc.ID) uint {
 		if theWindow != nil {
 			theWindow.remember()
-			return 1 // nu
+			return 1 // now
 		}
-		syscall.Kill(os.Getpid(), syscall.SIGTERM) // ruimt eerst de koppelingen op
-		return 2                                   // straks
+		syscall.Kill(os.Getpid(), syscall.SIGTERM) // removes the port forwards first
+		return 2                                   // later
 	}},
 	{Cmd: objc.RegisterName("windowWillClose:"), Fn: func(objc.ID, objc.SEL, objc.ID) {
 		theWindow.remember()
@@ -144,13 +144,13 @@ func sel(name string) objc.SEL { return objc.RegisterName(name) }
 
 func class(name string) objc.ID { return objc.ID(objc.GetClass(name)) }
 
-// newObject maakt een eigen klasse en daarvan een object, nog zonder init.
+// newObject makes a class of our own and an object of it, still without init.
 func newObject(name, parent string, methods []objc.MethodDef) objc.ID {
 	c := objc.GetClass(name)
 	if c == 0 {
 		var err error
 		if c, err = objc.RegisterClass(name, objc.GetClass(parent), nil, nil, methods); err != nil {
-			log.Fatalf("macOS-klasse %s: %v", name, err)
+			log.Fatalf("macOS class %s: %v", name, err)
 		}
 	}
 	return objc.ID(c).Send(sel("alloc"))

@@ -32,24 +32,24 @@ type App struct {
 	displayPort int
 	settingsURL string
 	quit        func()
-	show        showFunc // nil als dit systeem geen eigen vensters heeft
+	show        showFunc // nil if this system has no windows of our own
 }
 
-// showFunc opent een eigen venster, of haalt het naar voren als het al open is.
+// showFunc opens a window of our own, or brings it to the front if it is already open.
 type showFunc func(windowSpec) error
 
 type windowSpec struct {
-	Key   string // per sleutel is er een venster tegelijk; met een andere URL komt er een nieuw voor in de plaats
-	State string // naam waaronder het zijn plaats onthoudt
+	Key   string // one window at a time per key; another URL replaces it with a new one
+	State string // name under which it remembers its place
 	Title string
 	URL   string
-	Pane  bool // klein venster zonder titelbalk
-	W, H  int  // maat voor de eerste keer
+	Pane  bool // small window without a title bar
+	W, H  int  // size for the first time
 }
 
 func (a *App) openSettings() {
 	if a.show != nil {
-		err := a.show(windowSpec{Key: "instellingen", State: "instellingen", Title: appTitle, URL: a.settingsURL, W: 1180, H: 800})
+		err := a.show(windowSpec{Key: "settings", State: "settings", Title: appTitle, URL: a.settingsURL, W: 1180, H: 800})
 		if err == nil {
 			return
 		}
@@ -58,12 +58,12 @@ func (a *App) openSettings() {
 	openWindow(a.settingsURL)
 }
 
-// localOnly weigert verzoeken met een vreemde hostnaam (DNS-rebinding).
+// localOnly refuses requests with a foreign host name (DNS rebinding).
 func localOnly(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil || (host != "localhost" && host != "127.0.0.1") {
-			http.Error(w, "alleen lokaal", http.StatusForbidden)
+			http.Error(w, "local only", http.StatusForbidden)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -86,7 +86,7 @@ func page(name string) http.HandlerFunc {
 //go:embed logo/logo.svg
 var logo []byte
 
-// withLogo zet het logo in de pagina zelf, zodat er geen extra adres voor nodig is.
+// withLogo puts the logo in the page itself, so that it needs no extra address.
 func withLogo(page []byte) []byte {
 	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(logo)
 	return bytes.ReplaceAll(page, []byte("LOGO_URI"), []byte(uri))
@@ -104,8 +104,8 @@ func (a *App) items(id string, ms []Metric) []Item {
 	return defaultItems(ms)
 }
 
-// displayRoutes is het enige dat de telefoon kan bereiken. Alles is alleen lezen, behalve
-// het openen van een sessie uit de lijst.
+// displayRoutes is all the phone can reach. Everything is read-only, except
+// opening a session from the list.
 func (a *App) displayRoutes() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /d/{id}", page("display.html"))
@@ -136,7 +136,7 @@ func (a *App) displayRoutes() http.Handler {
 		}
 		writeJSON(w, map[string]any{"tiles": tiles, "colors": c.colors(), "rotate": c.Rotate, "lang": curLang()})
 	})
-	// Alleen het voorbeeld in het instellingenscherm mag dit scherm in een frame zetten.
+	// Only the preview in the settings page may put this screen in a frame.
 	return frameAncestors("http://localhost:* http://127.0.0.1:*", m)
 }
 
@@ -153,9 +153,9 @@ type deviceView struct {
 	Colors    Colors `json:"colors"`
 	Rotate    int    `json:"rotate"`
 	Graph     int    `json:"graph"`
-	Bluetooth string `json:"bluetooth"` // adres, of leeg
-	Wireless  bool   `json:"wireless"`  // nu via Bluetooth verbonden
-	AppOld    bool   `json:"appOld"`    // de Android-app erop is ouder dan die in dit programma
+	Bluetooth string `json:"bluetooth"` // address, or empty
+	Wireless  bool   `json:"wireless"`  // connected over Bluetooth now
+	AppOld    bool   `json:"appOld"`    // the Android app on it is older than the one in this program
 }
 
 func (a *App) devices(ms []Metric) []deviceView {
@@ -170,7 +170,7 @@ func (a *App) devices(ms []Metric) []deviceView {
 			name = p.Model
 		}
 		if name == "" {
-			name = tr("Telefoon", "Phone")
+			name = tr("Phone")
 		}
 		out = append(out, deviceView{p.ID, name, p.Model, p.Serial, p.State, c.Enabled, open[p.ID], errs[p.ID], a.items(p.ID, ms), c.colors(), c.Rotate, c.Graph, c.Bluetooth, false, false})
 	}
@@ -226,15 +226,15 @@ func (a *App) settingsRoutes() http.Handler {
 			Graph   int     `json:"graph"`
 		}
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<18)).Decode(&in); err != nil {
-			http.Error(w, tr("ongeldige gegevens", "invalid data"), http.StatusBadRequest)
+			http.Error(w, tr("invalid data"), http.StatusBadRequest)
 			return
 		}
 		if in.Colors != nil && !in.Colors.valid() {
-			http.Error(w, tr("ongeldige kleur", "invalid colour"), http.StatusBadRequest)
+			http.Error(w, tr("invalid colour"), http.StatusBadRequest)
 			return
 		}
 		if !slices.Contains(graphSpans, in.Graph) {
-			http.Error(w, tr("ongeldige gegevens", "invalid data"), http.StatusBadRequest)
+			http.Error(w, tr("invalid data"), http.StatusBadRequest)
 			return
 		}
 		if in.Colors != nil && *in.Colors == defaultColors {
@@ -247,7 +247,7 @@ func (a *App) settingsRoutes() http.Handler {
 			}
 		}
 		if serial == "" {
-			http.Error(w, tr("onbekende telefoon", "unknown phone"), http.StatusNotFound)
+			http.Error(w, tr("unknown phone"), http.StatusNotFound)
 			return
 		}
 		if in.Items == nil {
@@ -255,7 +255,7 @@ func (a *App) settingsRoutes() http.Handler {
 		}
 		old, _ := a.cfg.get(id)
 		if err := a.cfg.set(id, DeviceConfig{Bluetooth: old.Bluetooth, Serial: serial, Name: in.Name, Enabled: in.Enabled, Items: in.Items, Colors: in.Colors, Rotate: min(max(in.Rotate, 0), 600), Graph: in.Graph}); err != nil {
-			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+			http.Error(w, tr("saving failed: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		a.phones.refresh()
@@ -271,7 +271,7 @@ func (a *App) settingsRoutes() http.Handler {
 	})
 	m.HandleFunc("POST /api/bluetooth/settings", a.write(func(w http.ResponseWriter, _ *http.Request) {
 		if a.bt.radio == nil {
-			http.Error(w, "geen Bluetooth", http.StatusNotImplemented)
+			http.Error(w, "no Bluetooth", http.StatusNotImplemented)
 			return
 		}
 		if err := a.opener.url(a.bt.radio.setup); err != nil {
@@ -283,45 +283,45 @@ func (a *App) settingsRoutes() http.Handler {
 	m.HandleFunc("POST /api/device/{id}/app", a.write(func(w http.ResponseWriter, r *http.Request) {
 		apk := androidApp()
 		if apk == nil {
-			http.Error(w, "deze build bevat de app niet", http.StatusNotImplemented)
+			http.Error(w, "this build does not include the app", http.StatusNotImplemented)
 			return
 		}
 		if err := a.phones.installApp(r.Context(), r.PathValue("id"), apk); errors.Is(err, errNoCable) {
-			http.Error(w, tr("onbekende telefoon", "unknown phone"), http.StatusNotFound)
+			http.Error(w, tr("unknown phone"), http.StatusNotFound)
 			return
 		} else if err != nil {
-			log.Printf("app installeren: %v", err)
+			log.Printf("installing the app: %v", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}))
-	// Zonder id komt er een nieuw toestel bij; met id deelt Bluetooth de instellingen van dat toestel.
+	// Without an id a new device is added; with an id Bluetooth shares the settings of that device.
 	m.HandleFunc("POST /api/bluetooth", a.write(func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ Addr, ID string }
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&in); err != nil {
-			http.Error(w, tr("ongeldige gegevens", "invalid data"), http.StatusBadRequest)
+			http.Error(w, tr("invalid data"), http.StatusBadRequest)
 			return
 		}
 		ds, _ := a.bt.paired()
 		i := slices.IndexFunc(ds, func(d btDevice) bool { return d.Addr == in.Addr })
 		known := in.ID == "" || slices.ContainsFunc(a.devices(nil), func(d deviceView) bool { return d.ID == in.ID })
 		if i < 0 || !known {
-			http.Error(w, tr("onbekende telefoon", "unknown phone"), http.StatusNotFound)
+			http.Error(w, tr("unknown phone"), http.StatusNotFound)
 			return
 		}
 		fresh := DeviceConfig{Serial: in.Addr, Name: ds[i].Name, Enabled: true}
 		if in.ID == "" {
 			in.ID = phoneID(in.Addr)
 		} else {
-			for _, d := range a.devices(nil) { // aangesloten, maar nog nooit ingesteld
+			for _, d := range a.devices(nil) { // connected, but never set up
 				if d.ID == in.ID {
 					fresh = DeviceConfig{Serial: d.Serial, Name: d.Name}
 				}
 			}
 		}
 		if err := a.cfg.linkBluetooth(in.ID, in.Addr, fresh); err != nil {
-			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+			http.Error(w, tr("saving failed: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		a.bt.refresh()
@@ -330,11 +330,11 @@ func (a *App) settingsRoutes() http.Handler {
 	m.HandleFunc("DELETE /api/device/{id}/bluetooth", a.write(func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if _, ok := a.cfg.get(id); !ok {
-			http.Error(w, tr("onbekende telefoon", "unknown phone"), http.StatusNotFound)
+			http.Error(w, tr("unknown phone"), http.StatusNotFound)
 			return
 		}
 		if err := a.cfg.linkBluetooth(id, "", DeviceConfig{}); err != nil {
-			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+			http.Error(w, tr("saving failed: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		a.bt.refresh()
@@ -347,7 +347,7 @@ func (a *App) settingsRoutes() http.Handler {
 			return
 		}
 		if err := a.cfg.setLang(l); err != nil {
-			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+			http.Error(w, tr("saving failed: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		a.sampler.remeasure()
@@ -356,22 +356,22 @@ func (a *App) settingsRoutes() http.Handler {
 	m.HandleFunc("PUT /api/theme", a.write(func(w http.ResponseWriter, r *http.Request) {
 		var in AppTheme
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&in); err != nil || !slices.Contains(appModes, in.Mode) {
-			http.Error(w, tr("ongeldige gegevens", "invalid data"), http.StatusBadRequest)
+			http.Error(w, tr("invalid data"), http.StatusBadRequest)
 			return
 		}
 		if !in.Colors.valid() {
-			http.Error(w, tr("ongeldige kleur", "invalid colour"), http.StatusBadRequest)
+			http.Error(w, tr("invalid colour"), http.StatusBadRequest)
 			return
 		}
 		if err := a.cfg.setAppTheme(in); err != nil {
-			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+			http.Error(w, tr("saving failed: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	m.HandleFunc("DELETE /api/device/{id}", a.write(func(w http.ResponseWriter, r *http.Request) {
 		if err := a.cfg.remove(r.PathValue("id")); err != nil {
-			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+			http.Error(w, tr("saving failed: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -380,34 +380,34 @@ func (a *App) settingsRoutes() http.Handler {
 		a.phones.reopen(r.PathValue("id"))
 		w.WriteHeader(http.StatusNoContent)
 	}))
-	// Het dashboard van een toestel op het scherm van de computer zelf, in de vorm van het voorbeeld.
+	// The dashboard of a device on the screen of the computer itself, in the shape of the preview.
 	m.HandleFunc("POST /api/device/{id}/pane", a.write(func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		all := a.devices(nil)
 		i := slices.IndexFunc(all, func(d deviceView) bool { return d.ID == id })
 		if i < 0 {
-			http.Error(w, tr("onbekende telefoon", "unknown phone"), http.StatusNotFound)
+			http.Error(w, tr("unknown phone"), http.StatusNotFound)
 			return
 		}
 		if a.show == nil {
-			http.Error(w, "geen eigen vensters", http.StatusNotImplemented)
+			http.Error(w, "no windows of our own", http.StatusNotImplemented)
 			return
 		}
-		v := windowSpec{Key: "scherm-" + id, State: "scherm-" + id, Title: appTitle + " – " + all[i].Name, Pane: true, W: 480, H: 300}
-		form := "telefoon"
-		if r.URL.Query().Get("vorm") == "tablet" {
+		v := windowSpec{Key: "screen-" + id, State: "screen-" + id, Title: appTitle + " – " + all[i].Name, Pane: true, W: 480, H: 300}
+		form := "phone"
+		if r.URL.Query().Get("shape") == "tablet" {
 			form, v.W, v.H = "tablet", 800, 500
 			v.State += "-tablet"
 		}
-		v.URL = fmt.Sprintf("http://localhost:%d/d/%s?venster=%s", a.displayPort, id, form)
-		if r.URL.Query().Get("staand") == "1" {
+		v.URL = fmt.Sprintf("http://localhost:%d/d/%s?window=%s", a.displayPort, id, form)
+		if r.URL.Query().Get("portrait") == "1" {
 			v.W, v.H = v.H, v.W
-			v.State += "-staand"
-			v.URL += "&staand"
+			v.State += "-portrait"
+			v.URL += "&portrait"
 		}
 		if err := a.show(v); err != nil {
 			log.Print(err)
-			http.Error(w, "venster openen mislukt", http.StatusInternalServerError)
+			http.Error(w, "could not open the window", http.StatusInternalServerError)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -431,7 +431,7 @@ func (a *App) settingsRoutes() http.Handler {
 	setAuto := func(on bool) http.HandlerFunc {
 		return a.write(func(w http.ResponseWriter, _ *http.Request) {
 			if err := a.cfg.setUpdateCheck(on); err != nil {
-				http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+				http.Error(w, tr("saving failed: ")+err.Error(), http.StatusInternalServerError)
 				return
 			}
 			if on {
@@ -448,7 +448,7 @@ func (a *App) settingsRoutes() http.Handler {
 	setHook := func(on bool) http.HandlerFunc {
 		return a.write(func(w http.ResponseWriter, _ *http.Request) {
 			if err := a.hook.set(on); err != nil {
-				log.Printf("instellingen van Claude Code: %v", err)
+				log.Printf("settings of Claude Code: %v", err)
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
@@ -459,20 +459,20 @@ func (a *App) settingsRoutes() http.Handler {
 	m.HandleFunc("DELETE /api/claude/hook", setHook(false))
 	m.HandleFunc("DELETE /api/tip/sensors", a.write(func(w http.ResponseWriter, _ *http.Request) {
 		if err := a.cfg.hideSensorTip(); err != nil {
-			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+			http.Error(w, tr("saving failed: ")+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	m.HandleFunc("POST /api/quit", a.write(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
-		http.NewResponseController(w).Flush() // het antwoord moet weg zijn voor de server sluit
+		http.NewResponseController(w).Flush() // the answer must be sent before the server closes
 		a.quit()
 	}))
 	return frameAncestors("'none'", m)
 }
 
-// frameAncestors voorkomt dat een website het scherm onzichtbaar in een frame zet en je laat klikken.
+// frameAncestors keeps a website from putting the page in an invisible frame and making you click.
 func frameAncestors(from string, h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "frame-ancestors "+from)
@@ -480,11 +480,11 @@ func frameAncestors(from string, h http.Handler) http.Handler {
 	})
 }
 
-// write eist een eigen header; een andere website kan die niet meesturen.
+// write requires a header of our own; another website cannot send it.
 func (a *App) write(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Dashboard") != "1" {
-			http.Error(w, "geweigerd", http.StatusForbidden)
+			http.Error(w, "refused", http.StatusForbidden)
 			return
 		}
 		h(w, r)

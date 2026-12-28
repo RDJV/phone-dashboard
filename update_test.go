@@ -20,11 +20,11 @@ import (
 	"phone-dashboard/internal/release"
 )
 
-// fakeRelease is een GitHub met een release; files kan een test nog aanpassen.
+// fakeRelease is a GitHub with one release; a test can still change files.
 func fakeRelease(t *testing.T, signed, offered string) (u *updater, files map[string]string, asked *[]string) {
 	pub, key, _ := ed25519.GenerateKey(nil)
-	exe := "nieuw programma"
-	sums := fmt.Sprintf("%x  phone-dashboard.exe\n%x  iets-anders\n", sha256.Sum256([]byte(exe)), sha256.Sum256(nil))
+	exe := "new program"
+	sums := fmt.Sprintf("%x  phone-dashboard.exe\n%x  something-else\n", sha256.Sum256([]byte(exe)), sha256.Sum256(nil))
 	files = map[string]string{
 		"SHA256SUMS":          sums,
 		"SHA256SUMS.sig":      string(release.Sign(key, signed, []byte(sums))),
@@ -46,7 +46,7 @@ func fakeRelease(t *testing.T, signed, offered string) (u *updater, files map[st
 	}))
 	t.Cleanup(s.Close)
 	target := filepath.Join(t.TempDir(), "phone-dashboard.exe")
-	if err := os.WriteFile(target, []byte("oud programma"), 0o755); err != nil {
+	if err := os.WriteFile(target, []byte("old program"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return &updater{url: s.URL + "/releases", key: base64.StdEncoding.EncodeToString(pub), current: "1.9.0", file: "phone-dashboard.exe", target: target,
@@ -60,13 +60,13 @@ func TestUpdateOnlyOffersSignedNewer(t *testing.T) {
 		want                  string
 		fails                 bool
 	}{
-		{"nieuwer", "1.10.0", "1.10.0", nil, "1.10.0", false},
-		{"dezelfde", "1.9.0", "1.9.0", nil, "", false},
-		{"ouder", "1.8.9", "1.8.9", nil, "", false},
-		{"nog niet ondertekend", "1.10.0", "1.10.0", func(f map[string]string) { delete(f, "SHA256SUMS.sig") }, "", false},
-		{"oude release als nieuwe", "1.8.9", "1.10.0", nil, "", true},
-		{"andere controlesommen", "1.10.0", "1.10.0", func(f map[string]string) { f["SHA256SUMS"] = strings.Repeat("a", 64) + "  phone-dashboard.exe\n" }, "", true},
-		{"zonder controlesommen", "1.10.0", "1.10.0", func(f map[string]string) { delete(f, "SHA256SUMS") }, "", true},
+		{"newer", "1.10.0", "1.10.0", nil, "1.10.0", false},
+		{"same", "1.9.0", "1.9.0", nil, "", false},
+		{"older", "1.8.9", "1.8.9", nil, "", false},
+		{"not signed yet", "1.10.0", "1.10.0", func(f map[string]string) { delete(f, "SHA256SUMS.sig") }, "", false},
+		{"old release as a new one", "1.8.9", "1.10.0", nil, "", true},
+		{"other checksums", "1.10.0", "1.10.0", func(f map[string]string) { f["SHA256SUMS"] = strings.Repeat("a", 64) + "  phone-dashboard.exe\n" }, "", true},
+		{"without checksums", "1.10.0", "1.10.0", func(f map[string]string) { delete(f, "SHA256SUMS") }, "", true},
 	} {
 		u, files, _ := fakeRelease(t, c.signed, c.offered)
 		if c.break_ != nil {
@@ -77,11 +77,11 @@ func TestUpdateOnlyOffersSignedNewer(t *testing.T) {
 			t.Errorf("%s: %+v, %v", c.name, v, err)
 		}
 	}
-	// Zonder nieuwere versie vraagt het programma maar een ding.
+	// Without a newer version the program asks for only one thing.
 	u, _, asked := fakeRelease(t, "1.9.0", "1.9.0")
 	u.check(context.Background())
 	if len(*asked) != 1 {
-		t.Error("vroeg op:", *asked)
+		t.Error("asked for:", *asked)
 	}
 }
 
@@ -94,17 +94,17 @@ func TestUpdateInstall(t *testing.T) {
 	if err := u.install(u.latest, u.sum); err != nil {
 		t.Fatal(err)
 	}
-	if read(u.target) != "nieuw programma" || read(u.oldPath()) != "oud programma" {
-		t.Errorf("nu %q, bewaard %q", read(u.target), read(u.oldPath()))
+	if read(u.target) != "new program" || read(u.oldPath()) != "old program" {
+		t.Errorf("now %q, kept %q", read(u.target), read(u.oldPath()))
 	}
 
 	for name, spoil := range map[string]func(*updater, map[string]string){
-		"ander bestand": func(_ *updater, f map[string]string) { f["phone-dashboard.exe"] = "kwaadaardig" },
-		"bestand weg":   func(_ *updater, f map[string]string) { delete(f, "phone-dashboard.exe") },
-		"start niet": func(u *updater, _ map[string]string) {
-			u.probe = func(string) (string, error) { return "", errors.New("kapot") }
+		"other file": func(_ *updater, f map[string]string) { f["phone-dashboard.exe"] = "malicious" },
+		"file gone":  func(_ *updater, f map[string]string) { delete(f, "phone-dashboard.exe") },
+		"does not start": func(u *updater, _ map[string]string) {
+			u.probe = func(string) (string, error) { return "", errors.New("broken") }
 		},
-		"meldt andere versie": func(u *updater, _ map[string]string) { u.probe = func(string) (string, error) { return "1.9.0", nil } },
+		"reports another version": func(u *updater, _ map[string]string) { u.probe = func(string) (string, error) { return "1.9.0", nil } },
 	} {
 		u, files, _ := fakeRelease(t, "1.10.0", "1.10.0")
 		if err := u.check(context.Background()); err != nil {
@@ -112,10 +112,10 @@ func TestUpdateInstall(t *testing.T) {
 		}
 		spoil(u, files)
 		if err := u.install(u.latest, u.sum); err == nil {
-			t.Error(name, "wordt geinstalleerd")
+			t.Error(name, "is installed")
 		}
-		if _, err := os.Stat(u.stage()); read(u.target) != "oud programma" || err == nil {
-			t.Errorf("%s: %q, werkmap blijft: %v", name, read(u.target), err == nil)
+		if _, err := os.Stat(u.stage()); read(u.target) != "old program" || err == nil {
+			t.Errorf("%s: %q, work folder stays: %v", name, read(u.target), err == nil)
 		}
 	}
 }
@@ -145,16 +145,16 @@ func TestUnpackApp(t *testing.T) {
 		z.Close()
 		return b.Bytes()
 	}
-	dir := filepath.Join(t.TempDir(), "Mijn naam.app")
+	dir := filepath.Join(t.TempDir(), "My name.app")
 	if err := unpackApp(pack("Phone Dashboard.app/Contents/MacOS/phone-dashboard"), dir); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(programIn(dir)); string(b) != "x" {
-		t.Error("programma ontbreekt")
+		t.Error("program is missing")
 	}
-	for _, bad := range []string{"Phone Dashboard.app/../../weg", "a//etc/weg"} {
+	for _, bad := range []string{"Phone Dashboard.app/../../gone", "a//etc/gone"} {
 		if unpackApp(pack(bad), dir) == nil {
-			t.Error("uitgepakt:", bad)
+			t.Error("unpacked:", bad)
 		}
 	}
 }
@@ -163,17 +163,17 @@ func TestUpdateSwitch(t *testing.T) {
 	a, path, _ := localApp(t)
 	h := a.settingsRoutes()
 	if !a.update.status().Auto {
-		t.Error("staat niet aan")
+		t.Error("is not on")
 	}
 	if c := ask(h, "DELETE", "localhost:8790", "/api/update/auto", "1").Code; c != http.StatusNoContent {
 		t.Fatal(c)
 	}
 	if c, err := loadConfig(path); err != nil || c.updateCheck() || a.update.status().Auto {
-		t.Error("uitzetten blijft niet bewaard", err)
+		t.Error("turning it off is not saved", err)
 	}
 	ask(h, "PUT", "localhost:8790", "/api/update/auto", "1")
 	if !a.update.status().Auto || len(a.update.kick) != 1 {
-		t.Error("aanzetten kijkt niet meteen")
+		t.Error("turning it on does not look at once")
 	}
 }
 
@@ -186,24 +186,24 @@ func TestAppOutdated(t *testing.T) {
 		}
 		return s.Devices[0].AppOld
 	}
-	has := androidApp() != nil // bouwt GitHub de tests, dan ontbreekt de app
+	has := androidApp() != nil // when GitHub builds the tests, the app is missing
 	for v, want := range map[string]bool{"": false, "0.16.0": newer(version, "0.16.0"), "0.1.0": true, version: false} {
 		a.phones.apps["abc"] = v
 		if got := old(); got != (want && has) {
-			t.Errorf("app %q: verouderd %v", v, got)
+			t.Errorf("app %q: outdated %v", v, got)
 		}
 	}
-	// Via Bluetooth stuurt de app zijn versie mee; een oude app doet dat niet.
+	// Over Bluetooth the app sends its version along; an old app does not.
 	a.bt.set("abc", true, "")
 	for header, want := range map[string]bool{"": true, "<x>": true, version: false} {
 		r := httptest.NewRequest("GET", "/stats/abc", nil)
 		r.Header.Set("X-App-Version", header)
 		a.bt.noteApp("abc", http.NotFoundHandler()).ServeHTTP(httptest.NewRecorder(), r)
 		if got := old(); got != (want && has) {
-			t.Errorf("via Bluetooth %q: verouderd %v", header, got)
+			t.Errorf("over Bluetooth %q: outdated %v", header, got)
 		}
 	}
 	if m := reAppVersion.FindStringSubmatch("  Package [x]\r\n    versionCode=16000 minSdk=21\r\n    versionName=0.16.0\r\n"); m == nil || m[1] != "0.16.0" {
-		t.Error("versie niet gevonden:", m)
+		t.Error("version not found:", m)
 	}
 }

@@ -11,8 +11,8 @@ import (
 	"sync"
 )
 
-// Item is een metric op een telefoonscherm. Naam en eenheid worden bewaard,
-// zodat het scherm klopt als een sensor tijdelijk weg is.
+// Item is a metric on a phone screen. The name and unit are saved,
+// so that the screen is right when a sensor is gone for a while.
 type Item struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
@@ -21,11 +21,11 @@ type Item struct {
 	Kind  string `json:"kind,omitempty"`
 }
 
-// Colors zijn de kleuren van een telefoonscherm, als #rrggbb.
+// Colors are the colours of a phone screen, as #rrggbb.
 type Colors struct {
-	Base       string `json:"base"` // grote cijfers, balken en grafiek
-	Sub        string `json:"sub"`  // namen van de metrics
-	Text       string `json:"text"` // waarden in de lijst
+	Base       string `json:"base"` // large numbers, bars and chart
+	Sub        string `json:"sub"`  // names of the metrics
+	Text       string `json:"text"` // values in the list
 	Background string `json:"background"`
 }
 
@@ -37,7 +37,7 @@ func (c Colors) valid() bool {
 	return reColor.MatchString(c.Base) && reColor.MatchString(c.Sub) && reColor.MatchString(c.Text) && reColor.MatchString(c.Background)
 }
 
-// colors geeft de gekozen kleuren, of de standaard als er niets (geldigs) is gekozen.
+// colors returns the chosen colours, or the default if nothing (valid) was chosen.
 func (d DeviceConfig) colors() Colors {
 	if d.Colors == nil || !d.Colors.valid() {
 		return defaultColors
@@ -46,27 +46,27 @@ func (d DeviceConfig) colors() Colors {
 }
 
 type DeviceConfig struct {
-	Rotate    int     `json:"rotate,omitempty"` // seconden per pagina, 0 = zelf bladeren
-	Graph     int     `json:"graph,omitempty"`  // minuten in de grafieken; zie graphSpans
-	Colors    *Colors `json:"colors,omitempty"` // nil = standaardkleuren
+	Rotate    int     `json:"rotate,omitempty"` // seconds per page, 0 = swipe by hand
+	Graph     int     `json:"graph,omitempty"`  // minutes in the charts; see graphSpans
+	Colors    *Colors `json:"colors,omitempty"` // nil = default colours
 	Serial    string  `json:"serial"`
 	Name      string  `json:"name"`
 	Enabled   bool    `json:"enabled"`
-	Bluetooth string  `json:"bluetooth,omitempty"` // adres, of leeg = alleen USB
-	Items     []Item  `json:"items"`               // nil = nog nooit ingesteld, gebruik standaardkeuze
+	Bluetooth string  `json:"bluetooth,omitempty"` // address, or empty = USB only
+	Items     []Item  `json:"items"`               // nil = never set up, use the default choice
 }
 
 type Config struct {
 	mu      sync.Mutex
 	path    string
-	Lang    string                   `json:"lang,omitempty"` // een van langs, of leeg = nog niet bepaald
+	Lang    string                   `json:"lang,omitempty"` // one of langs, or empty = not decided yet
 	Devices map[string]*DeviceConfig `json:"devices"`
 
-	AppMode   string  `json:"appMode,omitempty"`   // kleuren van het instellingenscherm; zie appModes
-	AppColors *Colors `json:"appColors,omitempty"` // de eigen kleuren, ook bewaard als ze nu niet gelden
+	AppMode   string  `json:"appMode,omitempty"`   // colours of the settings page; see appModes
+	AppColors *Colors `json:"appColors,omitempty"` // the user's own colours, also kept while they are not in use
 
-	HideSensorTip bool `json:"hideSensorTip,omitempty"` // tip over LibreHardwareMonitor weggeklikt
-	NoUpdateCheck bool `json:"noUpdateCheck,omitempty"` // niet elke dag op GitHub kijken
+	HideSensorTip bool `json:"hideSensorTip,omitempty"` // tip about LibreHardwareMonitor dismissed
+	NoUpdateCheck bool `json:"noUpdateCheck,omitempty"` // do not look on GitHub every day
 }
 
 func loadConfig(path string) (*Config, error) {
@@ -82,7 +82,7 @@ func loadConfig(path string) (*Config, error) {
 		return nil, err
 	}
 	if c.Lang == "" && len(c.Devices) > 0 {
-		c.Lang = "nl" // van voor de vertaling
+		c.Lang = "nl" // from before the translations
 	}
 	if c.Devices == nil {
 		c.Devices = map[string]*DeviceConfig{}
@@ -117,8 +117,8 @@ func (c *Config) set(id string, d DeviceConfig) error {
 	return c.save()
 }
 
-// linkBluetooth zet een Bluetooth-adres bij een toestel, en maakt dat zo nodig aan. Een adres hoort bij
-// een toestel tegelijk.
+// linkBluetooth sets a Bluetooth address on a device, and creates the device if needed. An address belongs
+// to one device at a time.
 func (c *Config) linkBluetooth(id, addr string, fresh DeviceConfig) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -137,7 +137,7 @@ func (c *Config) linkBluetooth(id, addr string, fresh DeviceConfig) error {
 	return c.save()
 }
 
-// uses meldt of er op een van de schermen een metric staat die zo begint.
+// uses reports whether one of the screens has a metric that starts like this.
 func (c *Config) uses(prefix string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -165,10 +165,10 @@ func (c *Config) setLang(l string) error {
 	return c.save()
 }
 
-// appModes: "" volgt licht of donker van de computer, "device" het gekozen toestel, "own" eigen kleuren.
+// appModes: "" follows light or dark of the computer, "device" the chosen device, "own" the user's colours.
 var appModes = []string{"", "device", "own"}
 
-// AppTheme zijn de kleuren van het instellingenscherm.
+// AppTheme holds the colours of the settings page.
 type AppTheme struct {
 	Mode   string `json:"mode"`
 	Colors Colors `json:"colors"`

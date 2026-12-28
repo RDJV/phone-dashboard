@@ -38,7 +38,7 @@ func TestLHM(t *testing.T) {
 	var n lhmNode
 	json.Unmarshal([]byte(`{"Text":"Sensor","Children":[{"Text":"PC","Children":[{"Text":"AMD Ryzen 5 7600X","Children":[{"Text":"Temperatures","Children":[{"Text":"Core (Tctl/Tdie)","Value":"67,4 °C","SensorId":"/amdcpu/0/temperature/2"}]},{"Text":"Clocks","Children":[{"Text":"Core #1","Value":"5300,0 MHz"}]}]},{"Text":"Nuvoton","Children":[{"Text":"Fans","Children":[{"Text":"Fan #1","Value":"1200 RPM"}]}]}]}]}`), &n)
 	ms, cpu := parseLHM(n)
-	if cpu == nil || *cpu.Value != 67.4 || len(ms) != 2 || ms[0].Group != "Sensoren: AMD Ryzen 5 7600X" {
+	if cpu == nil || *cpu.Value != 67.4 || len(ms) != 2 || ms[0].Group != "Sensors: AMD Ryzen 5 7600X" {
 		t.Fatalf("%+v %+v", cpu, ms)
 	}
 }
@@ -54,6 +54,6 @@ func TestColors(t *testing.T) {
 	bad := defaultColors
 	bad.Sub = "red;}"
 	if bad.valid() || (DeviceConfig{Colors: &bad}).colors() != defaultColors || !defaultColors.valid() {
-		t.Fatal("kleurcontrole klopt niet")
+		t.Fatal("the colour check is wrong")
 	}
 }

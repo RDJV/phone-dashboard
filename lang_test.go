@@ -10,7 +10,7 @@ import (
 
 var weekdays = []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
 
-// sourceTexts verzamelt de Engelse teksten uit de code en de pagina's.
+// sourceTexts collects the English texts from the code and the pages.
 func sourceTexts(t *testing.T) map[string]bool {
 	t.Helper()
 	keys := map[string]bool{}
@@ -20,7 +20,7 @@ func sourceTexts(t *testing.T) map[string]bool {
 	scan := func(pattern string, res ...string) {
 		files, _ := filepath.Glob(pattern)
 		if len(files) == 0 {
-			t.Fatal("geen bestanden: ", pattern)
+			t.Fatal("no files: ", pattern)
 		}
 		for _, f := range files {
 			if strings.HasSuffix(f, "_test.go") {
@@ -40,37 +40,34 @@ func sourceTexts(t *testing.T) map[string]bool {
 			}
 		}
 	}
-	scan("*.go", `\btr\("[^"]*", "([^"]*)"\)`)
-	scan("web/*.html", `\btr?\('[^']*','([^']*)'\)`, `\['[^']*','([^']*)'\]`, `\['[^'|]+\|([^']+)','#`)
-	for _, l := range langs { // de lijst met talen zelf
-		delete(keys, map[string]string{"nl": "Nederlands", "en": "English", "de": "Deutsch", "fr": "Français", "es": "Español", "it": "Italiano", "nb": "Norsk", "sv": "Svenska"}[l])
-	}
+	scan("*.go", `\btr\("([^"]*)"\)`)
+	scan("web/*.html", `\b(?:tr?|n)\('([^']*)'\)`)
 	return keys
 }
 
 func TestTranslations(t *testing.T) {
 	keys := sourceTexts(t)
 	if len(keys) < 150 {
-		t.Fatal("te weinig teksten gevonden:", len(keys))
+		t.Fatal("too few texts found:", len(keys))
 	}
 	verbs := regexp.MustCompile(`%[a-z]|\{n\}`)
 	for l, m := range texts {
 		for k := range keys {
 			s := m[k]
 			if s == "" {
-				t.Errorf("%s mist %q", l, k)
+				t.Errorf("%s lacks %q", l, k)
 				continue
 			}
 			if strings.Join(verbs.FindAllString(s, -1), "") != strings.Join(verbs.FindAllString(k, -1), "") {
-				t.Errorf("%s: %q heeft andere invulplekken dan %q", l, s, k)
+				t.Errorf("%s: %q has other placeholders than %q", l, s, k)
 			}
 			if strings.HasSuffix(k, " ") != strings.HasSuffix(s, " ") {
-				t.Errorf("%s: spatie aan het eind klopt niet bij %q", l, k)
+				t.Errorf("%s: the space at the end is wrong for %q", l, k)
 			}
 		}
 		for k := range m {
 			if !keys[k] {
-				t.Errorf("%s: %q wordt niet meer gebruikt", l, k)
+				t.Errorf("%s: %q is no longer used", l, k)
 			}
 		}
 	}
@@ -82,13 +79,13 @@ func TestPagesGetTexts(t *testing.T) {
 		s := string(withTexts(b))
 		if strings.Contains(s, "/*TEXTS*/") || !strings.Contains(s, texts["de"]["Not connected"]) && p == "settings.html" ||
 			!strings.Contains(s, texts["de"]["Connecting to computer…"]) && p == "display.html" {
-			t.Errorf("%s krijgt geen vertalingen", p)
+			t.Errorf("%s gets no translations", p)
 		}
 	}
 }
 
 func TestLang(t *testing.T) {
-	defer setLang("nl")
+	defer setLang("en")
 	for in, want := range map[string]string{"nl_NL.UTF-8": "nl", "nn_NO": "nb", "no": "nb", "de": "de", "C.UTF-8": "", "": "", "pt_BR": ""} {
 		if got := parseLang(in); got != want {
 			t.Errorf("%q: %q", in, got)
@@ -106,39 +103,39 @@ func TestLang(t *testing.T) {
 	if m := find(parseNvidia("0, A, 1, 1, 1, 1, 1, 1, 1, 1\n"), "gpu0.temp"); m.Label != "Température GPU" {
 		t.Error(m.Label)
 	}
-	setLang("xx") // onbekend in config.json
+	setLang("xx") // unknown in config.json
 	if curLang() != "en" {
 		t.Error(curLang())
 	}
 }
 
-// De wizard voor Linux heeft eigen vertalingen in linux/talen.
+// The wizard for Linux has translations of its own in linux/lang.
 func TestInstallerTranslations(t *testing.T) {
-	b, err := os.ReadFile("linux/installeer.sh")
+	b, err := os.ReadFile("linux/install.sh")
 	if err != nil {
 		t.Fatal(err)
 	}
 	keys := map[string]bool{}
-	for _, m := range regexp.MustCompile(`\$\(t ("[^"]*"|\w+) ("[^"]*"|\w+)\)`).FindAllStringSubmatch(string(b), -1) {
-		keys[strings.Trim(m[2], `"`)] = true
+	for _, m := range regexp.MustCompile(`\$\(t ("[^"]*"|\w+)\)`).FindAllStringSubmatch(string(b), -1) {
+		keys[strings.Trim(m[1], `"`)] = true
 	}
 	if len(keys) < 30 {
-		t.Fatal("te weinig teksten gevonden:", len(keys))
+		t.Fatal("too few texts found:", len(keys))
 	}
-	for _, l := range langs[2:] {
-		b, err := os.ReadFile("linux/talen/" + l + ".sh")
+	for _, l := range langs[1:] {
+		b, err := os.ReadFile("linux/lang/" + l + ".sh")
 		if err != nil {
 			t.Error(err)
 			continue
 		}
 		for k := range keys {
 			if !strings.Contains(string(b), `["`+k+`"]="`) {
-				t.Errorf("%s mist %q", l, k)
+				t.Errorf("%s lacks %q", l, k)
 			}
 		}
 		n := strings.Count(string(b), `"]="`)
 		if n != len(keys) {
-			t.Errorf("%s heeft %d teksten, verwacht %d", l, n, len(keys))
+			t.Errorf("%s has %d texts, want %d", l, n, len(keys))
 		}
 	}
 }

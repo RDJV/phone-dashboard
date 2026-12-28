@@ -1,52 +1,52 @@
 #!/usr/bin/env bash
-# Opent de gebouwde Mac-app en controleert de vensters, het heropenen en het stoppen. Voor GitHub Actions:
-# het gebruikt de instellingenmap van de gebruiker. Bluetooth zelf is daar niet te testen.
+# Opens the built Mac app and checks the windows, opening it again and stopping. For GitHub Actions: it uses
+# the settings folder of the user. Bluetooth itself cannot be tested there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[[ ${CI:-} == true ]] || { echo "Alleen voor GitHub Actions: dit overschrijft je instellingen." >&2; exit 1; }
+[[ ${CI:-} == true ]] || { echo "For GitHub Actions only: this overwrites your settings." >&2; exit 1; }
 
 T=$(mktemp -d)
-MAP="$HOME/Library/Application Support/phone-dashboard"
+DIR="$HOME/Library/Application Support/phone-dashboard"
 U=http://localhost:8790
-fout() {
-    echo "FOUT: $1" >&2
-    cat "$MAP/log.txt" >&2 || true
+fail() {
+    echo "FAILED: $1" >&2
+    cat "$DIR/log.txt" >&2 || true
     pgrep -fl phone-dashboard >&2 || true
     find "$HOME/Library/Logs/DiagnosticReports" -name 'phone-dashboard*' -exec head -c 6000 {} \; >&2 2>/dev/null || true
     exit 1
 }
-wacht() { # wacht <wat> <opdracht...>
-    local wat=$1
+wait_for() { # wait_for <what> <command...>
+    local what=$1
     shift
     for _ in {1..60}; do "$@" >/dev/null 2>&1 && return; sleep 0.5; done
-    fout "$wat"
+    fail "$what"
 }
-vensters() { pgrep -f 'phone-dashboard venster' | wc -l | tr -d ' '; }
-aantal() { [[ $(vensters) == "$1" ]]; }
-gestopt() { ! pgrep -f 'Phone Dashboard.app'; }
-vraag() { curl -fsS -X POST -H 'X-Dashboard: 1' "$U/api/$1"; }
+windows() { pgrep -f 'phone-dashboard window' | wc -l | tr -d ' '; }
+count_is() { [[ $(windows) == "$1" ]]; }
+stopped() { ! pgrep -f 'Phone Dashboard.app'; }
+post() { curl -fsS -X POST -H 'X-Dashboard: 1' "$U/api/$1"; }
 
 ditto -x -k dist/mac/phone-dashboard-mac.zip "$T"
 APP="$T/Phone Dashboard.app"
 plutil -lint "$APP/Contents/Info.plist"
-mkdir -p "$MAP"
-echo '{"devices":{"proef":{"serial":"proef","name":"Proef","enabled":true,"items":null}}}' >"$MAP/config.json"
+mkdir -p "$DIR"
+echo '{"devices":{"trial":{"serial":"trial","name":"Trial","enabled":true,"items":null}}}' >"$DIR/config.json"
 
 open "$APP"
-wacht "de app start niet" curl -fsS "$U/api/ping"
-wacht "het instellingenscherm opent niet" aantal 1
-[[ $(curl -fsS "$U/api/state") == *'"bluetooth":true'* ]] || fout "Bluetooth is niet beschikbaar"
+wait_for "the app does not start" curl -fsS "$U/api/ping"
+wait_for "the settings window does not open" count_is 1
+[[ $(curl -fsS "$U/api/state") == *'"bluetooth":true'* ]] || fail "Bluetooth is not available"
 
-vraag "device/proef/pane?vorm=tablet" || fout "het paneel opent niet"
-sleep 8 # een fout in de weergave blijkt pas als de pagina geladen is
-aantal 2 || fout "een venster is gestopt: $(vensters) over"
+post "device/trial/pane?shape=tablet" || fail "the panel does not open"
+sleep 8 # an error in the web view only shows once the page has loaded
+count_is 2 || fail "a window has stopped: $(windows) left"
 
-pkill -f 'phone-dashboard venster'
-wacht "de vensters sluiten niet" aantal 0
-open "$APP" # nog eens dubbelklikken
-wacht "heropenen toont het instellingenscherm niet" aantal 1
+pkill -f 'phone-dashboard window'
+wait_for "the windows do not close" count_is 0
+open "$APP" # another double-click
+wait_for "opening it again does not show the settings window" count_is 1
 
-vraag quit || fout "stoppen geeft geen antwoord"
-wacht "de app stopt niet" gestopt
-if grep -n 'venster:' "$MAP/log.txt"; then fout "meldingen van een venster"; fi
-echo "De Mac-app werkt."
+post quit || fail "stopping gives no answer"
+wait_for "the app does not stop" stopped
+if grep -n 'window:' "$DIR/log.txt"; then fail "messages from a window"; fi
+echo "The Mac app works."

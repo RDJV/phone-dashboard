@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// Vanaf de telefoon kun je een sessie openen in het programma waarin hij draait. De telefoon
-// stuurt alleen een sessie-id; map en link komen altijd van deze computer.
+// From the phone you can open a session in the program it runs in. The phone only sends a
+// session id; the folder and the link always come from this computer.
 
 const (
 	appVSCode = "vscode"
@@ -21,7 +21,7 @@ const (
 
 var reSession = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
 
-// appOf vertaalt het veld entrypoint. Een sessie in een terminal heeft geen link, dus die geeft "".
+// appOf translates the entrypoint field. A session in a terminal has no link, so that returns "".
 func appOf(entrypoint string) string {
 	switch {
 	case entrypoint == "claude-vscode":
@@ -36,18 +36,18 @@ func sessionURL(app, id string) string {
 	if app == appVSCode {
 		return "vscode://anthropic.claude-code/open?session=" + id
 	}
-	return "claude://resume?session=" + id // niet gedocumenteerd; kan met een update veranderen
+	return "claude://resume?session=" + id // not documented; an update may change it
 }
 
 type opener struct {
 	mu   sync.Mutex
 	next time.Time
 
-	folder func(ctx context.Context, dir string) // haalt het VS Code-venster met deze map naar voren
+	folder func(ctx context.Context, dir string) // brings the VS Code window with this folder to the front
 	url    func(string) error
 }
 
-// open geeft false als er net al iets geopend is, zodat vaker tikken geen reeks vensters geeft.
+// open returns false if something was opened just now, so that repeated taps do not open a row of windows.
 func (o *opener) open(ctx context.Context, app, id, dir string) (bool, error) {
 	if !o.mu.TryLock() {
 		return false, nil
@@ -57,7 +57,7 @@ func (o *opener) open(ctx context.Context, app, id, dir string) (bool, error) {
 		return false, nil
 	}
 	defer func() { o.next = time.Now().Add(time.Second) }()
-	// VS Code geeft een link aan het laatst actieve venster. Dat moet dus eerst het juiste zijn.
+	// VS Code gives a link to the window that was active last. So that has to be the right one first.
 	if app == appVSCode {
 		if s, err := os.Stat(dir); err == nil && s.IsDir() {
 			o.folder(ctx, dir)
@@ -70,7 +70,7 @@ func (a *App) openSession(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("session")
 	app, dir, ok := a.sampler.claude.openable(id)
 	if !ok {
-		http.Error(w, "onbekende sessie", http.StatusNotFound)
+		http.Error(w, "unknown session", http.StatusNotFound)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 6*time.Second)
@@ -78,10 +78,10 @@ func (a *App) openSession(w http.ResponseWriter, r *http.Request) {
 	done, err := a.opener.open(ctx, app, id, dir)
 	switch {
 	case err != nil:
-		log.Printf("sessie openen in %s: %v", app, err)
-		http.Error(w, "openen mislukt", http.StatusInternalServerError)
+		log.Printf("opening the session in %s: %v", app, err)
+		http.Error(w, "could not open", http.StatusInternalServerError)
 	case !done:
-		http.Error(w, "te snel", http.StatusTooManyRequests)
+		http.Error(w, "too fast", http.StatusTooManyRequests)
 	default:
 		w.WriteHeader(http.StatusNoContent)
 	}

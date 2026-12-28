@@ -1,5 +1,5 @@
-// Licenses verzamelt de licenties van alle pakketten die in de programma's terechtkomen, plus die van
-// Go zelf. Draai dit na het toevoegen of bijwerken van een pakket; een test merkt het als dat nodig is.
+// Licenses collects the licences of all packages that end up in the programs, plus that of Go itself.
+// Run this after adding or updating a package; a test notices when it is needed.
 //
 //	go run ./tools/licenses
 package main
@@ -18,7 +18,7 @@ import (
 
 const output = "THIRD-PARTY-LICENSES.txt"
 
-// De systemen waarvoor build.sh bouwt.
+// The systems that build.sh builds for.
 var targets = []string{"windows/amd64", "darwin/arm64", "linux/amd64", "linux/arm64"}
 
 var reLicense = regexp.MustCompile(`(?i)^(licen[sc]e|copying|notice)(\.(txt|md))?$`)
@@ -34,9 +34,9 @@ func main() {
 	}
 }
 
-// collect maakt de tekst voor het project in root. Pakketten met precies dezelfde licentie staan bij elkaar.
+// collect makes the text for the project in root. Packages with exactly the same licence are grouped.
 func collect(root string) ([]byte, error) {
-	names := map[string]map[string]bool{} // licentietekst -> pakketten
+	names := map[string]map[string]bool{} // licence text -> packages
 	add := func(name, file string) error {
 		b, err := os.ReadFile(file)
 		if err != nil {
@@ -67,7 +67,7 @@ func collect(root string) ([]byte, error) {
 			if len(f) != 3 {
 				continue
 			}
-			// Een map in een pakket kan een eigen licentie hebben, dus zoek van binnen naar buiten.
+			// A folder in a package can have a licence of its own, so search from the inside out.
 			found := false
 			for dir := f[2]; ; dir = filepath.Dir(dir) {
 				files, err := os.ReadDir(dir)
@@ -88,7 +88,7 @@ func collect(root string) ([]byte, error) {
 				}
 			}
 			if !found {
-				return nil, fmt.Errorf("%s heeft geen licentie", f[0])
+				return nil, fmt.Errorf("%s has no licence", f[0])
 			}
 		}
 	}

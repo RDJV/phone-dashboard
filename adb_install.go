@@ -17,12 +17,12 @@ import (
 	"time"
 )
 
-// adbFiles is alles wat adb nodig heeft; de rest van het pakket laten we weg.
+// adbFiles is everything adb needs; we leave out the rest of the package.
 var adbFiles = []string{"adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll", "NOTICE.txt"}
 
-// adbInstaller haalt adb bij Google op, zodat je het niet zelf hoeft te installeren.
+// adbInstaller fetches adb from Google, so that the user does not have to install it.
 type adbInstaller struct {
-	url, sum string // vaste versie met controlesom; leeg = niet beschikbaar op dit systeem
+	url, sum string // fixed version with checksum; empty = not available on this system
 	dir      string
 	done     func()
 
@@ -37,7 +37,7 @@ func (a *adbInstaller) status() (can, busy bool, err string) {
 	return a.url != "", a.busy, a.err
 }
 
-// start installeert op de achtergrond; een tweede klik doet niets.
+// start installs in the background; a second click does nothing.
 func (a *adbInstaller) start() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -48,10 +48,10 @@ func (a *adbInstaller) start() {
 	go func() {
 		err := a.install()
 		if err == nil {
-			log.Printf("adb geïnstalleerd in %s", a.dir)
+			log.Printf("adb installed in %s", a.dir)
 			a.done()
 		} else {
-			log.Printf("adb installeren: %v", err)
+			log.Printf("installing adb: %v", err)
 		}
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -65,13 +65,13 @@ func (a *adbInstaller) start() {
 func (a *adbInstaller) install() error {
 	b, err := a.download()
 	if err != nil {
-		return fmt.Errorf(tr("downloaden mislukt: %w", "download failed: %w"), err)
+		return fmt.Errorf(tr("download failed: %w"), err)
 	}
 	if h := sha256.Sum256(b); hex.EncodeToString(h[:]) != a.sum {
-		return errors.New(tr("het gedownloade bestand klopt niet en is niet gebruikt", "the downloaded file is not the expected one and was not used"))
+		return errors.New(tr("the downloaded file is not the expected one and was not used"))
 	}
 	if err := unpackADB(b, a.dir); err != nil {
-		return fmt.Errorf(tr("uitpakken mislukt: %w", "unpacking failed: %w"), err)
+		return fmt.Errorf(tr("unpacking failed: %w"), err)
 	}
 	return nil
 }
@@ -94,7 +94,7 @@ func (a *adbInstaller) download() ([]byte, error) {
 	return io.ReadAll(io.LimitReader(r.Body, 64<<20))
 }
 
-// unpackADB pakt eerst uit naast de doelmap, zodat er nooit een halve adb staat.
+// unpackADB unpacks next to the target folder first, so that there is never half an adb.
 func unpackADB(b []byte, dir string) error {
 	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {

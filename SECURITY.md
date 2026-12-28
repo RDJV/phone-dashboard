@@ -19,13 +19,13 @@ All tests run in CI and before every build.
 | Prompts, commands and full paths never appear on a screen | Only descriptions and file names are kept | `TestClaude` |
 | Reporting permission requests keeps nothing but the session id and the time | The hook ignores the rest of what Claude Code sends | `TestSaveAsk` |
 | The settings of Claude Code change only when the user turns that on, and only by one hook | Everything else in the file stays; a file the app cannot read is left alone | `TestWithHook`, `TestClaudeHook` |
-| The app only installs the intended `adb` | Fixed version and checksum | `TestInstallADB`, weekly `scripts/controleer-adb.sh` |
-| On a Linux server, only the administrator can change settings or control the phone | `-no-settings`, own user, `adb` on a private socket | `linux/test-installatie.sh` |
+| The app only installs the intended `adb` | Fixed version and checksum | `TestInstallADB`, weekly `scripts/check-adb.sh` |
+| On a Linux server, only the administrator can change settings or control the phone | `-no-settings`, own user, `adb` on a private socket | `linux/test-install.sh` |
 | Over Bluetooth, a phone reaches only its own screen and not the settings | The same routes as port 8765, with the device filled in by the computer. No port is opened | `TestBluetoothReach` |
 | The computer only connects over Bluetooth to a device that the user paired and chose | The address must be in the settings and in the paired list of Windows or macOS | `TestBluetoothNeverCallsUnpaired`, `TestBluetoothSettings` |
 | Others nearby cannot read along over Bluetooth | The phone demands pairing and encryption from the system, and so does a Windows computer. A Mac only checks that the phone is paired | No automatic test; checked by reading `btDial`, `macDial` and `Link.java` |
-| The Android app cannot send anything over the internet | It does not ask for the internet permission | `android/bouw.sh` stops if it does |
-| An update of the Android app comes from this project | Permanent signing key, kept in the repository secrets | `android/bouw.sh` compares it with `android/sleutel.sha256` |
+| The Android app cannot send anything over the internet | It does not ask for the internet permission | `android/build.sh` stops if it does |
+| An update of the Android app comes from this project | Permanent signing key, kept in the repository secrets | `android/build.sh` compares it with `android/key.sha256` |
 | The program only updates to a release of this project, also if someone gets into the GitHub account | The release is built again and signed on the owner's computer, with a key that is not on GitHub. The signature covers the version, so an old release cannot pose as a new one | `TestUpdateOnlyOffersSignedNewer`, `TestUpdateInstall`, `scripts/test-update.sh` |
 | No known vulnerabilities | Pinned dependencies | `govulncheck` in CI and weekly |
 

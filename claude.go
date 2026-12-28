@@ -16,18 +16,18 @@ import (
 	"time"
 )
 
-// Claude Code schrijft per sessie en per subagent een jsonl-bestand onder
-// ~/.claude/projects. We lezen die alleen, en alleen wat er nieuw bij is gekomen.
-// Het formaat is intern en kan per versie veranderen; onbekende regels slaan we over.
+// Claude Code writes a jsonl file per session and per subagent under
+// ~/.claude/projects. We only read those, and only what was added since the last time.
+// The format is internal and can change with any version; we skip lines we do not know.
 //
-// Bewust nooit getoond: opdrachten, prompts en bestandsinhoud. Wel: sessietitel,
-// bestandsnaam en de korte omschrijving die Claude zelf aan een stap geeft.
+// Never shown, on purpose: commands, prompts and file contents. Shown: session title,
+// file name and the short description that Claude itself gives to a step.
 
 const (
-	workWindow  = 10 * time.Minute // zonder nieuwe regel telt iets niet meer als bezig
-	waitWindow  = 30 * time.Minute // zo lang blijft een wachtende sessie zichtbaar
-	doneWindow  = 5 * time.Minute  // zo lang blijft een klare subagent zichtbaar
-	askDelay    = 2 * time.Minute  // zoveel later dan de stap zelf kan de melding over toestemming komen
+	workWindow  = 10 * time.Minute // without a new line, something no longer counts as working
+	waitWindow  = 30 * time.Minute // how long a waiting session stays visible
+	doneWindow  = 5 * time.Minute  // how long a finished subagent stays visible
+	askDelay    = 2 * time.Minute  // how much later than the step itself the message about permission can come
 	historyDays = 7
 )
 
@@ -38,8 +38,8 @@ type ccMsg struct {
 	project                 string
 }
 
-// tokens telt wat nieuw verwerkt is. Uit de cache gelezen tokens staan apart,
-// omdat die bij elke stap opnieuw meetellen en het beeld zouden overheersen.
+// tokens counts what was newly processed. Tokens read from the cache are kept apart,
+// because they count again at every step and would dominate the picture.
 func (m *ccMsg) tokens() int64 { return m.in + m.out + m.cacheW }
 
 type ccUse struct {
@@ -49,35 +49,35 @@ type ccUse struct {
 
 type ccFile struct {
 	offset  int64
-	session string // id van de hoofdsessie
-	agent   bool   // subagent-bestand
-	kind    string // soort subagent, bijvoorbeeld "reviewer"
-	desc    string // taak van de subagent
+	session string // id of the main session
+	agent   bool   // file of a subagent
+	kind    string // kind of subagent, for example "reviewer"
+	desc    string // task of the subagent
 	metaOK  bool
 
 	project, title, custom string
-	cwd, app               string // map en programma waarin de sessie draait
+	cwd, app               string // folder and program the session runs in
 	started, last          time.Time
-	finished               bool // laatste beurt is afgerond
+	finished               bool // the last turn is finished
 	tool, arg              string
 	tokensByID             map[string]int64
 }
 
 type claudeReader struct {
 	root   string
-	askDir string // hier legt de hook vast welke sessie om toestemming vroeg; zie toestemming.go
+	askDir string // here the hook records which session asked for permission; see permission.go
 
 	mu   sync.Mutex
 	busy bool
 	next time.Time
 
-	// alleen aangeraakt door refresh en onder mu bij het samenvatten
+	// only touched by refresh, and under mu while summarising
 	files  map[string]*ccFile
 	msgs   map[string]*ccMsg
 	uses   map[string]ccUse
-	slash  map[string]ccUse // via /naam gestart; telt pas mee als het een skill blijkt
+	slash  map[string]ccUse // started with /name; only counts once it turns out to be a skill
 	skills map[string]bool
-	asked  map[string]time.Time // sessie -> wanneer hij om toestemming vroeg
+	asked  map[string]time.Time // session -> when it asked for permission
 	found  bool
 	ready  bool
 }
@@ -150,7 +150,7 @@ func startOfDay(t time.Time) time.Time {
 	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
 }
 
-// refresh zoekt bestanden op en leest nieuwe regels.
+// refresh looks for files and reads new lines.
 func (c *claudeReader) refresh(now time.Time) {
 	since := startOfDay(now).AddDate(0, 0, 1-historyDays)
 	type job struct {
@@ -181,7 +181,7 @@ func (c *claudeReader) refresh(now time.Time) {
 					return nil
 				})
 			case strings.HasSuffix(e.Name(), ".jsonl") && recent(e):
-				agent := strings.HasPrefix(e.Name(), "agent-") // oudere versies
+				agent := strings.HasPrefix(e.Name(), "agent-") // older versions
 				s := strings.TrimSuffix(e.Name(), ".jsonl")
 				if agent {
 					s = ""
@@ -247,7 +247,7 @@ func (c *claudeReader) readFile(path string, f *ccFile, since time.Time) {
 		return
 	}
 	if st.Size() < f.offset {
-		f.offset = 0 // opnieuw geschreven; dubbele berichten vallen weg op id
+		f.offset = 0 // rewritten; duplicate messages are dropped by id
 	}
 	if _, err := fh.Seek(f.offset, io.SeekStart); err != nil {
 		return
@@ -256,7 +256,7 @@ func (c *claudeReader) readFile(path string, f *ccFile, since time.Time) {
 	for {
 		line, err := r.ReadBytes('\n')
 		if err != nil {
-			return // een halve laatste regel lezen we de volgende keer
+			return // we read half a last line the next time
 		}
 		f.offset += int64(len(line))
 		var l ccLine
@@ -288,12 +288,12 @@ func (c *claudeReader) apply(f *ccFile, l *ccLine, since time.Time) {
 		f.project, f.cwd = baseName(l.Cwd), l.Cwd
 	}
 	if l.Entrypoint != "" {
-		f.app = appOf(l.Entrypoint) // de laatste telt: je kunt een sessie elders voortzetten
+		f.app = appOf(l.Entrypoint) // the last one counts: you can continue a session elsewhere
 	}
 	if f.started.IsZero() {
 		f.started = l.Timestamp
 	}
-	own := f.agent || !l.IsSidechain // oude versies zetten subagents in hetzelfde bestand
+	own := f.agent || !l.IsSidechain // old versions put subagents in the same file
 	if l.Type == "user" {
 		c.applyUser(f, l, own)
 		return
@@ -309,7 +309,7 @@ func (c *claudeReader) apply(f *ccFile, l *ccLine, since time.Time) {
 		id = l.UUID
 	}
 	if u := l.Message.Usage; u != nil && l.Message.Model != "<synthetic>" {
-		// Een antwoord staat verspreid over meerdere regels met hetzelfde id; de laatste telt.
+		// One answer is spread over several lines with the same id; the last one counts.
 		m := c.msgs[id]
 		if m == nil {
 			m = &ccMsg{at: l.Timestamp, project: f.project}
@@ -393,35 +393,35 @@ func (f *ccFile) activity() string {
 	}
 	switch f.tool {
 	case "Edit", "MultiEdit", "Write", "NotebookEdit":
-		return with(tr("Bewerkt", "Editing"))
+		return with(tr("Editing"))
 	case "Read":
-		return with(tr("Leest", "Reading"))
+		return with(tr("Reading"))
 	case "Bash", "PowerShell":
 		if f.arg != "" {
 			return f.arg
 		}
-		return tr("Voert een opdracht uit", "Running a command")
+		return tr("Running a command")
 	case "Grep", "Glob", "LS", "LSP", "ToolSearch":
-		return tr("Zoekt in de code", "Searching the code")
+		return tr("Searching the code")
 	case "WebSearch", "WebFetch":
-		return tr("Zoekt op het web", "Searching the web")
+		return tr("Searching the web")
 	case "Agent", "Task":
-		return with(tr("Zet agent aan het werk:", "Delegating to"))
+		return with(tr("Delegating to"))
 	case "Skill":
-		return with(tr("Gebruikt skill", "Using skill"))
+		return with(tr("Using skill"))
 	case "AskUserQuestion", "ExitPlanMode":
-		return tr("Heeft een vraag voor je", "Has a question for you")
+		return tr("Has a question for you")
 	case "TodoWrite", "TaskCreate", "TaskUpdate":
-		return tr("Werkt het plan bij", "Updating the plan")
+		return tr("Updating the plan")
 	case "text":
-		return tr("Schrijft een antwoord", "Writing a reply")
+		return tr("Writing a reply")
 	case "", "thinking", "redacted_thinking":
-		return tr("Denkt na", "Thinking")
+		return tr("Thinking")
 	}
 	if p := strings.Split(f.tool, "__"); len(p) >= 3 && p[0] == "mcp" {
-		return tr("Gebruikt ", "Using ") + strings.ReplaceAll(p[1], "_", " ")
+		return tr("Using ") + strings.ReplaceAll(p[1], "_", " ")
 	}
-	return tr("Gebruikt ", "Using ") + f.tool
+	return tr("Using ") + f.tool
 }
 
 func (f *ccFile) tokens() (n int64) {
@@ -433,7 +433,7 @@ func (f *ccFile) tokens() (n int64) {
 
 var reDate = regexp.MustCompile(`^\d{6,}$`)
 
-// modelName maakt van "claude-opus-5-5-20260101" de naam "Opus 5.5".
+// modelName turns "claude-opus-5-5-20260101" into the name "Opus 5.5".
 func modelName(m string) string {
 	var name, num []string
 	for _, p := range strings.Split(strings.TrimPrefix(m, "claude-"), "-") {
@@ -507,7 +507,7 @@ func (c *claudeReader) summarize(now time.Time) []Metric {
 		return m[name]
 	}
 	var day, week, out, cache int64
-	mainName := tr("Hoofdsessie", "Main session")
+	mainName := tr("Main session")
 	for _, m := range c.msgs {
 		n := m.tokens()
 		week += n
@@ -600,23 +600,23 @@ func (c *claudeReader) summarize(now time.Time) []Metric {
 	list := func(id, label, text, empty string, rows []Row) Metric {
 		return Metric{ID: id, Group: group, Label: label, Kind: "list", Text: text, Empty: empty, Rows: rows}
 	}
-	nothing := tr("Vandaag nog niets gebruikt", "Nothing used today yet")
+	nothing := tr("Nothing used today yet")
 	return []Metric{
-		list("claude.live", tr("Wie werkt waaraan", "Who is working on what"), itoa(nSessions+nAgents)+tr(" bezig", " working"), tr("Geen actieve sessies", "No active sessions"), live),
-		list("claude.agents", tr("Tokens per agent", "Tokens by agent"), tr("vandaag", "today"), nothing, bars(top(agents, byTokens), agentSub)),
-		list("claude.skills", tr("Skills", "Skills"), tr("vandaag", "today"), tr("Vandaag nog geen skills gebruikt", "No skills used today yet"), skillRows),
-		list("claude.models", tr("Tokens per model", "Tokens by model"), tr("vandaag", "today"), nothing, bars(top(models, byTokens), none)),
-		list("claude.projects", tr("Tokens per project", "Tokens by project"), tr("vandaag", "today"), nothing, bars(top(projects, byTokens), none)),
-		tok("claude.today", tr("Tokens vandaag", "Tokens today"), day),
-		tok("claude.output", tr("Output vandaag", "Output today"), out),
-		tok("claude.cache", tr("Uit cache vandaag", "From cache today"), cache),
-		tok("claude.week", tr("Tokens 7 dagen", "Tokens 7 days"), week),
-		count("claude.nagents", tr("Subagents bezig", "Subagents working"), float64(nAgents)),
-		count("claude.nsessions", tr("Sessies bezig", "Sessions working"), float64(nSessions)),
+		list("claude.live", tr("Who is working on what"), itoa(nSessions+nAgents)+tr(" working"), tr("No active sessions"), live),
+		list("claude.agents", tr("Tokens by agent"), tr("today"), nothing, bars(top(agents, byTokens), agentSub)),
+		list("claude.skills", tr("Skills"), tr("today"), tr("No skills used today yet"), skillRows),
+		list("claude.models", tr("Tokens by model"), tr("today"), nothing, bars(top(models, byTokens), none)),
+		list("claude.projects", tr("Tokens by project"), tr("today"), nothing, bars(top(projects, byTokens), none)),
+		tok("claude.today", tr("Tokens today"), day),
+		tok("claude.output", tr("Output today"), out),
+		tok("claude.cache", tr("From cache today"), cache),
+		tok("claude.week", tr("Tokens 7 days"), week),
+		count("claude.nagents", tr("Subagents working"), float64(nAgents)),
+		count("claude.nsessions", tr("Sessions working"), float64(nSessions)),
 	}
 }
 
-// openable zoekt een sessie die nu in de lijst staat en die je kunt openen.
+// openable finds a session that is in the list now and that can be opened.
 func (c *claudeReader) openable(id string) (app, dir string, ok bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -636,9 +636,9 @@ func (c *claudeReader) openable(id string) (app, dir string, ok bool) {
 	return "", "", false
 }
 
-// permission meldt of een sessie nog op toestemming wacht, en sinds wanneer. De hook vertelt alleen dat
-// Claude het vroeg. Het antwoord zien we pas aan de eerste nieuwe regel van wie het vroeg: de sessie zelf
-// of een subagent. Keur je iets goed dat lang duurt, dan blijft de melding dus staan tot het klaar is.
+// permission reports whether a session is still waiting for permission, and since when. The hook only tells
+// that Claude asked. We see the answer at the first new line of whoever asked: the session itself or a
+// subagent. So if you approve something that takes long, the message stays until it is done.
 func (c *claudeReader) permission(session string, files []*ccFile, now time.Time) (time.Time, bool) {
 	at, ok := c.asked[session]
 	return at, ok && now.Sub(at) < waitWindow && slices.ContainsFunc(files, func(f *ccFile) bool {
@@ -647,10 +647,10 @@ func (c *claudeReader) permission(session string, files []*ccFile, now time.Time
 	})
 }
 
-// stateOrder zet bovenaan wat op een antwoord wacht, zodat dat ook op een vol scherm te zien is.
+// stateOrder puts what needs an answer at the top, so that it is also visible on a full screen.
 var stateOrder = map[string]int{"ask": 0, "work": 1, "wait": 2}
 
-// live maakt de lijst van sessies met hun subagents eronder.
+// live makes the list of sessions with their subagents below them.
 func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 	rows = []Row{}
 	kids := map[string][]*ccFile{}
@@ -671,7 +671,7 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 		kids  []*ccFile
 		state string
 		at    time.Time
-		perm  bool // wacht op toestemming
+		perm  bool // waiting for permission
 	}
 	var items []item
 	for id, f := range mains {
@@ -719,7 +719,7 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 		if a.state != b.state {
 			return stateOrder[a.state] < stateOrder[b.state]
 		}
-		if a.state == "ask" { // wie het langst wacht eerst
+		if a.state == "ask" { // whoever has waited longest first
 			return a.at.Before(b.at)
 		}
 		return a.at.After(b.at)
@@ -735,11 +735,11 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 		act := f.activity()
 		switch {
 		case it.perm:
-			act = tr("Vraagt toestemming", "Asks for permission")
+			act = tr("Asks for permission")
 		case it.state == "wait":
-			act = tr("Wacht op jou", "Waiting for you")
+			act = tr("Waiting for you")
 		case f.finished:
-			act = tr("Wacht op subagents", "Waiting for subagents")
+			act = tr("Waiting for subagents")
 		}
 		title := f.custom
 		if title == "" {
@@ -765,7 +765,7 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 			}
 			r := Row{Name: kind, Sub: join(k.desc, k.activity()), Value: fmtTokens(k.tokens()), State: "work", Child: true, ID: main.ID, App: main.App}
 			if !working(k) {
-				r.State, r.Sub = "done", join(k.desc, tr("Klaar", "Done"))
+				r.State, r.Sub = "done", join(k.desc, tr("Done"))
 			}
 			rows = append(rows, r)
 		}
@@ -773,7 +773,7 @@ func (c *claudeReader) live(now time.Time) (rows []Row, sessions, agents int) {
 	return
 }
 
-// status is "ok", "missing" of "" zolang de eerste keer inlezen nog bezig is.
+// status is "ok", "missing" or "" while the first read is still going on.
 func (c *claudeReader) status() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()

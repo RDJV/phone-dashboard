@@ -15,17 +15,17 @@ func TestVerify(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, err := range map[string]error{
-		"andere versie":       Verify(p, "1.2.4", sums, sig),
-		"andere bestanden":    Verify(p, "1.2.3", []byte("abd  phone-dashboard.exe\n"), sig),
-		"andere sleutel":      Verify(base64.StdEncoding.EncodeToString(other), "1.2.3", sums, sig),
-		"geen handtekening":   Verify(p, "1.2.3", sums, nil),
-		"onzin":               Verify(p, "1.2.3", sums, []byte("<html>")),
-		"geen publieke deel":  Verify("", "1.2.3", sums, sig),
-		"publieke deel stuk":  Verify("AAAA", "1.2.3", sums, sig),
-		"versie in bestanden": Verify(p, "1.2.3\nabc  phone-dashboard.exe", nil, sig),
+		"other version":      Verify(p, "1.2.4", sums, sig),
+		"other files":        Verify(p, "1.2.3", []byte("abd  phone-dashboard.exe\n"), sig),
+		"other key":          Verify(base64.StdEncoding.EncodeToString(other), "1.2.3", sums, sig),
+		"no signature":       Verify(p, "1.2.3", sums, nil),
+		"nonsense":           Verify(p, "1.2.3", sums, []byte("<html>")),
+		"no public part":     Verify("", "1.2.3", sums, sig),
+		"broken public part": Verify("AAAA", "1.2.3", sums, sig),
+		"version in files":   Verify(p, "1.2.3\nabc  phone-dashboard.exe", nil, sig),
 	} {
 		if err == nil {
-			t.Error(name, "wordt geaccepteerd")
+			t.Error(name, "is accepted")
 		}
 	}
 }

@@ -286,5 +286,9 @@
   "Last few minutes": "Ultimi minuti",
   "Last hour": "Ultima ora",
   "Last 24 hours": "Ultime 24 ore",
-  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Le metriche grandi hanno un grafico. Per questo l’app continua a misurare ogni 10 secondi, anche senza schermi collegati. Il grafico ricomincia quando l’app si riavvia."
+  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Le metriche grandi hanno un grafico. Per questo l’app continua a misurare ogni 10 secondi, anche senza schermi collegati. Il grafico ricomincia quando l’app si riavvia.",
+  "Mint": "Menta",
+  "Terracotta": "Terracotta",
+  "Amber": "Ambra",
+  "Violet": "Viola"
 }

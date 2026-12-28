@@ -14,9 +14,9 @@ import (
 	"time"
 )
 
-// De abonnementslimieten (5 uur en week) staan niet in de sessiebestanden. We vragen ze
-// op met het eigen commando van Claude Code: claude -p "/usage". Dat roept geen model aan
-// en kost geen tokens. Aanmelden regelt Claude Code zelf; wij lezen geen inloggegevens.
+// The limits of the subscription (5 hours and week) are not in the session files. We ask for them
+// with Claude Code's own command: claude -p "/usage". That calls no model and costs no
+// tokens. Claude Code handles signing in itself; we do not read any credentials.
 const (
 	usageEvery = 5 * time.Minute
 	usageRetry = 10 * time.Minute
@@ -43,19 +43,19 @@ type usageState int
 const (
 	usageWaiting usageState = iota
 	usageOK
-	usageNoClaude // programma niet gevonden
-	usageNoPlan   // geen abonnement, of niet aangemeld
-	usageOld      // versie kent de opties niet
+	usageNoClaude // program not found
+	usageNoPlan   // no subscription, or not signed in
+	usageOld      // this version does not know the options
 	usageFailed
 )
 
 type usageClient struct {
-	wanted func() bool // staat er een limiet op een scherm?
+	wanted func() bool // is a limit shown on a screen?
 
 	mu    sync.Mutex
 	busy  bool
-	last  time.Time // laatste poging
-	at    time.Time // laatste geslaagde meting
+	last  time.Time // last attempt
+	at    time.Time // last successful measurement
 	state usageState
 	rows  []limitRow
 }
@@ -67,7 +67,7 @@ func (u *usageClient) metrics(now time.Time) []Metric {
 	if u.state != usageOK {
 		wait = usageRetry
 	}
-	for _, r := range u.rows { // na een reset klopt het percentage niet meer
+	for _, r := range u.rows { // after a reset the percentage is no longer right
 		if !r.ResetsAt.IsZero() && now.After(r.ResetsAt.Add(20*time.Second)) {
 			wait = time.Minute
 		}
@@ -93,15 +93,15 @@ func (u *usageClient) metrics(now time.Time) []Metric {
 func (s usageState) text() string {
 	switch s {
 	case usageNoClaude:
-		return tr("Claude Code niet gevonden", "Claude Code not found")
+		return tr("Claude Code not found")
 	case usageNoPlan:
-		return tr("Claude Code meldt geen abonnementslimieten", "Claude Code reports no plan limits")
+		return tr("Claude Code reports no plan limits")
 	case usageOld:
-		return tr("Werk Claude Code bij", "Update Claude Code")
+		return tr("Update Claude Code")
 	case usageFailed:
-		return tr("Ophalen mislukt", "Could not fetch")
+		return tr("Could not fetch")
 	}
-	return tr("Wordt opgehaald", "Fetching")
+	return tr("Fetching")
 }
 
 func resetText(t, now time.Time) string {
@@ -111,10 +111,9 @@ func resetText(t, now time.Time) string {
 	t = t.Local().Round(time.Minute)
 	clock := t.Format("15:04")
 	if startOfDay(t) != startOfDay(now) {
-		nl := []string{"zo", "ma", "di", "wo", "do", "vr", "za"}
-		clock = tr(nl[t.Weekday()], t.Format("Mon")) + " " + clock
+		clock = tr(t.Format("Mon")) + " " + clock
 	}
-	return tr("reset ", "resets ") + clock
+	return tr("resets ") + clock
 }
 
 func limitMetrics(rows []limitRow, state usageState, now time.Time) []Metric {
@@ -126,9 +125,9 @@ func limitMetrics(rows []limitRow, state usageState, now time.Time) []Metric {
 		}
 		return m
 	}
-	session := one("claude.limit.session", tr("5-uurslimiet", "5-hour limit"))
-	week := one("claude.limit.week", tr("Weeklimiet", "Weekly limit"))
-	list := Metric{ID: "claude.limits", Group: group, Label: tr("Limieten", "Limits"), Kind: "list", Empty: state.text(), Rows: []Row{}}
+	session := one("claude.limit.session", tr("5-hour limit"))
+	week := one("claude.limit.week", tr("Weekly limit"))
+	list := Metric{ID: "claude.limits", Group: group, Label: tr("Limits"), Kind: "list", Empty: state.text(), Rows: []Row{}}
 	var scoped []Metric
 	for _, r := range rows {
 		if !r.ResetsAt.IsZero() && now.After(r.ResetsAt) {
@@ -160,7 +159,7 @@ func limitMetrics(rows []limitRow, state usageState, now time.Time) []Metric {
 	return append([]Metric{session, week, list}, scoped...)
 }
 
-// parseUsage zoekt het gestructureerde rapport in de uitvoer van stream-json.
+// parseUsage finds the structured report in the output of stream-json.
 func parseUsage(out string) ([]limitRow, usageState) {
 	sc := bufio.NewScanner(strings.NewReader(out))
 	sc.Buffer(nil, 1<<24)
@@ -178,7 +177,7 @@ func parseUsage(out string) ([]limitRow, usageState) {
 		var rows []limitRow
 		for _, raw := range l.Report.RateLimits.Limits {
 			var r limitRow
-			if json.Unmarshal(raw, &r) == nil { // een onbekende regel mag de rest niet breken
+			if json.Unmarshal(raw, &r) == nil { // an unknown line must not break the rest
 				rows = append(rows, r)
 			}
 		}
@@ -196,12 +195,12 @@ func fetchUsage() ([]limitRow, usageState) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	// safe-mode: geen hooks, plugins, MCP-servers of CLAUDE.md van de gebruiker starten.
+	// safe mode: do not start hooks, plugins, MCP servers or CLAUDE.md of the user.
 	c := exec.CommandContext(ctx, bin, "-p", "/usage", "--output-format", "stream-json", "--verbose", "--safe-mode", "--no-session-persistence")
 	c.WaitDelay = 2 * time.Second
 	c.Dir = claudeWorkDir()
 	for _, e := range os.Environ() {
-		// Met een API-sleutel kijkt Claude Code niet naar het abonnement.
+		// With an API key, Claude Code does not look at the subscription.
 		if !strings.HasPrefix(e, "ANTHROPIC_API_KEY=") && !strings.HasPrefix(e, "CLAUDECODE=") {
 			c.Env = append(c.Env, e)
 		}
@@ -220,8 +219,8 @@ func fetchUsage() ([]limitRow, usageState) {
 	return parseUsage(string(out))
 }
 
-// claudeWorkDir is een eigen, lege map. De tijdelijke map kan van iedereen zijn, en Claude Code kan
-// instellingen lezen uit de map waarin het start.
+// claudeWorkDir is an empty folder of our own. The temporary folder may belong to anyone, and Claude Code
+// can read settings from the folder it starts in.
 func claudeWorkDir() string {
 	if d, err := os.UserCacheDir(); err == nil {
 		d = filepath.Join(appDir(d), "claude")
@@ -232,8 +231,8 @@ func claudeWorkDir() string {
 	return os.TempDir()
 }
 
-// findClaude zoekt het programma: op het PATH, op de vaste installatieplek, of het
-// exemplaar dat in de VS Code-extensie zit.
+// findClaude looks for the program: on the PATH, in the usual install location, or the
+// copy inside the VS Code extension.
 func findClaude() string {
 	if p := tools.find("claude"); p != "" {
 		return p

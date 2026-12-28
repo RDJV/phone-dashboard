@@ -16,7 +16,7 @@ import (
 
 const testAddr = "C0:FF:EE:00:00:01"
 
-// fakeRadio geeft bij elke oproep de kant van het toestel terug op het kanaal.
+// fakeRadio returns the device's side on the channel at every call.
 func fakeRadio(paired ...string) (*btRadio, chan net.Conn, *atomic.Int32) {
 	calls, dialed := make(chan net.Conn, 10), new(atomic.Int32)
 	return &btRadio{
@@ -36,12 +36,12 @@ func fakeRadio(paired ...string) (*btRadio, chan net.Conn, *atomic.Int32) {
 	}, calls, dialed
 }
 
-// btApp is een app met een toestel dat via Bluetooth hoort te verbinden.
+// btApp is an app with a device that should connect over Bluetooth.
 func btApp(t *testing.T, radio *btRadio, usb func(string) bool) *App {
 	t.Helper()
 	a, _, _ := localApp(t)
 	a.cfg.set("abc", DeviceConfig{Serial: "s", Name: "Test", Enabled: true, Items: []Item{}, Rotate: 42, Bluetooth: testAddr})
-	a.cfg.set("ander", DeviceConfig{Serial: "x", Name: "Ander", Items: []Item{}, Rotate: 7})
+	a.cfg.set("other", DeviceConfig{Serial: "x", Name: "Other", Items: []Item{}, Rotate: 7})
 	a.bt = newBluetooth(a.cfg, radio, a.displayRoutes(), usb)
 	a.bt.retry = time.Millisecond
 	ctx, stop := context.WithCancel(context.Background())
@@ -52,7 +52,7 @@ func btApp(t *testing.T, radio *btRadio, usb func(string) bool) *App {
 		select {
 		case <-done:
 		case <-time.After(5 * time.Second):
-			t.Error("Bluetooth stopt niet")
+			t.Error("Bluetooth does not stop")
 		}
 	})
 	return a
@@ -68,12 +68,12 @@ func pickUp(t *testing.T, calls chan net.Conn) net.Conn {
 		t.Cleanup(func() { c.Close() })
 		return c
 	case <-time.After(5 * time.Second):
-		t.Fatal("de computer verbindt niet")
+		t.Fatal("the computer does not connect")
 		return nil
 	}
 }
 
-// phoneAsk stelt een vraag zoals Http.java dat doet.
+// phoneAsk asks a question the way Http.java does.
 func phoneAsk(t *testing.T, c net.Conn, br *bufio.Reader, method, path string) (int, string) {
 	t.Helper()
 	if _, err := io.WriteString(c, method+" "+path+" HTTP/1.1\r\nHost: localhost:8765\r\nX-Dashboard: 1\r\nContent-Length: 0\r\n\r\n"); err != nil {
@@ -99,30 +99,30 @@ func eventually(t *testing.T, what string, f func() bool) {
 	}
 }
 
-// Via Bluetooth is er niet meer bereikbaar dan via de kabel, en alleen het eigen scherm.
+// Over Bluetooth nothing more can be reached than over the cable, and only the device's own screen.
 func TestBluetoothReach(t *testing.T) {
 	radio, calls, _ := fakeRadio(testAddr)
 	a := btApp(t, radio, noUSB)
 	c := pickUp(t, calls)
 	br := bufio.NewReader(c)
-	if code, body := phoneAsk(t, c, br, "GET", "/d/bluetooth?venster"); code != 200 || !strings.Contains(body, "<title>Dashboard</title>") {
-		t.Errorf("scherm: %d", code)
+	if code, body := phoneAsk(t, c, br, "GET", "/d/bluetooth?window"); code != 200 || !strings.Contains(body, "<title>Dashboard</title>") {
+		t.Errorf("screen: %d", code)
 	}
-	for _, id := range []string{"bluetooth", "ander", "abc"} {
+	for _, id := range []string{"bluetooth", "other", "abc"} {
 		code, body := phoneAsk(t, c, br, "GET", "/stats/"+id)
 		var got struct{ Rotate int }
 		if json.Unmarshal([]byte(body), &got); code != 200 || got.Rotate != 42 {
-			t.Errorf("%s: %d, wisseltijd %d", id, code, got.Rotate)
+			t.Errorf("%s: %d, rotate %d", id, code, got.Rotate)
 		}
 	}
 	read, write := settingsAPI(t)
 	for _, r := range append(read, write...) {
 		if code, _ := phoneAsk(t, c, br, r[0], r[1]); code != http.StatusNotFound {
-			t.Errorf("%s %s via Bluetooth: %d", r[0], r[1], code)
+			t.Errorf("%s %s over Bluetooth: %d", r[0], r[1], code)
 		}
 	}
 	if open, _ := a.bt.status("abc"); !open {
-		t.Error("hoort als verbonden te gelden")
+		t.Error("should count as connected")
 	}
 }
 
@@ -132,26 +132,26 @@ func TestBluetoothReconnects(t *testing.T) {
 	pickUp(t, calls).Close()
 	c := pickUp(t, calls)
 	if code, _ := phoneAsk(t, c, bufio.NewReader(c), "GET", "/stats/x"); code != 200 {
-		t.Error("na opnieuw verbinden:", code)
+		t.Error("after connecting again:", code)
 	}
-	// Uitzetten verbreekt de verbinding meteen.
+	// Turning it off closes the connection at once.
 	d, _ := a.cfg.get("abc")
 	d.Enabled = false
 	a.cfg.set("abc", d)
 	a.bt.refresh()
 	if _, err := c.Read(make([]byte, 1)); err != io.EOF {
-		t.Error("na uitzetten:", err)
+		t.Error("after turning off:", err)
 	}
-	eventually(t, "geldt nog als verbonden", func() bool { open, _ := a.bt.status("abc"); return !open })
+	eventually(t, "still counts as connected", func() bool { open, _ := a.bt.status("abc"); return !open })
 }
 
 func TestBluetoothNeverCallsUnpaired(t *testing.T) {
 	radio, _, dialed := fakeRadio("C0:FF:EE:00:00:02")
 	a := btApp(t, radio, noUSB)
-	eventually(t, "geen uitleg over koppelen", func() bool { _, err := a.bt.status("abc"); return err != "" })
+	eventually(t, "no explanation about pairing", func() bool { _, err := a.bt.status("abc"); return err != "" })
 	time.Sleep(20 * time.Millisecond)
 	if n := dialed.Load(); n != 0 {
-		t.Errorf("%d keer gebeld", n)
+		t.Errorf("called %d times", n)
 	}
 }
 
@@ -162,7 +162,7 @@ func TestUSBGoesFirst(t *testing.T) {
 	a := btApp(t, radio, func(string) bool { return cable.Load() })
 	time.Sleep(20 * time.Millisecond)
 	if dialed.Load() != 0 {
-		t.Error("belt terwijl de kabel erin zit")
+		t.Error("calls while the cable is plugged in")
 	}
 	cable.Store(false)
 	a.bt.refresh()
@@ -170,7 +170,7 @@ func TestUSBGoesFirst(t *testing.T) {
 	cable.Store(true)
 	a.bt.refresh()
 	if _, err := c.Read(make([]byte, 1)); err != io.EOF {
-		t.Error("met de kabel erin:", err)
+		t.Error("with the cable plugged in:", err)
 	}
 }
 
@@ -198,13 +198,13 @@ func TestBluetoothSettings(t *testing.T) {
 		t.Error(b)
 	}
 	for body, want := range map[string]int{
-		"{": 400, `{"addr":"x"}`: 404, `{"addr":"C0:FF:EE:00:00:09"}`: 404, `{"addr":"` + testAddr + `","id":"weg"}`: 404,
+		"{": 400, `{"addr":"x"}`: 404, `{"addr":"C0:FF:EE:00:00:09"}`: 404, `{"addr":"` + testAddr + `","id":"gone"}`: 404,
 	} {
 		if got := do("POST", "/api/bluetooth", body); got != want {
 			t.Errorf("%s: %d", body, got)
 		}
 	}
-	// Een nieuw toestel zonder USB.
+	// A new device without USB.
 	if got := do("POST", "/api/bluetooth", `{"addr":"`+testAddr+`"}`); got != 204 {
 		t.Fatal(got)
 	}
@@ -212,14 +212,14 @@ func TestBluetoothSettings(t *testing.T) {
 	if d := saved(own); d.Bluetooth != testAddr || d.Name != "Tablet" || !d.Enabled || d.Items != nil {
 		t.Errorf("%+v", d)
 	}
-	// Bij een bekend toestel gezet, verhuist het adres; een toestel hoort bij een scherm.
+	// Set on a known device, the address moves; a device belongs to one screen.
 	if got := do("POST", "/api/bluetooth", `{"addr":"`+testAddr+`","id":"abc"}`); got != 204 {
 		t.Fatal(got)
 	}
 	if d := saved("abc"); d.Bluetooth != testAddr || d.Serial != "s" || d.Name != "Test" || saved(own).Bluetooth != "" {
 		t.Errorf("%+v", d)
 	}
-	// Andere instellingen bewaren laat Bluetooth staan.
+	// Saving other settings leaves Bluetooth alone.
 	if got := do("PUT", "/api/device/abc", `{"name":"Nieuw","enabled":true,"items":[]}`); got != 204 {
 		t.Fatal(got)
 	}
@@ -227,7 +227,7 @@ func TestBluetoothSettings(t *testing.T) {
 		t.Errorf("%+v", d)
 	}
 	if got := do("DELETE", "/api/device/abc/bluetooth", ""); got != 204 || saved("abc").Bluetooth != "" || saved("abc").Name != "Nieuw" {
-		t.Errorf("loskoppelen: %d %+v", got, saved("abc"))
+		t.Errorf("disconnecting: %d %+v", got, saved("abc"))
 	}
 }
 
@@ -248,7 +248,7 @@ func TestBluetoothHelpers(t *testing.T) {
 	h := newServer(a.settingsRoutes()).Handler
 	post := func(path string) int { return ask(h, "POST", "localhost:8790", path, "1").Code }
 	if got := post("/api/bluetooth/settings"); got != http.StatusNotImplemented {
-		t.Errorf("zonder Bluetooth: %d", got)
+		t.Errorf("without Bluetooth: %d", got)
 	}
 	opened := ""
 	a.opener.url = func(u string) error { opened = u; return nil }
@@ -258,9 +258,9 @@ func TestBluetoothHelpers(t *testing.T) {
 	}
 	a.bt.radio.paired = func() ([]btDevice, error) { return nil, errNoAccess }
 	if b := ask(h, "GET", "localhost:8790", "/api/bluetooth", "").Body.String(); !strings.Contains(b, `"devices":[]`) || !strings.Contains(b, btAdvice(errNoAccess)[:20]) {
-		t.Error("zonder toestemming:", b)
+		t.Error("without permission:", b)
 	}
-	// Installeren kan alleen op een toestel dat aan de kabel hangt.
+	// Installing only works on a device that is on the cable.
 	if err := a.phones.installApp(context.Background(), "abc", []byte("x")); err != errNoCable {
 		t.Error(err)
 	}

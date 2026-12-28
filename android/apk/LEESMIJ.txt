@@ -1,2 +1,0 @@
-android/bouw.sh zet hier phone-dashboard.apk neer. Het pc-programma neemt die mee en kan hem via de
-kabel op een toestel installeren. Zonder dat bestand bouwt het programma ook, maar dan zonder die knop.

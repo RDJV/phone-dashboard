@@ -21,12 +21,12 @@ func TestWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(a.Bytes(), b.Bytes()) {
-		t.Error("twee keer hetzelfde geeft een ander bestand")
+		t.Error("the same input twice gives a different file")
 	}
 	for _, s := range []string{"FileDescription", appName, "1.2.3", "APP"} {
 		w, _ := binary.Append(nil, binary.LittleEndian, utf16.Encode([]rune(s)))
 		if !bytes.Contains(a.Bytes(), w) {
-			t.Errorf("%q ontbreekt", s)
+			t.Errorf("%q is missing", s)
 		}
 	}
 }

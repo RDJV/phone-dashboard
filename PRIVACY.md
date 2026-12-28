@@ -1,6 +1,6 @@
 # Privacy
 
-*Last changed: 28 December 2026. [Nederlandse versie hieronder](#privacy-nederlands).*
+*Last changed: 28 December 2026.*
 
 This statement covers the Android app **Phone Dashboard** and the program with the same name for Windows, Mac
 and Linux.
@@ -44,51 +44,3 @@ delete the folder that the README mentions.
 
 Open an issue at <https://github.com/RDJV/phone-dashboard/issues>, or use the contact address on the Google Play
 page. Issues are public, so do not put personal data in them.
-
----
-
-# Privacy (Nederlands)
-
-Deze verklaring gaat over de Android-app **Phone Dashboard** en het programma met dezelfde naam voor Windows, Mac en
-Linux.
-
-**Kort gezegd: we verzamelen niets.** Er is geen account, geen reclame, geen tracking en geen server van ons.
-
-## De Android-app
-
-- De app toont een scherm dat je eigen computer stuurt via een versleutelde Bluetooth-verbinding.
-- De app heeft geen toestemming voor internet en kan dus niets naar ons of naar anderen op internet sturen.
-- De app bewaart niet wat hij toont, en leest geen contacten, foto's, locatie of andere gegevens op je telefoon.
-- Naar je computer gaan alleen verzoeken om het volgende scherm, en welke sessie je aantikt om te openen.
-- **Apparaten in de buurt (Bluetooth):** Android vraagt hier toestemming voor, zodat je computer kan verbinden. De
-  app gebruikt het nergens anders voor.
-- Het voorbeeld in de app gebruikt verzonnen cijfers.
-
-## Het programma op je computer
-
-- Het leest de metingen van de computer en, als je Claude Code gebruikt, de sessiebestanden daarvan. Dat blijft op je
-  computer en gaat alleen naar de schermen die je zelf aansluit.
-- Je instellingen en een logboek staan op je eigen computer. In de README staat waar.
-- Zet je aan dat het meldt wanneer Claude toestemming vraagt, dan komt er een hook in de instellingen van Claude Code
-  op je computer. Die bewaart welke sessie het vroeg en wanneer, niet waarvoor. Uitzetten haalt beide weg.
-- Het gebruikt internet voor twee dingen: om `adb` van Google te downloaden, als je op de knop daarvoor klikt, en om
-  GitHub naar de nieuwste versie te vragen, bij het starten en een keer per dag. Het stuurt niets over jou of je
-  computer mee, maar GitHub ziet wel je IP-adres. Je zet dit uit bij App-instellingen. Een nieuwe versie downloadt het
-  alleen als je op Bijwerken klikt.
-- Voor de abonnementslimieten start het Claude Code op je computer, en dat maakt zelf contact met Anthropic.
-
-## Anderen
-
-Installeer je de app via Google Play of download je hem van GitHub, dan verwerkt Google of GitHub daar gegevens over
-volgens het eigen privacybeleid. Heb je in Android het delen van diagnostische gegevens aangezet, dan kan Google ons
-anonieme crashrapporten tonen.
-
-## Je gegevens verwijderen
-
-We hebben geen gegevens over je. Verwijder de app om hem van je telefoon te halen. De instellingen op je computer
-verwijder je door de map te wissen die in de README staat.
-
-## Vragen
-
-Open een issue op <https://github.com/RDJV/phone-dashboard/issues> of gebruik het contactadres op de pagina in Google
-Play. Issues zijn openbaar, dus zet er geen persoonlijke gegevens in.

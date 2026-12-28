@@ -286,5 +286,9 @@
   "Last few minutes": "Siste minutter",
   "Last hour": "Siste time",
   "Last 24 hours": "Siste 24 timer",
-  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Store målinger får en graf. Derfor måler appen videre hvert 10. sekund, også når ingen skjerm er tilkoblet. Grafen begynner på nytt når appen starter på nytt."
+  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Store målinger får en graf. Derfor måler appen videre hvert 10. sekund, også når ingen skjerm er tilkoblet. Grafen begynner på nytt når appen starter på nytt.",
+  "Mint": "Mint",
+  "Terracotta": "Terrakotta",
+  "Amber": "Rav",
+  "Violet": "Fiolett"
 }

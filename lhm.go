@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// LibreHardwareMonitor levert op Windows wat zonder adminrechten niet te lezen is,
-// zoals CPU-temperatuur en ventilatoren. We lezen zijn ingebouwde webserver uit.
+// On Windows, LibreHardwareMonitor provides what cannot be read without admin rights,
+// such as CPU temperature and fans. We read its built-in web server.
 const lhmURL = "http://localhost:8085/data.json"
 
 type lhmNode struct {
@@ -28,8 +28,8 @@ type lhmClient struct {
 	active bool
 }
 
-// metrics geeft de laatste stand en ververst op de achtergrond, zodat een
-// ontbrekende LibreHardwareMonitor de rest niet vertraagt.
+// metrics returns the latest state and refreshes in the background, so that a missing
+// LibreHardwareMonitor does not slow down the rest.
 func (c *lhmClient) metrics() ([]Metric, *Metric) {
 	if !useLHM {
 		return nil, nil
@@ -77,16 +77,16 @@ func parseLHM(root lhmNode) (ms []Metric, cpu *Metric) {
 	walk = func(n lhmNode, path []string) {
 		if m := lhmValue.FindStringSubmatch(n.Value); m != nil && len(path) >= 2 {
 			v, _ := strconv.ParseFloat(strings.Replace(m[1], ",", ".", 1), 64)
-			hw := path[len(path)-2] // ouder is de soort ("Temperatures"), daarboven de hardware
+			hw := path[len(path)-2] // the parent is the kind ("Temperatures"), above that the hardware
 			id := n.SensorId
 			if id == "" {
 				id = strings.Join(append(path[1:], n.Text), "/")
 			}
-			x := Metric{ID: "lhm." + id, Group: tr("Sensoren: ", "Sensors: ") + hw, Label: n.Text, Unit: m[2], Value: num(v)}
+			x := Metric{ID: "lhm." + id, Group: tr("Sensors: ") + hw, Label: n.Text, Unit: m[2], Value: num(v)}
 			if m[2] == "°C" {
 				x = tempMetric(x.ID, x.Group, x.Label, v)
 				if strings.Contains(n.Text, "Tctl") || n.Text == "CPU Package" {
-					t := tempMetric("cpu.temp", "CPU", tr("CPU temperatuur", "CPU temperature"), v)
+					t := tempMetric("cpu.temp", "CPU", tr("CPU temperature"), v)
 					cpu = &t
 				}
 			}

@@ -1,44 +1,43 @@
 #!/usr/bin/env bash
-# Werkt een echt programma bij, op Windows (Git Bash) of een Mac: eerst naar een versie die niet start,
-# dan moet de oude terugkomen, en daarna naar een goede. Het gebruikt een kopie van de code met een
-# eigen sleutel, een eigen webserver en andere poorten, dus een lopend programma merkt er niets van.
-# Op een Mac moet ./build.sh al gedraaid hebben.
+# Updates a real program, on Windows (Git Bash) or a Mac: first to a version that does not start, after which
+# the old one must come back, and then to a good one. It uses a copy of the code with a key, a web server and
+# ports of its own, so a program that is running does not notice. On a Mac, run ./build.sh first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-HIER=$PWD
+HERE=$PWD
 export CGO_ENABLED=0
 T=$(mktemp -d)
-export CLAUDE_CONFIG_DIR=$T/claude # blijf van de echte instellingen van Claude Code af
+export CLAUDE_CONFIG_DIR=$T/claude # leave the real settings of Claude Code alone
 U=http://localhost:8890
 WEB=
 case $(uname -s) in
     MINGW* | MSYS*) mac= ;;
     Darwin) mac=1 ;;
-    *) echo "Alleen voor Windows en Mac; op Linux werkt het programma zichzelf niet bij." >&2; exit 1 ;;
+    *) echo "For Windows and Mac only; on Linux the program does not update itself." >&2; exit 1 ;;
 esac
-opruimen() {
+cleanup() {
     curl -s -o /dev/null -X POST -H 'X-Dashboard: 1' "$U/api/quit" || true
     if [[ -n $WEB ]]; then kill "$WEB" 2>/dev/null || true; fi
     for _ in {1..20}; do rm -rf "$T" 2>/dev/null && return; sleep 0.5; done
 }
-trap opruimen EXIT
-fout() {
-    echo "FOUT: $1" >&2
-    cat "$T/instellingen/log.txt" >&2 || true
+trap cleanup EXIT
+fail() {
+    echo "FAILED: $1" >&2
+    cat "$T/settings/log.txt" >&2 || true
     exit 1
 }
-staat() { # staat <versie> <tekst in de toestand>: wacht tot het programma dit meldt
+state() { # state <version> <text in the state>: waits until the program reports this
     for _ in {1..150}; do
-        antwoord=$(curl -s --max-time 2 "$U/api/state" || true)
-        [[ $antwoord == *"\"version\":\"$1\""* && $antwoord == *"$2"* ]] && return
+        answer=$(curl -s --max-time 2 "$U/api/state" || true)
+        [[ $answer == *"\"version\":\"$1\""* && $answer == *"$2"* ]] && return
         sleep 0.4
     done
-    fout "versie $1 met $2 komt niet; laatste: $(grep -o '"update":{[^}]*}' <<<"$antwoord" || true)"
+    fail "version $1 with $2 does not come; last: $(grep -o '"update":{[^}]*}' <<<"$answer" || true)"
 }
-vraag() { curl -fsS -X POST -H 'X-Dashboard: 1' "$U/api/$1"; }
+post() { curl -fsS -X POST -H 'X-Dashboard: 1' "$U/api/$1"; }
 
-mkdir -p "$T/code" "$T/releases" "$T/instellingen" "$T/plek" "$T/web"
-tar cf - --exclude=./dist --exclude=./dist.new --exclude=./.git --exclude=./android/uit . | tar xf - -C "$T/code"
+mkdir -p "$T/code" "$T/releases" "$T/settings" "$T/place" "$T/web"
+tar cf - --exclude=./dist --exclude=./dist.new --exclude=./.git --exclude=./android/out . | tar xf - -C "$T/code"
 cat >"$T/web/main.go" <<'G'
 package main
 
@@ -59,67 +58,67 @@ func main() {
 G
 go build -o "$T/web/web.exe" "$T/web/main.go"
 cd "$T/code"
-go run ./tools/sign -new ../sleutel
-vervang() { # vervang <bestand> <wat> <waardoor>
-    grep -qF "$2" "$1" || fout "$2 staat niet meer in $1"
+go run ./tools/sign -new ../key
+replace() { # replace <file> <what> <by what>
+    grep -qF "$2" "$1" || fail "$2 is no longer in $1"
     sed -i.bak "s|${2//\*/\\*}|$3|" "$1"
 }
-vervang update.go "https://github.com/RDJV/phone-dashboard/releases" "http://localhost:8898/releases"
-vervang update.go "45*time.Second" "10*time.Second"
-vervang main.go "firstSettingsPort = 8790" "firstSettingsPort = 8890"
-vervang main.go "firstDisplayPort  = 8765" "firstDisplayPort  = 8865"
+replace update.go "https://github.com/RDJV/phone-dashboard/releases" "http://localhost:8898/releases"
+replace update.go "45*time.Second" "10*time.Second"
+replace main.go "firstSettingsPort = 8790" "firstSettingsPort = 8890"
+replace main.go "firstDisplayPort  = 8765" "firstDisplayPort  = 8865"
 
-bouw() { # bouw <versie>: zet het programma in $T/<versie>
+build() { # build <version>: puts the program in $T/<version>
     echo "$1" >VERSION
     mkdir -p "$T/$1"
     if [[ -n $mac ]]; then
-        ditto -x -k "$HIER/dist/mac/phone-dashboard-mac.zip" "$T/$1"
+        ditto -x -k "$HERE/dist/mac/phone-dashboard-mac.zip" "$T/$1"
         go build -o "$T/$1/Phone Dashboard.app/Contents/MacOS/phone-dashboard" .
     else
         go build -ldflags "-H windowsgui" -o "$T/$1/phone-dashboard.exe" .
     fi
 }
-geefuit() { # geefuit <versie>: maakt er een ondertekende release van
-    local d=$T/releases/v$1 bestand=phone-dashboard.exe
+publish() { # publish <version>: makes it a signed release
+    local d=$T/releases/v$1 file=phone-dashboard.exe
     mkdir -p "$d"
     if [[ -n $mac ]]; then
-        bestand=phone-dashboard-mac.zip
-        go run ./tools/pack "$d/$bestand" "$T/$1/Phone Dashboard.app"
+        file=phone-dashboard-mac.zip
+        go run ./tools/pack "$d/$file" "$T/$1/Phone Dashboard.app"
     else
-        cp "$T/$1/$bestand" "$d/"
+        cp "$T/$1/$file" "$d/"
     fi
-    (cd "$d" && if command -v sha256sum >/dev/null; then sha256sum "$bestand"; else shasum -a 256 "$bestand"; fi >SHA256SUMS)
-    go run ./tools/sign ../sleutel "$1" "../releases/v$1"
+    (cd "$d" && if command -v sha256sum >/dev/null; then sha256sum "$file"; else shasum -a 256 "$file"; fi >SHA256SUMS)
+    go run ./tools/sign ../key "$1" "../releases/v$1"
     echo "$1" >"$T/releases/latest"
 }
-bouw 1.0.0
-bouw 99.0.0
-# Deze komt door de proefstart, maar stopt daarna meteen.
-vervang main.go "if *showLicenses {" "if os.Exit(3); *showLicenses {"
-bouw 98.0.0
-geefuit 98.0.0
+build 1.0.0
+build 99.0.0
+# This one passes the trial start, but stops right after it.
+replace main.go "if *showLicenses {" "if os.Exit(3); *showLicenses {"
+build 98.0.0
+publish 98.0.0
 
 "$T/web/web.exe" "$T/releases" &
 WEB=$!
 for _ in {1..60}; do curl -s -o /dev/null http://localhost:8898/releases/latest && break; sleep 0.5; done
 if [[ -n $mac ]]; then
-    mv "$T/1.0.0/Phone Dashboard.app" "$T/plek/"
-    open -n "$T/plek/Phone Dashboard.app" --args -no-window -config "$T/instellingen/config.json"
+    mv "$T/1.0.0/Phone Dashboard.app" "$T/place/"
+    open -n "$T/place/Phone Dashboard.app" --args -no-window -config "$T/settings/config.json"
 else
-    cp "$T/1.0.0/phone-dashboard.exe" "$T/plek/mijn dashboard.exe" # een eigen naam moet blijven
-    "$T/plek/mijn dashboard.exe" -no-window -config "$(cygpath -m "$T/instellingen/config.json")" &
+    cp "$T/1.0.0/phone-dashboard.exe" "$T/place/my dashboard.exe" # a name of the user's own must stay
+    "$T/place/my dashboard.exe" -no-window -config "$(cygpath -m "$T/settings/config.json")" &
 fi
 
-staat 1.0.0 '"latest":"98.0.0"'
-vraag update
-staat 1.0.0 'did not start, so the previous one is back'
-echo "Een versie die niet start: de oude is terug."
+state 1.0.0 '"latest":"98.0.0"'
+post update
+state 1.0.0 'did not start, so the previous one is back'
+echo "A version that does not start: the old one is back."
 
-geefuit 99.0.0
-vraag update/check
-staat 1.0.0 '"latest":"99.0.0"'
-vraag update
-staat 99.0.0 '"busy":false'
-grep -q 'phone-dashboard 99.0.0; ' "$T/instellingen/log.txt" || fout "de nieuwe versie gebruikt andere instellingen"
-if [[ -z $mac && ! -e "$T/plek/mijn dashboard.exe" ]]; then fout "de naam is veranderd"; fi
-echo "Bijwerken werkt."
+publish 99.0.0
+post update/check
+state 1.0.0 '"latest":"99.0.0"'
+post update
+state 99.0.0 '"busy":false'
+grep -q 'phone-dashboard 99.0.0; ' "$T/settings/log.txt" || fail "the new version uses other settings"
+if [[ -z $mac && ! -e "$T/place/my dashboard.exe" ]]; then fail "the name has changed"; fi
+echo "Updating works."

@@ -13,13 +13,13 @@ const (
 	hasConsole = false
 	adbHint    = "winget install Google.PlatformTools"
 
-	// Vaste versie met controlesom. Nieuwere versies en hun controlesom staan in het winget-manifest
-	// van Google.PlatformTools; pas beide regels samen aan.
+	// Fixed version with checksum. Newer versions and their checksums are in the winget manifest
+	// of Google.PlatformTools; change both lines together.
 	adbURL = "https://dl.google.com/android/repository/platform-tools_r37.0.3-win.zip"
 	adbSum = "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d"
 )
 
-// ownADBDir is de map waarin de app zelf adb zet.
+// ownADBDir is the folder where the app itself puts adb.
 func ownADBDir() string {
 	return filepath.Join(appDir(os.Getenv("LOCALAPPDATA")), "platform-tools")
 }
@@ -37,7 +37,7 @@ func toolDirs() []string {
 	}
 }
 
-// hide voorkomt dat er bij elke meting een zwart venster opflitst.
+// hide prevents a black window from flashing up at every measurement.
 func hide(c *exec.Cmd) {
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 }
@@ -56,7 +56,7 @@ func openURL(url string) error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }
 
-// focusFolder opent de map in VS Code; staat hij al open, dan komt dat venster naar voren.
+// focusFolder opens the folder in VS Code; if it is already open, that window comes to the front.
 func focusFolder(ctx context.Context, dir string) {
 	for _, base := range []string{filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs"), os.Getenv("ProgramFiles")} {
 		p := filepath.Join(base, "Microsoft VS Code", "Code.exe")
@@ -71,7 +71,7 @@ func platformTemps(context.Context) ([]Metric, *Metric) { return nil, nil }
 func platformGPU(context.Context) []Metric              { return nil }
 func skipMount(string, string) bool                     { return false }
 
-// startProgram start een andere versie van dit programma; kill stopt die weer.
+// startProgram starts another version of this program; kill stops it again.
 func startProgram(exe string, args []string) (kill func(), err error) {
 	c := exec.Command(exe, args...)
 	if err := c.Start(); err != nil {

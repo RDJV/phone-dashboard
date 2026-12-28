@@ -27,15 +27,15 @@ jobs:
         with: {go-version-file: go.mod}
       - run: go vet ./...
       - run: go test -count=1 ./...
-      - name: De Mac-app openen
+      - name: Open the Mac app
         if: runner.os == 'macOS'
         run: ./build.sh && scripts/test-mac.sh
-      - name: Het programma zichzelf laten bijwerken
+      - name: Let the program update itself
         if: runner.os != 'Linux'
         shell: bash
         run: scripts/test-update.sh
 
-  controles:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -43,30 +43,30 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version-file: go.mod}
-      - name: Opmaak
+      - name: Formatting
         run: test -z "$(gofmt -l . | tee /dev/stderr)"
-      - name: Modules compleet en zonder omleiding
+      - name: Modules complete and without redirects
         run: |
           go mod tidy -diff
           go mod verify
-          # Met een replace zoekt govulncheck onder de verkeerde naam.
+          # With a replace, govulncheck looks under the wrong name.
           if grep -nE '^\s*replace\b' go.mod; then exit 1; fi
-      - name: Racecondities
+      - name: Race conditions
         run: go test -race -count=1 ./...
-      - name: Bekende kwetsbaarheden
+      - name: Known vulnerabilities
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           for os in windows linux darwin; do GOOS=$os govulncheck .; done
-      - name: Shellscripts
-        run: shellcheck build.sh android/bouw.sh scripts/*.sh linux/*.sh linux/talen/*.sh
-      - name: Hulpmiddelen voor de Android-app
+      - name: Shell scripts
+        run: shellcheck build.sh android/build.sh scripts/*.sh linux/*.sh linux/lang/*.sh
+      - name: Tools for the Android app
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" >/dev/null
-      - name: Android-app, met een testsleutel
-        run: JAVA_HOME=$JAVA_HOME_21_X64 android/bouw.sh
-      - name: Bouwen
+      - name: Android app, with a test key
+        run: JAVA_HOME=$JAVA_HOME_21_X64 android/build.sh
+      - name: Build
         run: ./build.sh
 
-  linux-installatie:
+  linux-install:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -74,8 +74,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version-file: go.mod}
-      - name: Installeren, afscherming controleren en verwijderen
-        run: linux/test-installatie.sh
+      - name: Install, check the protection and remove
+        run: linux/test-install.sh
 
   adb-socket:
     runs-on: ubuntu-latest
@@ -83,19 +83,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
-      - name: Eigen adb-socket op de ondersteunde distributies
+      - name: An adb socket of our own on the supported distributions
         run: linux/test-adb-socket.sh
 
-  # Een vaste naam voor de verplichte controle op main.
-  geslaagd:
+  # A fixed name for the required check on main.
+  passed:
     if: always()
-    needs: [test, controles, linux-installatie, adb-socket]
+    needs: [test, checks, linux-install, adb-socket]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      # Alleen success telt: een taak die nooit een machine kreeg, meldde geen failure of cancelled.
+      # Only success counts: a job that never got a machine did not report failure or cancelled.
       - env:
-          UITSLAG: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "$UITSLAG"
-          test "$UITSLAG" = "success success success success"
+          echo "$RESULTS"
+          test "$RESULTS" = "success success success success"

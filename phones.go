@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// Phone is een Android-toestel zoals adb het ziet.
+// Phone is an Android device as adb sees it.
 type Phone struct {
 	ID     string
 	Serial string
@@ -33,15 +33,15 @@ type Phones struct {
 	mu     sync.Mutex
 	list   []Phone
 	errs   map[string]string
-	opened map[string]string // id -> serial waarop het dashboard open staat
-	apps   map[string]string // id -> versie van de Android-app, of leeg als die er niet op staat
+	opened map[string]string // id -> serial on which the dashboard is open
+	apps   map[string]string // id -> version of the Android app, or empty if it is not installed
 }
 
 func newPhones(cfg *Config, port int) *Phones {
 	return &Phones{cfg: cfg, port: port, kick: make(chan struct{}, 1), errs: map[string]string{}, opened: map[string]string{}, apps: map[string]string{}}
 }
 
-// phoneID is een korte code voor in de URL; een serienummer kan rare tekens bevatten.
+// phoneID is a short code for the URL; a serial number can contain odd characters.
 func phoneID(serial string) string {
 	h := sha256.Sum256([]byte(serial))
 	return hex.EncodeToString(h[:4])
@@ -73,7 +73,7 @@ func (p *Phones) refresh() {
 	}
 }
 
-// reopen laat het dashboard bij de volgende ronde opnieuw openen.
+// reopen opens the dashboard again in the next round.
 func (p *Phones) reopen(id string) {
 	p.mu.Lock()
 	delete(p.opened, id)
@@ -94,7 +94,7 @@ func (p *Phones) status() (list []Phone, errs map[string]string, opened map[stri
 	return append([]Phone{}, p.list...), errs, opened
 }
 
-// ready meldt of een toestel via USB te gebruiken is.
+// ready reports whether a device can be used over USB.
 func (p *Phones) ready(id string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -109,7 +109,7 @@ func (p *Phones) app(id string) string {
 
 var reAppVersion = regexp.MustCompile(`(?m)^\s*versionName=(\d+\.\d+\.\d+)\s*$`)
 
-// askApp vraagt een keer per aansluiting welke versie van de app op een toestel staat.
+// askApp asks once per connection which version of the app is on a device.
 func (p *Phones) askApp(ctx context.Context, ph Phone) {
 	p.mu.Lock()
 	_, known := p.apps[ph.ID]
@@ -132,9 +132,9 @@ func (p *Phones) askApp(ctx context.Context, ph Phone) {
 
 const androidID = "io.github.rdjv.phonedashboard"
 
-var errNoCable = errors.New("niet aangesloten")
+var errNoCable = errors.New("not connected")
 
-// installApp zet de Android-app op een aangesloten toestel en opent hem.
+// installApp puts the Android app on a connected device and opens it.
 func (p *Phones) installApp(ctx context.Context, id string, apk []byte) error {
 	p.mu.Lock()
 	i := slices.IndexFunc(p.list, func(ph Phone) bool { return ph.ID == id && ph.State == "device" })
@@ -163,13 +163,13 @@ func (p *Phones) installApp(ctx context.Context, id string, apk []byte) error {
 			out = string(x.Stderr)
 		}
 		if strings.Contains(out, "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
-			return errors.New(tr("op het toestel staat een app met een andere handtekening. Verwijder die eerst.", "the device has an app with a different signature. Remove that one first."))
+			return errors.New(tr("the device has an app with a different signature. Remove that one first."))
 		}
 		return fmt.Errorf("%w %s", err, strings.TrimSpace(out))
 	}
 	_, err = p.adb(ctx, "-s", serial, "shell", "am", "start", "-n", androidID+"/.MainActivity")
 	p.mu.Lock()
-	delete(p.apps, id) // straks opnieuw opvragen
+	delete(p.apps, id) // ask again later
 	p.mu.Unlock()
 	p.refresh()
 	return err
@@ -215,7 +215,7 @@ func (p *Phones) sync(ctx context.Context) {
 	p.list = list
 	for id := range p.opened {
 		if !ready[id] {
-			delete(p.opened, id) // losgekoppeld: straks opnieuw openen
+			delete(p.opened, id) // disconnected: open again later
 		}
 	}
 	for id := range p.apps {
@@ -259,18 +259,18 @@ func (p *Phones) sync(ctx context.Context) {
 func (p *Phones) connect(ctx context.Context, ph Phone, open bool) error {
 	tcp := fmt.Sprintf("tcp:%d", p.port)
 	if _, err := p.adb(ctx, "-s", ph.Serial, "reverse", tcp, tcp); err != nil {
-		return errors.New(tr("Koppeling mislukt; de telefoon heeft Android 5 of nieuwer nodig.", "Connection failed; the phone needs Android 5 or newer."))
+		return errors.New(tr("Connection failed; the phone needs Android 5 or newer."))
 	}
 	if !open {
 		return nil
 	}
 	p.adb(ctx, "-s", ph.Serial, "shell", "svc", "power", "stayon", "usb")
-	// De extra zorgt dat de browser steeds hetzelfde tabblad hergebruikt.
+	// The extra makes the browser reuse the same tab every time.
 	_, err := p.adb(ctx, "-s", ph.Serial, "shell", "am", "start", "-a", "android.intent.action.VIEW",
 		"-d", fmt.Sprintf("http://localhost:%d/d/%s", p.port, ph.ID),
-		"--es", "com.android.browser.application_id", "telefoon.dashboard")
+		"--es", "com.android.browser.application_id", "phone.dashboard")
 	if err != nil {
-		return errors.New(tr("Browser openen op de telefoon mislukt.", "Could not open the browser on the phone."))
+		return errors.New(tr("Could not open the browser on the phone."))
 	}
 	return nil
 }

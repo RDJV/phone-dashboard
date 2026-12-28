@@ -15,6 +15,6 @@ func TestUpToDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(got) != string(want) {
-		t.Errorf("%s is niet bijgewerkt; draai: go run ./tools/licenses", output)
+		t.Errorf("%s is out of date; run: go run ./tools/licenses", output)
 	}
 }

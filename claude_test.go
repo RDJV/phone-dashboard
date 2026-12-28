@@ -9,7 +9,7 @@ import (
 )
 
 func TestClaude(t *testing.T) {
-	// Een vaste tijd overdag, zodat de test ook rond middernacht draait.
+	// A fixed time during the day, so that the test also runs around midnight.
 	now := time.Date(2026, 3, 10, 12, 0, 0, 0, time.Local)
 	write := func(p, s string) {
 		t.Helper()
@@ -28,29 +28,28 @@ func TestClaude(t *testing.T) {
 	asst := func(id, stop, extra, content string, in, out, cr int, d time.Duration) string {
 		return fmt.Sprintf(`{"type":"assistant","sessionId":"s1","timestamp":"%s","cwd":"I:\\code\\webshop"%s,"message":{"id":"%s","model":"claude-opus-5-5-20260101","stop_reason":%s,"content":%s,"usage":{"input_tokens":%d,"output_tokens":%d,"cache_read_input_tokens":%d}}}`+"\n", ts(d), extra, id, stop, content, in, out, cr)
 	}
-	main := `{"type":"user","sessionId":"s1","timestamp":"` + ts(2*time.Minute) + `","cwd":"I:\\code\\webshop","message":{"content":"geheim"}}` + "\n" +
-		`{"type":"ai-title","aiTitle":"Login herstellen"}` + "\n" +
+	main := `{"type":"user","sessionId":"s1","timestamp":"` + ts(2*time.Minute) + `","cwd":"I:\\code\\webshop","message":{"content":"secret"}}` + "\n" +
+		`{"type":"ai-title","aiTitle":"Fix login"}` + "\n" +
 		asst("m1", `"tool_use"`, "", `[{"type":"thinking"}]`, 100, 5, 9000, time.Minute) +
 		asst("m1", `"tool_use"`, "", `[{"type":"tool_use","id":"t1","name":"Skill","input":{"skill":"checkticket"}}]`, 100, 50, 9000, time.Minute) +
-		asst("m2", `"tool_use"`, `,"attributionSkill":"checkticket"`, `[{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"echo $GEHEIM","description":"Run tests"}}]`, 200, 50, 0, time.Minute)
+		asst("m2", `"tool_use"`, `,"attributionSkill":"checkticket"`, `[{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"echo $SECRET","description":"Run tests"}}]`, 200, 50, 0, time.Minute)
 	write(filepath.Join(p, "s1.jsonl"), main+`{"type":"assis`)
 	agent := asst("a1", `"tool_use"`, `,"isSidechain":true,"attributionAgent":"reviewer"`, `[{"type":"tool_use","id":"t3","name":"Read","input":{"file_path":"I:\\code\\auth.go"}}]`, 1000, 0, 0, 30*time.Second)
 	write(filepath.Join(sub, "agent-a1.jsonl"), agent)
 	write(filepath.Join(sub, "agent-a1.meta.json"), `{"agentType":"reviewer","description":"Check auth"}`)
 
-	setLang("nl")
 	c := newClaude(root)
 	c.refresh(now)
 	ms := c.summarize(now)
-	if v := *find(ms, "claude.today").Value; v != 1400 { // m1 telt een keer, met de laatste stand
+	if v := *find(ms, "claude.today").Value; v != 1400 { // m1 counts once, with the latest state
 		t.Fatal("tokens", v)
 	}
 	if v := *find(ms, "claude.cache").Value; v != 9000 {
 		t.Fatal("cache", v)
 	}
 	live := find(ms, "claude.live").Rows
-	if len(live) != 2 || live[0].Name != "Login herstellen" || live[0].Sub != "webshop · Run tests" || live[0].State != "work" ||
-		live[1].Name != "reviewer" || live[1].Sub != "Check auth · Leest auth.go" || !live[1].Child {
+	if len(live) != 2 || live[0].Name != "Fix login" || live[0].Sub != "webshop · Run tests" || live[0].State != "work" ||
+		live[1].Name != "reviewer" || live[1].Sub != "Check auth · Reading auth.go" || !live[1].Child {
 		t.Fatalf("%+v", live)
 	}
 	if s := find(ms, "claude.skills").Rows; len(s) != 1 || s[0].Value != "1×" || s[0].Sub != "250 tokens" {
@@ -60,12 +59,10 @@ func TestClaude(t *testing.T) {
 		t.Fatalf("%+v", a)
 	}
 
-	// Aanvullen: de agent is klaar, en de halve regel wordt alsnog afgemaakt.
+	// Append: the agent is done, and the half line is completed after all.
 	write(filepath.Join(sub, "agent-a1.jsonl"), agent+asst("a2", `"end_turn"`, `,"isSidechain":true`, `[{"type":"text"}]`, 10, 0, 0, time.Second))
 	write(filepath.Join(p, "s1.jsonl"), main+asst("m3", `"end_turn"`, "", `[{"type":"text"}]`, 1, 1, 0, 0))
 	c.refresh(now)
-	setLang("en")
-	defer setLang("nl")
 	live = find(c.summarize(now), "claude.live").Rows
 	if live[0].State != "wait" || live[0].Sub != "webshop · Waiting for you" || live[1].State != "done" || live[1].Sub != "Check auth · Done" {
 		t.Fatalf("%+v", live)

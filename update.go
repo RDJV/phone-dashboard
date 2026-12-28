@@ -26,45 +26,45 @@ import (
 	"phone-dashboard/internal/release"
 )
 
-// Bijwerken gaat in twee stappen. Het programma kijkt of er een nieuwere release is en controleert de
-// handtekening. Pas als de gebruiker op Bijwerken klikt, haalt het die op, wisselt het de bestanden om
-// en start het de nieuwe versie. Meldt die zich niet, dan komt de oude terug.
+// Updating takes two steps. The program looks whether there is a newer release and checks the signature.
+// Only when the user clicks Update does it download the release, swap the files and start the new
+// version. If that one does not answer, the old one comes back.
 
 const releasesURL = "https://github.com/RDJV/phone-dashboard/releases"
 
-// updateKey is het publieke deel van de sleutel waarmee releases zijn ondertekend; zie tools/sign.
+// updateKey is the public part of the key that signs releases; see tools/sign.
 //
 //go:embed update.pub
 var updateKey string
 
-// updateFailedFlag krijgt de oude versie mee als de nieuwe niet startte.
-const updateFailedFlag = "update-mislukt"
+// updateFailedFlag is passed to the old version when the new one did not start.
+const updateFailedFlag = "update-failed"
 
 type updater struct {
 	url, key, current string
-	file              string      // het bestand in de release voor dit systeem
-	target            string      // wat er vervangen wordt: de exe, of de app op een Mac; leeg = met de hand
-	auto              func() bool // mag het uit zichzelf kijken?
-	stop              func()      // sluit het programma netjes af
+	file              string      // the file in the release for this system
+	target            string      // what gets replaced: the exe, or the app on a Mac; empty = by hand
+	auto              func() bool // may it look by itself?
+	stop              func()      // shuts the program down properly
 	probe             func(exe string) (string, error)
-	kick              chan struct{} // de gebruiker zette het kijken aan
+	kick              chan struct{} // the user turned looking on
 
 	mu       sync.Mutex
-	latest   string // nieuwere versie met een goede handtekening
-	sum      string // controlesom van file daarin
+	latest   string // newer version with a good signature
+	sum      string // checksum of its file
 	checking bool
-	checked  bool // er is minstens een keer met succes gekeken
+	checked  bool // looked successfully at least once
 	busy     bool
-	err      string // van het bijwerken
-	checkErr string // van de knop Nu kijken
-	swapped  bool   // de bestanden zijn omgewisseld; na het afsluiten start de nieuwe versie
+	err      string // of updating
+	checkErr string // of the Check now button
+	swapped  bool   // the files have been swapped; the new version starts after shutting down
 }
 
-// updateView is wat het instellingenscherm ervan ziet.
+// updateView is what the settings page sees of it.
 type updateView struct {
 	Latest   string `json:"latest"`
-	Self     bool   `json:"self"` // kan met een klik
-	Move     bool   `json:"move"` // Mac: eerst naar Programma's slepen
+	Self     bool   `json:"self"` // possible with one click
+	Move     bool   `json:"move"` // Mac: drag it to Applications first
 	Auto     bool   `json:"auto"`
 	Checking bool   `json:"checking"`
 	Checked  bool   `json:"checked"`
@@ -86,8 +86,8 @@ func newUpdater(auto func() bool, stop func()) *updater {
 	return u
 }
 
-// updateTarget bepaalt wat er vervangen wordt. Op Linux is dat niets: daar draait het programma als een
-// dienst die zichzelf bewust niet kan wijzigen.
+// updateTarget decides what gets replaced. On Linux that is nothing: there the program runs as a service
+// that cannot change itself, on purpose.
 func updateTarget(goos, exe string) (file, target string) {
 	switch goos {
 	case "windows":
@@ -95,7 +95,7 @@ func updateTarget(goos, exe string) (file, target string) {
 	case "darwin":
 		file = "phone-dashboard-mac.zip"
 		app := filepath.Dir(filepath.Dir(filepath.Dir(exe)))
-		// Een app die nog in Downloads staat, draait macOS vanaf een tijdelijke plek die alleen-lezen is.
+		// macOS runs an app that is still in Downloads from a temporary place that is read-only.
 		if strings.HasSuffix(app, ".app") && !strings.Contains(filepath.ToSlash(app), "/AppTranslocation/") {
 			target = app
 		}
@@ -113,7 +113,7 @@ func (u *updater) status() updateView {
 	return v
 }
 
-// run kijkt bij het starten en daarna elke dag.
+// run looks at the start and then every day.
 func (u *updater) run(ctx context.Context) {
 	go u.tidy(ctx)
 	t := time.NewTicker(24 * time.Hour)
@@ -121,7 +121,7 @@ func (u *updater) run(ctx context.Context) {
 	for {
 		if u.auto() {
 			if err := u.check(ctx); err != nil && ctx.Err() == nil {
-				log.Printf("kijken naar een nieuwe versie: %v", err) // vaak gewoon geen internet
+				log.Printf("looking for a new version: %v", err) // often just no internet
 			}
 		}
 		select {
@@ -133,7 +133,7 @@ func (u *updater) run(ctx context.Context) {
 	}
 }
 
-// look is de knop Nu kijken; anders dan bij run ziet de gebruiker een fout.
+// look is the Check now button; unlike with run, the user sees an error.
 func (u *updater) look() {
 	go func() {
 		err := u.check(context.Background())
@@ -141,15 +141,15 @@ func (u *updater) look() {
 		defer u.mu.Unlock()
 		u.checkErr = ""
 		if err != nil {
-			log.Printf("kijken naar een nieuwe versie: %v", err)
-			u.checkErr = tr("Kijken naar een nieuwe versie is niet gelukt. Heb je internet?", "Could not check for a new version. Are you online?")
+			log.Printf("looking for a new version: %v", err)
+			u.checkErr = tr("Could not check for a new version. Are you online?")
 		}
 	}()
 }
 
 var (
 	reRelease   = regexp.MustCompile(`/releases/tag/v(\d{1,4}\.\d{1,4}\.\d{1,4})$`)
-	errNotFound = errors.New("niet gevonden")
+	errNotFound = errors.New("not found")
 )
 
 func (u *updater) check(ctx context.Context) error {
@@ -170,11 +170,11 @@ func (u *updater) check(ctx context.Context) error {
 	return err
 }
 
-// find geeft de nieuwste versie als die nieuwer is dan deze en een goede handtekening heeft.
+// find returns the newest version if it is newer than this one and has a good signature.
 func (u *updater) find(ctx context.Context) (latest, sum string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	// Het adres /latest verwijst door naar de nieuwste release. Meer dan dit verzoek stuurt het programma niet.
+	// The address /latest redirects to the newest release. The program sends nothing more than this request.
 	req, err := http.NewRequestWithContext(ctx, "HEAD", u.url+"/latest", nil)
 	if err != nil {
 		return "", "", err
@@ -187,7 +187,7 @@ func (u *updater) find(ctx context.Context) (latest, sum string, err error) {
 	r.Body.Close()
 	m := reRelease.FindStringSubmatch(r.Header.Get("Location"))
 	if m == nil {
-		return "", "", fmt.Errorf("onverwacht antwoord: %s", r.Status)
+		return "", "", fmt.Errorf("unexpected answer: %s", r.Status)
 	}
 	v := m[1]
 	if !newer(v, u.current) {
@@ -199,24 +199,24 @@ func (u *updater) find(ctx context.Context) (latest, sum string, err error) {
 	}
 	sig, err := u.get(ctx, v, "SHA256SUMS.sig", 1<<10)
 	if errors.Is(err, errNotFound) {
-		log.Printf("versie %s is nog niet ondertekend", v)
+		log.Printf("version %s is not signed yet", v)
 		return "", "", nil
 	}
 	if err != nil {
 		return "", "", err
 	}
 	if err := release.Verify(u.key, v, sums, sig); err != nil {
-		return "", "", fmt.Errorf("versie %s: %w", v, err)
+		return "", "", fmt.Errorf("version %s: %w", v, err)
 	}
 	if u.file != "" {
 		if sum = sumOf(sums, u.file); sum == "" {
-			return "", "", fmt.Errorf("versie %s bevat %s niet", v, u.file)
+			return "", "", fmt.Errorf("version %s does not contain %s", v, u.file)
 		}
 	}
 	return v, sum, nil
 }
 
-// get haalt een bestand uit een release.
+// get fetches a file from a release.
 func (u *updater) get(ctx context.Context, v, name string, limit int64) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", u.url+"/download/v"+v+"/"+name, nil)
 	if err != nil {
@@ -235,7 +235,7 @@ func (u *updater) get(ctx context.Context, v, name string, limit int64) ([]byte,
 	}
 	b, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
 	if err == nil && int64(len(b)) > limit {
-		err = fmt.Errorf("%s is te groot", name)
+		err = fmt.Errorf("%s is too big", name)
 	}
 	return b, err
 }
@@ -260,7 +260,7 @@ func newer(a, b string) bool {
 	return slices.Compare(x[:], y[:]) > 0
 }
 
-// start is de knop Bijwerken; een tweede klik doet niets.
+// start is the Update button; a second click does nothing.
 func (u *updater) start() {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -272,32 +272,32 @@ func (u *updater) start() {
 	go func() {
 		err := u.install(v, sum)
 		if err == nil {
-			log.Printf("versie %s staat klaar; opnieuw starten", v)
+			log.Printf("version %s is ready; restarting", v)
 			u.mu.Lock()
 			u.swapped = true
 			u.mu.Unlock()
 			u.stop()
 			return
 		}
-		log.Printf("bijwerken naar %s: %v", v, err)
+		log.Printf("updating to %s: %v", v, err)
 		u.mu.Lock()
 		defer u.mu.Unlock()
 		u.busy, u.err = false, err.Error()
 	}()
 }
 
-// stage staat naast het programma: hernoemen kan alleen binnen dezelfde schijf.
+// stage is next to the program: renaming only works within the same disk.
 func (u *updater) stage() string {
 	return filepath.Join(filepath.Dir(u.target), ".phone-dashboard-update")
 }
 
 func (u *updater) oldPath() string { return filepath.Join(u.stage(), "old", filepath.Base(u.target)) }
 
-// install zet de nieuwe versie op de plek van de oude; de oude blijft bewaard in stage.
+// install puts the new version in the place of the old one; the old one is kept in stage.
 func (u *updater) install(v, sum string) error {
 	noWrite := func(err error) error {
 		log.Print(err)
-		return fmt.Errorf(tr("het programma mag niet schrijven in %s", "the program is not allowed to write in %s"), filepath.Dir(u.target))
+		return fmt.Errorf(tr("the program is not allowed to write in %s"), filepath.Dir(u.target))
 	}
 	if err := os.RemoveAll(u.stage()); err != nil {
 		return noWrite(err)
@@ -318,10 +318,10 @@ func (u *updater) install(v, sum string) error {
 	defer cancel()
 	b, err := u.get(ctx, v, u.file, 64<<20)
 	if err != nil {
-		return fmt.Errorf(tr("downloaden mislukt: %w", "download failed: %w"), err)
+		return fmt.Errorf(tr("download failed: %w"), err)
 	}
 	if h := sha256.Sum256(b); hex.EncodeToString(h[:]) != sum {
-		return errors.New(tr("het gedownloade bestand klopt niet en is niet gebruikt", "the downloaded file is not the expected one and was not used"))
+		return errors.New(tr("the downloaded file is not the expected one and was not used"))
 	}
 	if strings.HasSuffix(u.file, ".zip") {
 		err = unpackApp(b, fresh)
@@ -329,20 +329,20 @@ func (u *updater) install(v, sum string) error {
 		err = os.WriteFile(fresh, b, 0o755)
 	}
 	if err != nil {
-		return fmt.Errorf(tr("uitpakken mislukt: %w", "unpacking failed: %w"), err)
+		return fmt.Errorf(tr("unpacking failed: %w"), err)
 	}
-	// Start hem een keer op proef: dan is zeker dat hij op deze computer werkt.
+	// Start it once as a trial: then it is certain that it works on this computer.
 	if got, err := u.probe(programIn(fresh)); err != nil || got != v {
-		log.Printf("proefstart: versie %q, %v", got, err)
-		return errors.New(tr("de nieuwe versie start niet op deze computer", "the new version does not start on this computer"))
+		log.Printf("trial start: version %q, %v", got, err)
+		return errors.New(tr("the new version does not start on this computer"))
 	}
 	if err := rename(u.target, u.oldPath()); err != nil {
 		return noWrite(err)
 	}
 	if err := rename(fresh, u.target); err != nil {
 		if back := rename(u.oldPath(), u.target); back != nil {
-			log.Printf("oude versie terugzetten: %v", back)
-			ok = true // laat de oude versie dan staan
+			log.Printf("putting the old version back: %v", back)
+			ok = true // leave the old version there
 		}
 		return noWrite(err)
 	}
@@ -350,7 +350,7 @@ func (u *updater) install(v, sum string) error {
 	return nil
 }
 
-// programIn geeft het uitvoerbare bestand: de exe zelf, of dat in de Mac-app.
+// programIn returns the executable: the exe itself, or the one in the Mac app.
 func programIn(target string) string {
 	if strings.HasSuffix(target, ".app") {
 		return filepath.Join(target, "Contents", "MacOS", "phone-dashboard")
@@ -358,7 +358,7 @@ func programIn(target string) string {
 	return target
 }
 
-// rename probeert het een paar keer: Windows houdt een nieuw bestand soms even vast voor een virusscan.
+// rename tries a few times: Windows sometimes holds on to a new file for a virus scan.
 func rename(from, to string) (err error) {
 	for range 20 {
 		if err = os.Rename(from, to); err == nil {
@@ -378,19 +378,19 @@ func probeVersion(exe string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
-// unpackApp pakt de Mac-app uit een release uit als dir; de naam die de gebruiker de app gaf blijft zo.
+// unpackApp unpacks the Mac app from a release as dir; the name the user gave the app stays.
 func unpackApp(b []byte, dir string) error {
 	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {
 		return err
 	}
 	for _, f := range z.File {
-		_, name, _ := strings.Cut(f.Name, "/") // zonder "Phone Dashboard.app"
+		_, name, _ := strings.Cut(f.Name, "/") // without "Phone Dashboard.app"
 		if name == "" || strings.HasSuffix(name, "/") {
 			continue
 		}
 		if !filepath.IsLocal(name) || !f.Mode().IsRegular() {
-			return fmt.Errorf("onverwacht bestand %q", f.Name)
+			return fmt.Errorf("unexpected file %q", f.Name)
 		}
 		to := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
@@ -412,8 +412,8 @@ func unpackApp(b []byte, dir string) error {
 	return nil
 }
 
-// finish loopt als het programma verder al is afgesloten en zijn poorten vrij zijn. Het start de nieuwe
-// versie en wacht tot die antwoordt; anders zet het de oude terug.
+// finish runs once the rest of the program has shut down and its ports are free. It starts the new
+// version and waits until that answers; otherwise it puts the old one back.
 func (u *updater) finish(args []string) {
 	u.mu.Lock()
 	swapped, v := u.swapped, u.latest
@@ -428,28 +428,28 @@ func (u *updater) finish(args []string) {
 	kill, err := startProgram(u.target, args)
 	if err == nil {
 		if answers(v, 45*time.Second) {
-			log.Printf("versie %s draait", v)
+			log.Printf("version %s is running", v)
 			return
 		}
-		err = errors.New("geen antwoord")
+		err = errors.New("no answer")
 		kill()
 	}
-	log.Printf("versie %s start niet (%v); de oude komt terug", v, err)
+	log.Printf("version %s does not start (%v); the old one comes back", v, err)
 	if err := rename(u.target, filepath.Join(u.stage(), "new", filepath.Base(u.target))); err != nil {
-		log.Printf("nieuwe versie weghalen: %v", err)
+		log.Printf("removing the new version: %v", err)
 		return
 	}
 	if err := rename(u.oldPath(), u.target); err != nil {
-		log.Printf("oude versie terugzetten: %v", err)
+		log.Printf("putting the old version back: %v", err)
 		return
 	}
 	allowForeground()
 	if _, err := startProgram(u.target, append([]string{"-" + updateFailedFlag}, args...)); err != nil {
-		log.Printf("oude versie starten: %v", err)
+		log.Printf("starting the old version: %v", err)
 	}
 }
 
-// answers wacht tot het instellingenscherm van versie v antwoordt.
+// answers waits until the settings page of version v answers.
 func answers(v string, wait time.Duration) bool {
 	c := http.Client{Timeout: time.Second}
 	for end := time.Now().Add(wait); time.Now().Before(end); time.Sleep(300 * time.Millisecond) {
@@ -468,7 +468,7 @@ func answers(v string, wait time.Duration) bool {
 	return false
 }
 
-// tidy ruimt de vorige versie op. Pas na een tijd: tot dan kan het vorige proces hem nog terugzetten.
+// tidy removes the previous version. Only after a while: until then the previous process may still put it back.
 func (u *updater) tidy(ctx context.Context) {
 	if u.target == "" {
 		return
@@ -484,6 +484,6 @@ func (u *updater) tidy(ctx context.Context) {
 		return
 	}
 	if err := os.RemoveAll(u.stage()); err != nil {
-		log.Printf("vorige versie opruimen: %v", err)
+		log.Printf("removing the previous version: %v", err)
 	}
 }

@@ -13,7 +13,7 @@ const (
 	useLHM     = false
 	hasConsole = true
 	adbHint    = "sudo apt install adb"
-	adbURL     = "" // hier installeert de pakketbeheerder adb
+	adbURL     = "" // here the package manager installs adb
 	adbSum     = ""
 )
 
@@ -27,7 +27,7 @@ func openWindow(url string) {
 
 func openURL(url string) error { return exec.Command("xdg-open", url).Start() }
 
-// focusFolder opent de map in VS Code; staat hij al open, dan komt dat venster naar voren.
+// focusFolder opens the folder in VS Code; if it is already open, that window comes to the front.
 func focusFolder(ctx context.Context, dir string) {
 	if p, err := exec.LookPath("code"); err == nil {
 		startAndWait(ctx, exec.Command(p, dir))
@@ -35,15 +35,15 @@ func focusFolder(ctx context.Context, dir string) {
 }
 
 func platformTemps(ctx context.Context) (all []Metric, cpu *Metric) {
-	ts, _ := sensors.TemperaturesWithContext(ctx) // geeft ook bij een fout de leesbare sensoren
+	ts, _ := sensors.TemperaturesWithContext(ctx) // also returns the readable sensors on an error
 	for _, t := range ts {
 		if t.Temperature <= 0 || t.Temperature > 130 {
 			continue
 		}
-		all = append(all, tempMetric("sens."+t.SensorKey, tr("Sensoren", "Sensors"), t.SensorKey, t.Temperature))
+		all = append(all, tempMetric("sens."+t.SensorKey, tr("Sensors"), t.SensorKey, t.Temperature))
 		k := strings.ToLower(t.SensorKey)
 		if cpu == nil && (strings.Contains(k, "tctl") || strings.Contains(k, "package") || strings.Contains(k, "cpu_thermal")) {
-			m := tempMetric("cpu.temp", "CPU", tr("CPU temperatuur", "CPU temperature"), t.Temperature)
+			m := tempMetric("cpu.temp", "CPU", tr("CPU temperature"), t.Temperature)
 			cpu = &m
 		}
 	}
@@ -56,5 +56,5 @@ func skipMount(m, fs string) bool {
 	return fs == "squashfs" || fs == "overlay" || strings.HasPrefix(m, "/boot") || strings.HasPrefix(m, "/etc/")
 }
 
-// startProgram is er niet: op Linux werkt het programma zichzelf niet bij.
+// startProgram does not exist here: on Linux the program does not update itself.
 func startProgram(string, []string) (kill func(), err error) { return nil, errors.ErrUnsupported }

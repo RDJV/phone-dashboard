@@ -286,5 +286,9 @@
   "Last few minutes": "Senaste minuterna",
   "Last hour": "Senaste timmen",
   "Last 24 hours": "Senaste 24 timmarna",
-  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Stora mätvärden får ett diagram. Därför fortsätter appen att mäta var 10:e sekund, även när ingen skärm är ansluten. Diagrammet börjar om när appen startas om."
+  "Large metrics get a chart. For this, the app keeps measuring every 10 seconds, even when no screen is connected. The chart starts again when the app restarts.": "Stora mätvärden får ett diagram. Därför fortsätter appen att mäta var 10:e sekund, även när ingen skärm är ansluten. Diagrammet börjar om när appen startas om.",
+  "Mint": "Mynta",
+  "Terracotta": "Terrakotta",
+  "Amber": "Bärnsten",
+  "Violet": "Violett"
 }

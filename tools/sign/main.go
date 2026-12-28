@@ -1,7 +1,7 @@
-// Sign zet de handtekening op een release; scripts/onderteken-release.sh roept het aan.
+// Sign puts the signature on a release; scripts/sign-release.sh calls it.
 //
-//	go run ./tools/sign -new <sleutelbestand>            maakt een sleutel en zet het publieke deel in update.pub
-//	go run ./tools/sign <sleutelbestand> <versie> <map>  ondertekent SHA256SUMS in die map
+//	go run ./tools/sign -new <key file>             makes a key and puts the public part in update.pub
+//	go run ./tools/sign <key file> <version> <dir>  signs SHA256SUMS in that folder
 package main
 
 import (
@@ -24,7 +24,7 @@ func main() {
 	case len(a) == 3:
 		err = sign(a[0], "update.pub", a[1], a[2])
 	default:
-		log.Fatal("gebruik: sign -new <sleutelbestand> | sign <sleutelbestand> <versie> <map>")
+		log.Fatal("usage: sign -new <key file> | sign <key file> <version> <dir>")
 	}
 	if err != nil {
 		log.Fatal(err)
@@ -36,7 +36,7 @@ func create(keyFile, pubFile string) error {
 	if err != nil {
 		return err
 	}
-	// O_EXCL: een bestaande sleutel overschrijven zou betekenen dat niemand meer kan bijwerken.
+	// O_EXCL: overwriting an existing key would mean that nobody can update any more.
 	f, err := os.OpenFile(keyFile, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
@@ -58,14 +58,14 @@ func sign(keyFile, pubFile, version, dir string) error {
 	}
 	seed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(b)))
 	if err != nil || len(seed) != ed25519.SeedSize {
-		log.Fatal("het sleutelbestand is ongeldig")
+		log.Fatal("the key file is not valid")
 	}
 	sums, err := os.ReadFile(filepath.Join(dir, "SHA256SUMS"))
 	if err != nil {
 		return err
 	}
 	sig := release.Sign(ed25519.NewKeyFromSeed(seed), version, sums)
-	// Controleer met de sleutel die in de programma's zit; een andere sleutel zou nergens werken.
+	// Check with the key that is in the programs; another key would not work anywhere.
 	pub, err := os.ReadFile(pubFile)
 	if err != nil {
 		return err

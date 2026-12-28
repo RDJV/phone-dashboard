@@ -2,5 +2,5 @@
 
 package main
 
-// systemRadio is er nog niet voor Linux; daar werkt alleen USB.
+// systemRadio does not exist for Linux yet; there only USB works.
 func systemRadio() *btRadio { return nil }

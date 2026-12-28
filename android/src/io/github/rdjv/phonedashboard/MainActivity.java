@@ -38,17 +38,17 @@ import java.io.IOException;
 import java.util.Collections;
 
 /**
- * Toont het dashboard van de computer schermvullend. Alle gegevens komen via Link binnen. Zolang er
- * nog geen dashboard is, legt een eigen scherm uit wat er moet gebeuren.
+ * Shows the computer's dashboard full screen. All data comes in through Link. While there is no
+ * dashboard yet, a screen of the app's own explains what has to be done.
  */
 public final class MainActivity extends Activity {
-    // De computer vult zelf in welk toestel dit is. Met ?venster probeert de pagina niet zelf
-    // naar volledig scherm te gaan, want dat is de app al.
+    // The computer fills in which device this is. With ?venster the page does not try to go full screen
+    // itself, because the app already is. New programs also know ?window, but up to 0.16.0 only this name.
     private static final String PAGE = "http://localhost/d/bluetooth?venster";
     private static final String DOWNLOAD = "github.com/RDJV/phone-dashboard";
     private static final String PRIVACY = "https://github.com/RDJV/phone-dashboard/blob/main/PRIVACY.md";
-    private static final long RELOAD_AFTER = 30_000; // de computer kan intussen een nieuwere pagina hebben
-    private static final long SLEEP_AFTER = 10 * 60_000; // zonder computer mag het scherm uit
+    private static final long RELOAD_AFTER = 30_000; // the computer may have a newer page by now
+    private static final long SLEEP_AFTER = 10 * 60_000; // without a computer the screen may turn off
 
     private FrameLayout root;
     private WebView web;
@@ -57,8 +57,8 @@ public final class MainActivity extends Activity {
     private Button button;
     private Link link;
     private boolean loaded, refused;
-    private volatile Demo demo; // null = het echte dashboard
-    private long lostAt; // 0 = verbonden of nog nooit verbonden geweest
+    private volatile Demo demo; // null = the real dashboard
+    private long lostAt; // 0 = connected, or never connected yet
     private final Runnable sleep = () -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
     private final BroadcastReceiver changes = new BroadcastReceiver() {
@@ -69,7 +69,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         try {
             Http.version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (android.content.pm.PackageManager.NameNotFoundException e) { /* dit is de app zelf */ }
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) { /* this is the app itself */ }
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         web = new WebView(this);
@@ -83,7 +83,7 @@ public final class MainActivity extends Activity {
         root.addView(bar = bar(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.BOTTOM));
         root.addView(panel = panel());
         if (Build.VERSION.SDK_INT >= 28) {
-            // Vanaf Android 15 loopt een app altijd door achter de camera in het scherm.
+            // From Android 15 on, an app always continues behind the camera in the screen.
             root.setOnApplyWindowInsetsListener((v, i) -> {
                 if (i.getDisplayCutout() == null) v.setPadding(0, 0, 0, 0);
                 else v.setPadding(i.getDisplayCutout().getSafeInsetLeft(), i.getDisplayCutout().getSafeInsetTop(),
@@ -115,7 +115,7 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.topMargin = dp(24);
         l.addView(button, p);
-        // Wie de app los installeert, weet nog niet dat er ook een programma op de computer nodig is.
+        // Someone who installs only the app does not know yet that it needs a program on the computer.
         TextView note = label(15, 0xff9fb0aa);
         note.setMaxWidth(dp(460));
         note.setText(getString(R.string.program_note) + "\n" + DOWNLOAD);
@@ -135,19 +135,19 @@ public final class MainActivity extends Activity {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY)));
             } catch (ActivityNotFoundException e) {
-                privacy.setText(PRIVACY); // geen browser
+                privacy.setText(PRIVACY); // no browser
             }
         });
         l.addView(privacy, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        ScrollView s = new ScrollView(this); // op een klein scherm met grote letters past het niet altijd
+        ScrollView s = new ScrollView(this); // on a small screen with large letters it does not always fit
         s.setFillViewport(true);
         s.setBackgroundColor(Color.BLACK);
         s.addView(l);
         return s;
     }
 
-    /** Staat onder het voorbeeld, zodat niemand de cijfers voor echt aanziet. */
+    /** Shown below the example, so that nobody takes the numbers for real. */
     private View bar() {
         LinearLayout l = new LinearLayout(this);
         l.setGravity(Gravity.CENTER_VERTICAL);
@@ -187,14 +187,14 @@ public final class MainActivity extends Activity {
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(14), 0, 0);
-        t.setLayoutParams(new LinearLayout.LayoutParams( // over de volle breedte telt setMaxWidth niet
+        t.setLayoutParams(new LinearLayout.LayoutParams( // setMaxWidth does not count over the full width
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return t;
     }
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
-    /** Kiest wat er te zien is: het dashboard, of de eerstvolgende stap. */
+    /** Chooses what is shown: the dashboard, or the next step. */
     private void refresh() {
         BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
         if (demo != null) {
@@ -231,7 +231,7 @@ public final class MainActivity extends Activity {
     }
 
     private void ask() {
-        // Na twee keer weigeren vraagt Android het niet meer; dan kan het alleen nog in de instellingen.
+        // After two refusals Android no longer asks; then it is only possible in the settings.
         if (refused) open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
         else if (Build.VERSION.SDK_INT >= 31) requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 1);
     }
@@ -244,12 +244,12 @@ public final class MainActivity extends Activity {
 
     private void bluetoothSettings() { open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); }
 
-    /** Fabrikanten schermen zo'n scherm soms af of laten het weg; dan de gewone instellingen. */
+    /** Manufacturers sometimes block such a screen or leave it out; then the normal settings. */
     private void open(Intent i) {
         try {
             startActivity(i);
         } catch (SecurityException | ActivityNotFoundException e) {
-            Log.w(Link.TAG, "openen: " + e);
+            Log.w(Link.TAG, "opening: " + e);
             startActivity(new Intent(Settings.ACTION_SETTINGS));
         }
     }
@@ -267,7 +267,7 @@ public final class MainActivity extends Activity {
         lostAt = 0;
         root.removeCallbacks(sleep);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (demo != null) showDemo(false); // het echte dashboard gaat voor
+        if (demo != null) showDemo(false); // the real dashboard goes first
         if (!loaded || old) web.loadUrl(PAGE);
     }
 
@@ -281,7 +281,7 @@ public final class MainActivity extends Activity {
         super.onStart();
         IntentFilter f = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
         f.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
-        registerReceiver(changes, f); // alleen berichten van Android zelf
+        registerReceiver(changes, f); // only messages from Android itself
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root.removeCallbacks(sleep);
         root.postDelayed(sleep, SLEEP_AFTER);
@@ -305,7 +305,7 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    @SuppressWarnings("deprecation") // de opvolger bestaat pas vanaf Android 11
+    @SuppressWarnings("deprecation") // the successor only exists from Android 11 on
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
         if (focus) root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -320,7 +320,7 @@ public final class MainActivity extends Activity {
             Http.Response r;
             Demo example = demo;
             try {
-                if (!"localhost".equals(u.getHost())) throw new IOException("onbekend adres");
+                if (!"localhost".equals(u.getHost())) throw new IOException("unknown address");
                 String path = u.getEncodedPath() + (u.getEncodedQuery() == null ? "" : "?" + u.getEncodedQuery());
                 boolean write = q.getRequestHeaders().containsKey("X-Dashboard");
                 r = example != null ? example.answer(path) : link.request(q.getMethod(), path, write);
@@ -330,7 +330,7 @@ public final class MainActivity extends Activity {
             }
             if (q.isForMainFrame()) {
                 boolean ok = r.status == 200;
-                Log.i(Link.TAG, "pagina: " + r.status);
+                Log.i(Link.TAG, "page: " + r.status);
                 runOnUiThread(() -> {
                     loaded = ok && example == null && demo == null;
                     refresh();
@@ -344,7 +344,7 @@ public final class MainActivity extends Activity {
 
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) { return true; }
 
-        /** Android kan de weergave bij geheugengebrek stoppen; zonder dit stopt de hele app mee. */
+        /** Android can stop the web view when memory runs out; without this the whole app stops with it. */
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             recreate();
             return true;

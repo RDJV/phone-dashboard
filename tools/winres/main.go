@@ -1,5 +1,5 @@
-// Winres maakt het bestand waarmee "go build" de naam, versie en het logo in de Windows-exe zet.
-// Taakbeheer en de Verkenner tonen die. Zonder dit bestand bouwt de app ook, maar dan zonder logo.
+// Winres makes the file with which "go build" puts the name, version and logo in the Windows exe.
+// Task Manager and Explorer show those. The app also builds without this file, but then without a logo.
 //
 //	go run ./tools/winres rsrc_windows_amd64.syso
 package main
@@ -20,7 +20,7 @@ const appName = "Phone Dashboard"
 func main() {
 	log.SetFlags(0)
 	if len(os.Args) != 2 {
-		log.Fatal("gebruik: winres <uit.syso>")
+		log.Fatal("usage: winres <out.syso>")
 	}
 	v, err := os.ReadFile("VERSION")
 	if err != nil {
@@ -45,14 +45,14 @@ func write(w io.Writer, ico []byte, v string) error {
 		return err
 	}
 	rs := winres.ResourceSet{}
-	if err := rs.SetIcon(winres.Name("APP"), icon); err != nil { // venster_windows.go zoekt "APP"
+	if err := rs.SetIcon(winres.Name("APP"), icon); err != nil { // window_windows.go looks for "APP"
 		return err
 	}
 	vi := version.Info{}
 	vi.SetFileVersion(v)
 	vi.SetProductVersion(v)
 	for _, x := range [][2]string{
-		{version.FileDescription, appName}, // de naam in Taakbeheer
+		{version.FileDescription, appName}, // the name in Task Manager
 		{version.ProductName, appName},
 		{version.InternalName, "phone-dashboard"},
 		{version.OriginalFilename, "phone-dashboard.exe"},

@@ -24,17 +24,17 @@ func TestLogSurvivesRestart(t *testing.T) {
 		b, _ := os.ReadFile(filepath.Join(dir, name))
 		return string(b)
 	}
-	write("eerste\n")
-	write("tweede\n")
-	if got := read("log.txt"); got != "eerste\ntweede\n" {
+	write("first\n")
+	write("second\n")
+	if got := read("log.txt"); got != "first\nsecond\n" {
 		t.Fatalf("%q", got)
 	}
 	write(strings.Repeat("x", maxLog))
-	write("nieuw\n")
-	if got := read("log.txt"); got != "nieuw\n" {
-		t.Fatalf("%d tekens in het nieuwe bestand", len(got))
+	write("new\n")
+	if got := read("log.txt"); got != "new\n" {
+		t.Fatalf("%d characters in the new file", len(got))
 	}
-	if !strings.HasPrefix(read("log.1.txt"), "eerste\n") {
-		t.Fatal("het oude bestand is niet bewaard")
+	if !strings.HasPrefix(read("log.1.txt"), "first\n") {
+		t.Fatal("the old file was not kept")
 	}
 }

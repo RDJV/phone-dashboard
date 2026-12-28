@@ -17,7 +17,7 @@ import (
 	gnet "github.com/shirou/gopsutil/v4/net"
 )
 
-// Metric is een meetwaarde. Value is nil als hij nu niet leesbaar is.
+// Metric is a measured value. Value is nil if it cannot be read right now.
 type Metric struct {
 	ID    string   `json:"id"`
 	Group string   `json:"group"`
@@ -25,26 +25,26 @@ type Metric struct {
 	Unit  string   `json:"unit"`
 	Value *float64 `json:"value"`
 	Max   *float64 `json:"max,omitempty"`
-	Text  string   `json:"text,omitempty"` // voor klok en looptijd
+	Text  string   `json:"text,omitempty"` // for clock and uptime
 	Warn  float64  `json:"warn,omitempty"`
 	Hot   float64  `json:"hot,omitempty"`
-	Kind  string   `json:"kind,omitempty"` // "list" voor een lijst met Rows
+	Kind  string   `json:"kind,omitempty"` // "list" for a list with Rows
 	Rows  []Row    `json:"rows,omitempty"`
-	Empty string   `json:"empty,omitempty"` // tekst als de lijst leeg is
-	Note  string   `json:"note,omitempty"`  // toelichting achter de naam, zoals wanneer een limiet reset
+	Empty string   `json:"empty,omitempty"` // text when the list is empty
+	Note  string   `json:"note,omitempty"`  // note after the name, such as when a limit resets
 }
 
-// Row is een regel in een lijst.
+// Row is a line in a list.
 type Row struct {
 	Name  string   `json:"n"`
 	Sub   string   `json:"s,omitempty"`
 	Value string   `json:"v,omitempty"`
-	Share *float64 `json:"p,omitempty"`  // 0..1, tekent een balk
-	State string   `json:"st,omitempty"` // ask (heeft jou nodig), work, wait of done
-	Child bool     `json:"c,omitempty"`  // hoort bij de regel erboven
-	ID    string   `json:"id,omitempty"` // sessie die je kunt openen
-	App   string   `json:"a,omitempty"`  // waarin: vscode of claude
-	Asked int64    `json:"t,omitempty"`  // bij ask: sinds wanneer, zodat het scherm twee vragen uit elkaar houdt
+	Share *float64 `json:"p,omitempty"`  // 0..1, draws a bar
+	State string   `json:"st,omitempty"` // ask (needs you), work, wait or done
+	Child bool     `json:"c,omitempty"`  // belongs to the line above
+	ID    string   `json:"id,omitempty"` // session that can be opened
+	App   string   `json:"a,omitempty"`  // where: vscode or claude
+	Asked int64    `json:"t,omitempty"`  // with ask: since when, so that the screen can tell two questions apart
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
@@ -58,21 +58,21 @@ func num(v float64) *float64 {
 
 const gib = 1 << 30
 
-// Sampler meet zolang er een scherm of instellingenvenster kijkt. Voor grafieken over een uur of een dag
-// meet hij ook daarna door, maar minder vaak en alleen wat in zo'n grafiek staat.
+// Sampler measures while a screen or settings window is watching. For charts of an hour or a day it also
+// keeps measuring afterwards, but less often and only what is in such a chart.
 type Sampler struct {
 	mu       sync.Mutex
 	metrics  []Metric
 	lastUsed time.Time
-	first    chan struct{} // dicht zodra de eerste meting klaar is
+	first    chan struct{} // closed once the first measurement is done
 
 	history history
-	graphs  func(prefix string) bool // is er een lange grafiek van zulke metrics? nil = nee
+	graphs  func(prefix string) bool // is there a long chart of such metrics? nil = no
 
 	kick    chan struct{}
 	lhm     lhmClient
 	disks   []Metric
-	disksIn string // taal van de namen in disks
+	disksIn string // language of the names in disks
 	claude  *claudeReader
 	usage   usageClient
 	disksAt time.Time
@@ -86,7 +86,7 @@ func newSampler() *Sampler {
 }
 
 func (s *Sampler) run(ctx context.Context) {
-	cpu.Percent(0, false) // eerste aanroep zet alleen het beginpunt
+	cpu.Percent(0, false) // the first call only sets the starting point
 	started := false
 	var measured time.Time
 	t := time.NewTicker(1500 * time.Millisecond)
@@ -136,7 +136,7 @@ func (s *Sampler) snapshot() []Metric {
 
 func everything(string) bool { return true }
 
-// collect meet alles. Wat een programma start of veel leest, slaat hij over als want dat niet nodig vindt.
+// collect measures everything. What starts a program or reads a lot is skipped if want finds it unnecessary.
 func (s *Sampler) collect(ctx context.Context, want func(prefix string) bool) []Metric {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
@@ -146,7 +146,7 @@ func (s *Sampler) collect(ctx context.Context, want func(prefix string) bool) []
 	}
 
 	if p, err := cpu.PercentWithContext(ctx, 0, false); err == nil && len(p) > 0 {
-		out = append(out, Metric{ID: "cpu.load", Group: "CPU", Label: tr("CPU belasting", "CPU load"), Unit: "%", Value: num(p[0]), Max: num(100)})
+		out = append(out, Metric{ID: "cpu.load", Group: "CPU", Label: tr("CPU load"), Unit: "%", Value: num(p[0]), Max: num(100)})
 	}
 	temps, cpuTemp := platformTemps(ctx)
 	extra, lhmTemp := s.lhm.metrics()
@@ -157,7 +157,7 @@ func (s *Sampler) collect(ctx context.Context, want func(prefix string) bool) []
 		out = append(out, *cpuTemp)
 	}
 	if v, err := mem.VirtualMemoryWithContext(ctx); err == nil {
-		out = append(out, Metric{ID: "ram.used", Group: tr("Geheugen", "Memory"), Label: "RAM", Unit: "GB", Value: num(float64(v.Total-v.Available) / gib), Max: num(float64(v.Total) / gib)})
+		out = append(out, Metric{ID: "ram.used", Group: tr("Memory"), Label: "RAM", Unit: "GB", Value: num(float64(v.Total-v.Available) / gib), Max: num(float64(v.Total) / gib)})
 	}
 	if want("gpu") {
 		out = append(out, platformGPU(ctx)...)
@@ -174,14 +174,14 @@ func (s *Sampler) collect(ctx context.Context, want func(prefix string) bool) []
 	out = append(out, s.diskSpace(ctx)...)
 
 	now := time.Now()
-	out = append(out, Metric{ID: "sys.clock", Group: tr("Systeem", "System"), Label: tr("Klok", "Clock"), Text: now.Format("15:04")})
+	out = append(out, Metric{ID: "sys.clock", Group: tr("System"), Label: tr("Clock"), Text: now.Format("15:04")})
 	if up, err := host.UptimeWithContext(ctx); err == nil {
 		h := up / 3600
-		txt := fmt.Sprintf(tr("%d u %d m", "%d h %d m"), h, up%3600/60)
+		txt := fmt.Sprintf(tr("%d h %d m"), h, up%3600/60)
 		if h >= 24 {
-			txt = fmt.Sprintf(tr("%d d %d u", "%d d %d h"), h/24, h%24)
+			txt = fmt.Sprintf(tr("%d d %d h"), h/24, h%24)
 		}
-		out = append(out, Metric{ID: "sys.uptime", Group: tr("Systeem", "System"), Label: tr("Looptijd", "Uptime"), Text: txt})
+		out = append(out, Metric{ID: "sys.uptime", Group: tr("System"), Label: tr("Uptime"), Text: txt})
 	}
 	out = append(out, temps...)
 	return append(out, extra...)
@@ -205,8 +205,8 @@ func (s *Sampler) network(ctx context.Context) []Metric {
 	}
 	now := time.Now()
 	dt := now.Sub(s.netAt).Seconds()
-	d := Metric{ID: "net.down", Group: tr("Netwerk", "Network"), Label: "Download", Unit: "MB/s"}
-	u := Metric{ID: "net.up", Group: tr("Netwerk", "Network"), Label: "Upload", Unit: "MB/s"}
+	d := Metric{ID: "net.down", Group: tr("Network"), Label: "Download", Unit: "MB/s"}
+	u := Metric{ID: "net.up", Group: tr("Network"), Label: "Upload", Unit: "MB/s"}
 	if dt < 30 && down >= s.netDown && up >= s.netUp {
 		d.Value = num(float64(down-s.netDown) / dt / 1e6)
 		u.Value = num(float64(up-s.netUp) / dt / 1e6)
@@ -234,13 +234,13 @@ func (s *Sampler) diskSpace(ctx context.Context) []Metric {
 			continue
 		}
 		seen[p.Device] = true
-		s.disks = append(s.disks, Metric{ID: "disk." + p.Mountpoint, Group: tr("Schijven", "Disks"), Label: tr("Schijf ", "Disk ") + p.Mountpoint, Unit: "GB",
+		s.disks = append(s.disks, Metric{ID: "disk." + p.Mountpoint, Group: tr("Disks"), Label: tr("Disk ") + p.Mountpoint, Unit: "GB",
 			Value: num(float64(u.Used) / gib), Max: num(float64(u.Total) / gib)})
 	}
 	return s.disks
 }
 
-// parseNvidia leest de csv-uitvoer van nvidia-smi.
+// parseNvidia reads the csv output of nvidia-smi.
 func parseNvidia(out string) []Metric {
 	var rows [][]string
 	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
@@ -257,7 +257,7 @@ func parseNvidia(out string) []Metric {
 		n := func(k int) *float64 {
 			v, err := strconv.ParseFloat(f[k], 64)
 			if err != nil {
-				return nil // bijvoorbeeld [N/A]
+				return nil // for example [N/A]
 			}
 			return num(v)
 		}
@@ -277,18 +277,18 @@ func parseNvidia(out string) []Metric {
 			return &ms[len(ms)-1]
 		}
 		name := func(f string) string {
-			if strings.HasPrefix(f, "%s-") { // GPU-Temperatur, maar GPU-2-Temperatur
+			if strings.HasPrefix(f, "%s-") { // GPU-Temperatur, but GPU-2-Temperatur
 				return fmt.Sprintf(f, strings.ReplaceAll(pre, " ", "-"))
 			}
 			return fmt.Sprintf(f, pre)
 		}
-		t := add("temp", name(tr("%s temperatuur", "%s temperature")), "°C", n(2), num(100))
+		t := add("temp", name(tr("%s temperature")), "°C", n(2), num(100))
 		t.Warn, t.Hot = 75, 84
-		add("load", name(tr("%s belasting", "%s load")), "%", n(3), num(100))
+		add("load", name(tr("%s load")), "%", n(3), num(100))
 		add("vram", pre+" VRAM", "GB", gb(4), gb(5))
-		add("power", name(tr("%s vermogen", "%s power")), "W", n(6), n(7))
-		add("fan", name(tr("%s ventilator", "%s fan")), "%", n(8), num(100))
-		add("clock", name(tr("%s kloksnelheid", "%s clock speed")), "MHz", n(9), nil)
+		add("power", name(tr("%s power")), "W", n(6), n(7))
+		add("fan", name(tr("%s fan")), "%", n(8), num(100))
+		add("clock", name(tr("%s clock speed")), "MHz", n(9), nil)
 	}
 	return ms
 }
@@ -309,7 +309,7 @@ func tempMetric(id, group, label string, v float64) Metric {
 	return Metric{ID: id, Group: group, Label: label, Unit: "°C", Value: num(v), Max: num(100), Warn: 85, Hot: 95}
 }
 
-// defaultItems is de keuze voor een telefoon die nog niet is ingesteld.
+// defaultItems is the choice for a phone that has not been set up yet.
 func defaultItems(ms []Metric) []Item {
 	want := []string{"gpu0.temp", "chip.temp", "cpu.temp", "cpu.load", "gpu0.load", "gpu0.vram", "gpu0.power", "gpu0.fan", "ram.used", "sys.clock"}
 	items := []Item{}
@@ -327,7 +327,7 @@ func sortMetrics(m []Metric) {
 	sort.SliceStable(m, func(i, j int) bool { return m[i].Label < m[j].Label })
 }
 
-// remeasure meet meteen opnieuw, zodat een andere taal direct zichtbaar is.
+// remeasure measures again at once, so that another language shows immediately.
 func (s *Sampler) remeasure() {
 	select {
 	case s.kick <- struct{}{}:
