@@ -89,7 +89,7 @@ Good to know:
   **Change pages** to do it every 10 to 60 seconds.
 - Choose a colour theme or set the main, secondary, text and background colours yourself. Orange and
   red are reserved for high values, such as temperatures and plan limits.
-- **App colours** at the top changes the settings window itself: automatic (light or dark, like your
+- **App settings** at the top changes the colours of the settings window itself: automatic (light or dark, like your
   computer), the same as the selected device, or your own colours. Colours that are hard to read are
   adjusted slightly there, so the window always stays usable.
 - No phone or tablet at hand? Click **Show on this computer** under the preview. See
@@ -180,6 +180,23 @@ on another computer. The Linux service runs as its own user and cannot see these
 
 The session file format is internal to Claude Code and can change with an update.
 
+## New versions
+
+The settings window shows a bar when there is a new version.
+
+- **Windows and Mac:** click **Update**. The program downloads the new version, checks that it comes from this project,
+  replaces itself and starts again. Your settings stay. If the new version does not start, the previous one comes back.
+  On a Mac the app must be in the Applications folder, and macOS can ask for access to Bluetooth again.
+- **Linux server:** download the new file and run the wizard again, as described below. The service does not check for
+  new versions and cannot replace itself.
+- **Android app:** if the app on a device is older than the program, the settings window says so at that device. Connect
+  the cable and click **Update the app**.
+
+The program asks GitHub for the latest version when it starts and then once a day. It installs nothing by itself. Turn
+this off under **App settings**; **Check now** keeps working.
+
+Versions up to 0.16.0 do not have this yet, so download the next version yourself.
+
 ## Linux server
 
 Requires systemd and an x64 or arm64 processor. Download `phone-dashboard-linux.tar.gz` from the
@@ -264,7 +281,8 @@ Releases on GitHub contain a `SHA256SUMS` file. Put it in the same folder as you
     sha256sum -c --ignore-missing SHA256SUMS
 
 On Windows, compare the output of `Get-FileHash phone-dashboard.exe` with the file. The programs are
-not signed by Apple or Microsoft.
+not signed by Apple or Microsoft. `SHA256SUMS.sig` is for the program itself: it only updates to a release with a valid
+signature.
 
 ## Command line
 
@@ -298,7 +316,7 @@ Written in Go, with plain HTML and JavaScript for the two screens. You need the 
 | Build the Android app | `android/bouw.sh` (in Git Bash on Windows) |
 | Build for all systems | `./build.sh` (in Git Bash on Windows) |
 | Check whether the built-in `adb` version is still current | `scripts/controleer-adb.sh` |
-| Release | raise `VERSION`, merge, then push a tag such as `v0.10.0` |
+| Release | raise `VERSION`, merge, then push a tag such as `v0.10.0`. When GitHub is done, run `scripts/onderteken-release.sh v0.10.0` |
 
 Both build scripts run the tests first and leave the previous build alone if anything fails.
 `build.sh` replaces the whole `dist/` folder, so do not keep other files there. Stop the app before
@@ -314,10 +332,14 @@ secrets `ANDROID_KEYSTORE` (the keystore in base64) and `ANDROID_KEYSTORE_PASS`,
 `android/sleutel.sha256`. Your own builds use a test key, so remove the app from the phone before you switch
 between the two. In a fork, use your own key, replace the fingerprint and change the package name.
 
+Programs only update to a release that is signed with a second key, which is not on GitHub. `scripts/onderteken-release.sh`
+builds the release again on your own computer and signs it only if every file is identical. Until then, nobody is offered
+that version. In a fork, make your own key with `go run ./tools/sign -new <file>` and change the address in `update.go`.
+
 Set `BUNDLETOOL` to the path of Google's `bundletool-all-1.18.3.jar` to also make `android/uit/phone-dashboard.aab`,
 the format for the Play Store. The texts and pictures for the store are in `winkel/`.
 
-GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, opens the Mac app, installs the Linux
+GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, opens the Mac app, lets the Windows and Mac programs update themselves, installs the Linux
 service for real, and checks for known vulnerabilities. A weekly run repeats the vulnerability check and
 looks for a newer `adb`. `scripts/bescherm-main.sh` makes these checks mandatory for `main`; on a private
 repository that needs GitHub Pro.
@@ -339,6 +361,8 @@ no test covers those.
 | `bluetooth.go`, `bluetooth_windows.go`, `bluetooth_darwin.go` | The Bluetooth connection, and the parts for Windows and Mac |
 | `android/` | The Android app that shows the dashboard over Bluetooth |
 | `winkel/` | Texts, pictures and steps for the Play Store |
+| `update.go`, `internal/release/`, `update.pub` | Updates the program, and checks the signature of a release |
+| `tools/sign/`, `scripts/onderteken-release.sh` | Signs a release |
 | `adb_install.go` | Downloads `adb` on Windows; the version and checksum are in `platform_windows.go` |
 | `server.go`, `config.go` | Web server and settings |
 | `venster.go`, `venster_windows.go`, `venster_darwin.go` | The app's own windows on Windows and Mac |

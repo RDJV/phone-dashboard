@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os/exec"
 	"strings"
 
@@ -54,3 +55,6 @@ func platformGPU(context.Context) []Metric { return nil }
 func skipMount(m, fs string) bool {
 	return fs == "squashfs" || fs == "overlay" || strings.HasPrefix(m, "/boot") || strings.HasPrefix(m, "/etc/")
 }
+
+// startProgram is er niet: op Linux werkt het programma zichzelf niet bij.
+func startProgram(string, []string) (kill func(), err error) { return nil, errors.ErrUnsupported }

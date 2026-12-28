@@ -6,7 +6,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/shirou/gopsutil/v4/sensors"
 )
@@ -80,3 +82,19 @@ func platformGPU(ctx context.Context) []Metric {
 }
 
 func skipMount(m, _ string) bool { return m != "/" && !strings.HasPrefix(m, "/Volumes/") }
+
+// startProgram start een andere versie van deze app; kill stopt die weer. Het gaat via open, want alleen
+// dan hoort de toestemming voor Bluetooth bij de nieuwe app en niet bij dit proces.
+func startProgram(app string, args []string) (kill func(), err error) {
+	if err := exec.Command("open", append([]string{"-n", app, "--args"}, args...)...).Run(); err != nil {
+		return nil, err
+	}
+	return func() {
+		out, _ := exec.Command("pgrep", "-f", programIn(app)).Output()
+		for _, f := range strings.Fields(string(out)) {
+			if pid, _ := strconv.Atoi(f); pid > 0 && pid != os.Getpid() {
+				syscall.Kill(pid, syscall.SIGKILL)
+			}
+		}
+	}, nil
+}

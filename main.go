@@ -55,6 +55,12 @@ const (
 func main() { onMainThread(run) }
 
 func run() {
+	var after func()
+	defer func() { // als laatste, dus als de poorten vrij zijn
+		if after != nil {
+			after()
+		}
+	}()
 	if len(os.Args) > 1 && runCLI(os.Args[1], os.Args[2:]) {
 		return
 	}
@@ -63,6 +69,7 @@ func run() {
 	cfgPath := flag.String("config", "", "pad naar config.json")
 	showVersion := flag.Bool("version", false, "toon versie")
 	showLicenses := flag.Bool("licenses", false, "toon de licenties")
+	updateFailed := flag.Bool(updateFailedFlag, false, "alleen voor intern gebruik")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
@@ -132,6 +139,11 @@ func run() {
 		tools.forget("adb")
 		app.phones.refresh()
 	}}
+	app.update = newUpdater(cfg.updateCheck, stop)
+	if *updateFailed {
+		app.update.err = tr("de nieuwe versie startte niet, dus de vorige is terug", "the new version did not start, so the previous one is back")
+	}
+	after = func() { app.update.finish(os.Args[1:]) }
 	app.sampler.usage.wanted = func() bool { return cfg.uses("claude.limit") }
 
 	var wg sync.WaitGroup
@@ -148,6 +160,7 @@ func run() {
 		ss := newServer(app.settingsRoutes())
 		defer ss.Close()
 		go ss.Serve(settings)
+		go app.update.run(ctx)
 		app.settingsURL = fmt.Sprintf("http://localhost:%d/", sport)
 		log.Printf(programName+" %s; instellingen op %s, telefoonscherm op poort %d", version, app.settingsURL, dport)
 		if !*noWindow {

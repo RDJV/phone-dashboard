@@ -19,9 +19,11 @@ final class HttpTest {
         // De volgende antwoorden sluiten precies aan: er mag geen byte te veel of te weinig gelezen zijn.
         check(body(Http.read(in)).equals("Wiki0123456789"), "chunked");
         out.reset();
+        Http.version = "1.2.3";
         r = Http.exchange(in, out, "POST", "/open/1", true);
         check(r.status == 204 && r.body.length == 0, "204");
         check(out.toString("UTF-8").contains("X-Dashboard: 1\r\nContent-Length: 0\r\n\r\n"), "POST");
+        check(out.toString("UTF-8").contains("\r\nX-App-Version: 1.2.3\r\n"), "versie");
         check(Http.read(in).status == 404 && in.read() == -1, "404");
         for (String bad : new String[] {"", "onzin\r\n\r\n", "HTTP/1.1 200 OK\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nab",
                 "HTTP/1.1 200 OK\r\nContent-Length: -1\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 2000000000\r\n\r\n",

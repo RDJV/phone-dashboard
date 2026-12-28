@@ -25,6 +25,7 @@ type App struct {
 	phones      *Phones
 	bt          *Bluetooth
 	adb         *adbInstaller
+	update      *updater
 	opener      *opener
 	displayPort int
 	settingsURL string
@@ -146,6 +147,7 @@ type deviceView struct {
 	Rotate    int    `json:"rotate"`
 	Bluetooth string `json:"bluetooth"` // adres, of leeg
 	Wireless  bool   `json:"wireless"`  // nu via Bluetooth verbonden
+	AppOld    bool   `json:"appOld"`    // de Android-app erop is ouder dan die in dit programma
 }
 
 func (a *App) devices(ms []Metric) []deviceView {
@@ -162,7 +164,7 @@ func (a *App) devices(ms []Metric) []deviceView {
 		if name == "" {
 			name = tr("Telefoon", "Phone")
 		}
-		out = append(out, deviceView{p.ID, name, p.Model, p.Serial, p.State, c.Enabled, open[p.ID], errs[p.ID], a.items(p.ID, ms), c.colors(), c.Rotate, c.Bluetooth, false})
+		out = append(out, deviceView{p.ID, name, p.Model, p.Serial, p.State, c.Enabled, open[p.ID], errs[p.ID], a.items(p.ID, ms), c.colors(), c.Rotate, c.Bluetooth, false, false})
 	}
 	for id, c := range a.cfg.all() {
 		if !seen[id] {
@@ -172,6 +174,11 @@ func (a *App) devices(ms []Metric) []deviceView {
 	for i := range out {
 		on, err := a.bt.status(out[i].ID)
 		out[i].Wireless = on
+		app := a.phones.app(out[i].ID)
+		if on {
+			app = a.bt.app(out[i].ID)
+		}
+		out[i].AppOld = app != "" && newer(version, app) && androidApp() != nil
 		if out[i].Error == "" {
 			out[i].Error = err
 		}
@@ -195,7 +202,7 @@ func (a *App) settingsRoutes() http.Handler {
 		writeJSON(w, map[string]any{
 			"version": version, "host": host, "os": runtime.GOOS, "displayPort": a.displayPort, "bluetooth": a.bt.radio != nil, "apk": androidApp() != nil, "panes": a.show != nil,
 			"adb": tools.find("adb") != "", "adbHint": adbHint, "defaultColors": defaultColors, "app": a.cfg.appTheme(), "lang": curLang(), "langSet": a.cfg.lang() != "", "claude": a.sampler.claude.status(), "claudeDir": a.sampler.claude.root,
-			"adbInstall": canInstall, "adbBusy": installing, "adbError": installErr,
+			"update": a.update.status(), "adbInstall": canInstall, "adbBusy": installing, "adbError": installErr,
 			"sensorTip": useLHM && !a.sampler.lhm.ok() && !a.cfg.sensorTipHidden(), "metrics": ms, "devices": a.devices(ms),
 		})
 	})
@@ -399,6 +406,31 @@ func (a *App) settingsRoutes() http.Handler {
 		a.adb.start()
 		w.WriteHeader(http.StatusNoContent)
 	}))
+	m.HandleFunc("POST /api/update", a.write(func(w http.ResponseWriter, _ *http.Request) {
+		a.update.start()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	m.HandleFunc("POST /api/update/check", a.write(func(w http.ResponseWriter, _ *http.Request) {
+		a.update.look()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	setAuto := func(on bool) http.HandlerFunc {
+		return a.write(func(w http.ResponseWriter, _ *http.Request) {
+			if err := a.cfg.setUpdateCheck(on); err != nil {
+				http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)
+				return
+			}
+			if on {
+				select {
+				case a.update.kick <- struct{}{}:
+				default:
+				}
+			}
+			w.WriteHeader(http.StatusNoContent)
+		})
+	}
+	m.HandleFunc("PUT /api/update/auto", setAuto(true))
+	m.HandleFunc("DELETE /api/update/auto", setAuto(false))
 	m.HandleFunc("DELETE /api/tip/sensors", a.write(func(w http.ResponseWriter, _ *http.Request) {
 		if err := a.cfg.hideSensorTip(); err != nil {
 			http.Error(w, tr("opslaan mislukt: ", "saving failed: ")+err.Error(), http.StatusInternalServerError)

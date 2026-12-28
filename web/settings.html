@@ -59,11 +59,12 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 .start details{border-top:1px solid var(--line);padding:9px 0}.start summary{cursor:pointer;font-weight:600}.start details p{margin-top:5px}.start pre{margin-top:8px;max-height:320px;overflow:auto;white-space:pre-wrap;font-size:12px;color:var(--mut)}
 .looks label{display:flex;gap:10px;align-items:center;flex:1;cursor:pointer;padding:4px 0}.looks small{display:block;color:var(--mut);font-size:13px}.looks input{accent-color:var(--acc);width:16px;height:16px;flex:none}
 .start .foot{color:var(--mut);margin-top:16px;font-size:14px}
+#upd{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--accbg);border-radius:6px;padding:8px 12px}#upd.fail{background:var(--warnbg);color:var(--warn)}#upd p{flex:1;min-width:240px}#upd a{color:inherit}#upd code{user-select:all;font-family:Consolas,Menlo,monospace}#upd button{color:var(--ink)}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--bad);color:var(--bg);padding:8px 16px;border-radius:6px;display:none}
 @media(max-width:900px){body{height:auto;grid-template:auto auto auto/200px 1fr}aside{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header><img src="LOGO_URI" alt="" width="26" height="26"><h1 id="app">Phone Dashboard</h1><span id="host"></span><select id="lang" aria-label="Language"></select><button id="look"></button><button id="help"></button><button id="quit"></button></header>
+<header><img src="LOGO_URI" alt="" width="26" height="26"><h1 id="app">Phone Dashboard</h1><span id="host"></span><select id="lang" aria-label="Language"></select><button id="look"></button><button id="help"></button><button id="quit"></button><div id="upd" role="status" hidden></div></header>
 <nav><div id="devs"></div></nav>
 <main id="main"></main><aside id="side"></aside><div id="toast" role="alert"></div>
 <script>
@@ -73,7 +74,7 @@ const $=s=>document.querySelector(s);
 const T=/*TEXTS*/{},LANGS=[['nl','Nederlands'],['en','English'],['de','Deutsch'],['fr','Français'],['es','Español'],['it','Italiano'],['nb','Norsk'],['sv','Svenska']];
 let L=navigator.language.toLowerCase().slice(0,2);if(L==='no'||L==='nn')L='nb';if(!LANGS.some(x=>x[0]===L))L='en';
 const t=(n,e)=>L==='nl'?n:T[L]?.[e]??e.split('|')[0];
-let S=null,cur=null,drawn='',q='',saving=Promise.resolve(),help=false,look=false,wire=false,paired=[],advice='',put='',brand='Samsung',busy=0,rev=0,stopped=false;
+let S=null,cur=null,drawn='',q='',saving=Promise.resolve(),help=false,look=false,wire=false,paired=[],advice='',put='',brand='Samsung',busy=0,rev=0,stopped=false,updSeen='',updDrawn='';
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a.startsWith('on'))e[a]=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
 // In het eigen venster van de app op Windows; in een gewone browser is dit leeg.
 const host=window.chrome?.webview;
@@ -209,10 +210,41 @@ function btBox(d){
   d.bluetooth?el('div',{className:'live'+(d.wireless?' ok':''),role:'status',style:'margin:0'},el('i'),el('span',{},say),el('button',{'data-k':'btoff',onclick(){doing(this,call('DELETE','/api/device/'+d.id+'/bluetooth').then(poll))}},t('Bluetooth niet meer gebruiken','Stop using Bluetooth')))
    :el('button',{'data-k':'wire','aria-expanded':wire,onclick(){wire=!wire;put='';render(true);if(wire)poll()}},wire?t('Sluiten','Close'):t('Bluetooth instellen','Set up Bluetooth')),
   !d.bluetooth&&wire&&btSteps(d))}
+function appBox(d){
+ if(!d.appOld)return false;
+ return el('div',{className:'note'},el('p',{},t('De app op dit toestel is verouderd.','The app on this device is out of date.'),d.state==='device'?'':t(' Sluit het toestel met de kabel aan om hem bij te werken.',' Connect the device with the cable to update it.')),
+  d.state==='device'&&el('p',{className:'act'},el('button',{'data-k':'appup',onclick(){this.textContent=t('Bezig met installeren…','Installing…');doing(this,call('POST','/api/device/'+d.id+'/app').then(poll)).then(()=>render(true))}},t('App bijwerken','Update the app'))))}
 // Thema's en losse kleuren; p maakt de id's uniek, want het toestel en de app hebben elk hun eigen rij.
 function pickers(p,get,set,info){return[
   el('div',{className:'themes'},...THEMES.map(([n,base,sub,text,background])=>{const c={base,sub,text,background},nm=t(n.split('|')[0],n.split('|').pop());return el('button',{title:nm,'aria-label':nm,style:'background:'+background,onclick(){for(const[k]of COLORS)$('#'+p+k).value=c[k];set(c)}},el('i',{style:'top:8px;background:'+base}),el('i',{style:'top:15px;right:18px;background:'+text}),el('i',{style:'top:21px;right:13px;background:'+sub}))})),
   el('ul',{className:'cols'},...COLORS.map(([k,n,x])=>el('li',{},el('label',{htmlFor:p+k},t(...n),info&&el('small',{},t(...x))),el('input',{type:'color',id:p+k,value:get()[k],oninput(){set({...get(),[k]:this.value})}}))))]}
+// Bijwerken: een balk bovenin zodra er iets te melden is, en de keuzes onder App-instellingen.
+const ver=(s,v)=>s.replace('{v}',v);
+function updBar(){
+ const u=S.update,e=$('#upd'),seen=u.latest+u.error,k=JSON.stringify([L,u,S.os,seen===updSeen]);if(k===updDrawn)return;updDrawn=k;
+ e.hidden=!(u.busy||(u.latest||u.error)&&seen!==updSeen);if(e.hidden)return;
+ e.className=u.error&&!u.busy?'fail':'';
+ const notes=x=>u.latest&&el('a',{href:u.notes,target:'_blank',rel:'noreferrer'},x);
+ if(u.busy){e.replaceChildren(el('p',{},ver(t('Versie {v} wordt opgehaald en gecontroleerd…','Downloading and checking version {v}…'),u.latest)));return}
+ e.replaceChildren(...[
+  el('p',{},u.error?t('Bijwerken is niet gelukt: ','Updating did not work: ')+u.error+'.':ver(t('Versie {v} is beschikbaar.','Version {v} is available.'),u.latest),' ',
+   !u.self&&u.latest&&(u.move?t('Sleep de app eerst naar de map Programma’s en open hem daar. Dan kan hij zichzelf bijwerken.','First drag the app to the Applications folder and open it there. Then it can update itself.')
+    :el('span',{},t('Download het nieuwe bestand, pak het uit en draai de wizard opnieuw: ','Download the new file, extract it and run the wizard again: '),el('code',{},'sudo bash phone-dashboard/installeer.sh')))),
+  notes(u.error||!u.self?t('Zelf downloaden','Download it yourself'):t('Wat is er nieuw?','What is new?')),
+  u.self&&u.latest&&el('button',{onclick(){this.disabled=true;call('POST','/api/update').then(()=>{S.update.busy=true;updBar();poll()}).catch(x=>{this.disabled=false;toast(x.message)})}},u.error?t('Opnieuw proberen','Try again'):t('Bijwerken','Update')),
+  el('button',{onclick(){updSeen=seen;updBar()}},u.error?t('Sluiten','Close'):t('Later','Later'))].filter(Boolean));
+}
+// Het programma is weg en komt terug als nieuwe versie; die opent zijn eigen venster.
+function restarting(){
+ stopped=true;document.body.replaceChildren(el('main',{className:'start'},el('h2',{},ver(t('Bijwerken naar versie {v}','Updating to version {v}'),S.update.latest)),el('p',{role:'status'},t('Het programma start opnieuw. Dit kan een minuut duren.','The program is restarting. This can take a minute.'))));
+ setInterval(()=>fetch('/api/ping').then(r=>{if(r.ok)location.reload()}).catch(()=>{}),1000)}
+function updBox(){
+ const u=S.update;
+ return el('section',{style:'margin-top:28px'},el('h2',{},t('Nieuwe versies','New versions')),
+  el('p',{role:'status',style:'margin-bottom:10px'},ver(t('Dit is versie {v}.','This is version {v}.'),S.version),' ',u.checkError||(u.latest?ver(t('Versie {v} is beschikbaar.','Version {v} is available.'),u.latest):u.checked?t('Er is geen nieuwere.','There is no newer one.'):'')),
+  el('label',{className:'sw'},el('input',{type:'checkbox',checked:u.auto,'data-k':'auto',onchange(){doing(this,call(this.checked?'PUT':'DELETE','/api/update/auto')).then(poll)}}),t('Elke dag kijken of er een nieuwe versie is','Check for a new version every day')),
+  el('p',{style:'color:var(--mut);margin:6px 0 10px;font-size:14px'},t('Het programma vraagt GitHub dan wat de nieuwste versie is. Het installeert niets uit zichzelf.','The program then asks GitHub what the latest version is. It never installs anything by itself.')),
+  el('button',{'data-k':'check',disabled:u.checking||u.busy,onclick(){updSeen='';doing(this,call('POST','/api/update/check')).then(poll)}},u.checking?t('Bezig met kijken…','Checking…'):t('Nu kijken','Check now')))}
 function renderLook(){
  $('#side').hidden=true;const m=$('#main'),f=document.activeElement?.dataset?.k;m.className='start';
  const opt=(v,n,x)=>el('li',{},el('label',{},el('input',{type:'radio',name:'look',value:v,checked:S.app.mode===v,'data-k':'l'+v,onchange(){setApp({mode:v});render(true)}}),el('span',{},n,el('small',{},x))));
@@ -223,15 +255,15 @@ function renderLook(){
    opt('device',t('Zoals het gekozen toestel','Same as the selected device'),t('Wisselt mee als je links een ander toestel kiest','Changes when you choose another device on the left')),
    opt('own',t('Eigen kleuren','Own colours'),t('Kies een thema of losse kleuren','Choose a theme or separate colours'))),
   ...(S.app.mode==='own'?[el('div',{style:'height:18px'}),...pickers('a-',()=>S.app.colors,c=>setApp({colors:c}))]:[]),
-  S.app.mode?el('p',{className:'foot'},t('Kleuren die slecht leesbaar zijn, past de app in dit venster iets aan.','The app slightly adjusts colours that are hard to read in this window.')):'');
+  S.app.mode?el('p',{className:'foot'},t('Kleuren die slecht leesbaar zijn, past de app in dit venster iets aan.','The app slightly adjusts colours that are hard to read in this window.')):'',updBox());
  if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
 }
 function render(force){
  L=S.lang;document.documentElement.lang=S.lang;$('#host').textContent=S.host;
- $('#look').textContent=t('Kleuren van de app','App colours');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Telefoon aansluiten','Connect a phone');$('#quit').textContent=t('Programma stoppen','Stop program');$('nav').setAttribute('aria-label',t('Telefoons','Phones'));
- if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();
+ $('#look').textContent=t('App-instellingen','App settings');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Telefoon aansluiten','Connect a phone');$('#quit').textContent=t('Programma stoppen','Stop program');$('nav').setAttribute('aria-label',t('Telefoons','Phones'));
+ if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();updBar();
  const d=dev();
- const key=JSON.stringify([S.lang,S.claude,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless],wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
+ const key=JSON.stringify([S.lang,S.claude,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless,d.appOld],look&&S.update,wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
  if(!force&&key===drawn){tickValues();return}
  if(!force&&document.activeElement?.id==='name')return;
  drawn=key;
@@ -259,7 +291,7 @@ function render(force){
    d.state==='away'?el('button',{onclick(){if(this.dataset.s){call('DELETE','/api/device/'+d.id).then(()=>{cur=null;poll()}).catch(e=>toast(e.message))}else{this.dataset.s=1;this.textContent=t('Zeker weten?','Are you sure?')}}},t('Vergeten','Forget')):
    d.enabled&&el('button',{'data-k':'open',onclick(){call('POST','/api/device/'+d.id+'/open').catch(e=>toast(e.message))}},t('Opnieuw openen','Open again')),
    el('label',{className:'sw'},el('input',{type:'checkbox',checked:d.enabled,'data-k':'en',onchange(){const v=this.checked;edit(d=>{d.enabled=v})}}),t('Gebruik als scherm','Use as screen'))),
-  btBox(d),
+  btBox(d),appBox(d),
   el('h2',{},t('Op het scherm','On the screen')),chosen,
   el('h2',{className:'add'},t('Metrics toevoegen','Add metrics')),
   S.sensorTip&&el('div',{className:'tip'},el('span',{},t('Tip: ook CPU-temperatuur en ventilatoren zien? Start LibreHardwareMonitor als administrator en kies Options, Remote Web Server, Run.','Tip: want CPU temperature and fans too? Start LibreHardwareMonitor as administrator and choose Options, Remote Web Server, Run.')),
@@ -301,7 +333,7 @@ async function poll(){
   if(n.bluetooth&&(wire||help||!n.devices.length))try{const b=await(await fetch('/api/bluetooth')).json();paired=b.devices||[];advice=b.advice||''}catch{}
   if(at!==rev)return;S=n;
   if(!dev())cur=(S.devices.find(d=>d.state==='device')||S.devices[0]||{}).id||null;if(!S.devices.length)help=true;if(!n.langSet&&!setLang.done){setLang.done=1;setLang(L);return}render()}
- catch(e){if(!stopped)toast(t('Geen verbinding met het programma. Start het opnieuw.','No connection to the program. Start it again.'))}
+ catch(e){if(stopped)return;if(S?.update.busy)restarting();else toast(t('Geen verbinding met het programma. Start het opnieuw.','No connection to the program. Start it again.'))}
 }
 async function setLang(l){rev++;try{await call('PUT','/api/lang/'+l);S.lang=l;S.langSet=true;await new Promise(r=>setTimeout(r,250));poll()}catch(e){toast(e.message)}}
 $('#lang').append(...LANGS.map(([v,n])=>el('option',{value:v,lang:v},n)));$('#lang').onchange=e=>setLang(e.target.value);

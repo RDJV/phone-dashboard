@@ -65,6 +65,7 @@ type Config struct {
 	AppColors *Colors `json:"appColors,omitempty"` // de eigen kleuren, ook bewaard als ze nu niet gelden
 
 	HideSensorTip bool `json:"hideSensorTip,omitempty"` // tip over LibreHardwareMonitor weggeklikt
+	NoUpdateCheck bool `json:"noUpdateCheck,omitempty"` // niet elke dag op GitHub kijken
 }
 
 func loadConfig(path string) (*Config, error) {
@@ -196,6 +197,19 @@ func (c *Config) sensorTipHidden() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.HideSensorTip
+}
+
+func (c *Config) updateCheck() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return !c.NoUpdateCheck
+}
+
+func (c *Config) setUpdateCheck(on bool) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.NoUpdateCheck = !on
+	return c.save()
 }
 
 func (c *Config) hideSensorTip() error {

@@ -70,3 +70,12 @@ func focusFolder(ctx context.Context, dir string) {
 func platformTemps(context.Context) ([]Metric, *Metric) { return nil, nil }
 func platformGPU(context.Context) []Metric              { return nil }
 func skipMount(string, string) bool                     { return false }
+
+// startProgram start een andere versie van dit programma; kill stopt die weer.
+func startProgram(exe string, args []string) (kill func(), err error) {
+	c := exec.Command(exe, args...)
+	if err := c.Start(); err != nil {
+		return nil, err
+	}
+	return func() { c.Process.Kill(); c.Wait() }, nil
+}

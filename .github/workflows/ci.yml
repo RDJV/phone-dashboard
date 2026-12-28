@@ -30,6 +30,10 @@ jobs:
       - name: De Mac-app openen
         if: runner.os == 'macOS'
         run: ./build.sh && scripts/test-mac.sh
+      - name: Het programma zichzelf laten bijwerken
+        if: runner.os != 'Linux'
+        shell: bash
+        run: scripts/test-update.sh
 
   controles:
     runs-on: ubuntu-latest

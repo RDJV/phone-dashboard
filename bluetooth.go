@@ -45,11 +45,12 @@ type Bluetooth struct {
 
 	mu   sync.Mutex
 	open map[string]bool
+	apps map[string]string // id -> versie van de Android-app
 	errs map[string]string
 }
 
 func newBluetooth(cfg *Config, radio *btRadio, routes http.Handler, usb func(string) bool) *Bluetooth {
-	return &Bluetooth{cfg: cfg, radio: radio, routes: routes, usb: usb, kick: make(chan struct{}, 1), retry: 3 * time.Second, open: map[string]bool{}, errs: map[string]string{}}
+	return &Bluetooth{cfg: cfg, radio: radio, routes: routes, usb: usb, kick: make(chan struct{}, 1), retry: 3 * time.Second, open: map[string]bool{}, apps: map[string]string{}, errs: map[string]string{}}
 }
 
 var reBTAddr = regexp.MustCompile(`^([0-9A-F]{2}:){5}[0-9A-F]{2}$`)
@@ -246,7 +247,7 @@ func (b *Bluetooth) serve(ctx context.Context, conn io.ReadWriteCloser, id strin
 	near, far := net.Pipe()
 	one := &oneConn{conn: make(chan net.Conn, 1), done: make(chan struct{})}
 	one.conn <- near
-	srv := newServer(onlyDevice(id, b.routes))
+	srv := newServer(b.noteApp(id, onlyDevice(id, b.routes)))
 	srv.IdleTimeout = 15 * time.Second // de app vraagt elke 1,5 seconde iets
 	go srv.Serve(one)
 	sent := make(chan struct{})
@@ -262,6 +263,28 @@ func (b *Bluetooth) serve(ctx context.Context, conn io.ReadWriteCloser, id strin
 	<-sent
 	close(one.done)
 	srv.Close()
+}
+
+var reVersion = regexp.MustCompile(`^\d{1,4}\.\d{1,4}\.\d{1,4}$`)
+
+// noteApp onthoudt de versie die de app meestuurt. Tot en met 0.16.0 stuurde hij niets.
+func (b *Bluetooth) noteApp(id string, h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := r.Header.Get("X-App-Version")
+		if !reVersion.MatchString(v) {
+			v = "0.0.0"
+		}
+		b.mu.Lock()
+		b.apps[id] = v
+		b.mu.Unlock()
+		h.ServeHTTP(w, r)
+	})
+}
+
+func (b *Bluetooth) app(id string) string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.apps[id]
 }
 
 // onlyDevice geeft een toestel altijd zijn eigen scherm, welk id het ook vraagt.

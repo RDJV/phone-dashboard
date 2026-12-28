@@ -11,12 +11,12 @@ BT=$ANDROID_HOME/build-tools/36.1.0
 JAR=$ANDROID_HOME/platforms/android-36/android.jar
 java=$JAVA_HOME/bin/java
 rm -rf uit
-mkdir -p uit/klassen uit/dex uit/gen uit/test uit/assets
-cp -R ../web/display.html ../web/lang uit/assets/ # voor het voorbeeld in de app
+mkdir -p uit/klassen uit/dex uit/gen uit/test uit/inhoud/assets
+cp -R ../web/display.html ../web/lang uit/inhoud/assets/ # voor het voorbeeld in de app
 
 "$BT/aapt2" compile --dir res -o uit/res.zip
 koppel() { # koppel <uitvoer> [extra opties]
-    "$BT/aapt2" link -o "$1" "${@:2}" -I "$JAR" --manifest AndroidManifest.xml -A uit/assets \
+    "$BT/aapt2" link -o "$1" "${@:2}" -I "$JAR" --manifest AndroidManifest.xml \
         --min-sdk-version 21 --target-sdk-version 36 \
         --version-code $((a * 1000000 + b * 1000 + c)) --version-name "$V" uit/res.zip
 }
@@ -30,7 +30,10 @@ koppel uit/basis.apk --java uit/gen
 
 "$java" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 21 --lib "$JAR" \
     --output uit/dex uit/klassen/io/github/rdjv/phonedashboard/*.class
-"$JAVA_HOME/bin/jar" --update --file=uit/basis.apk --date=1980-01-01T00:00:02Z -C uit/dex classes.dex
+# aapt2 zet op Windows \ in de namen van deze bestanden, dus voegt jar ze toe. Zo is het resultaat overal gelijk.
+bestanden=()
+while read -r f; do bestanden+=(-C uit/inhoud "$f"); done < <(cd uit/inhoud && find assets -type f | LC_ALL=C sort)
+"$JAVA_HOME/bin/jar" --update --file=uit/basis.apk --date=1980-01-01T00:00:02Z "${bestanden[@]}" -C uit/dex classes.dex
 "$BT/zipalign" -f 4 uit/basis.apk uit/klaar.apk
 
 # De app praat alleen via Bluetooth; zie SECURITY.md.
@@ -64,6 +67,7 @@ if [[ -n ${BUNDLETOOL:-} ]]; then
     koppel uit/proto.apk --proto-format
     mkdir -p uit/winkel/manifest uit/winkel/dex
     (cd uit/winkel && "$JAVA_HOME/bin/jar" --extract --file=../proto.apk)
+    cp -R uit/inhoud/assets uit/winkel/
     mv uit/winkel/AndroidManifest.xml uit/winkel/manifest/
     cp uit/dex/classes.dex uit/winkel/dex/
     "$JAVA_HOME/bin/jar" --create --no-manifest --file=uit/base.zip -C uit/winkel .

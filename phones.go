@@ -34,10 +34,11 @@ type Phones struct {
 	list   []Phone
 	errs   map[string]string
 	opened map[string]string // id -> serial waarop het dashboard open staat
+	apps   map[string]string // id -> versie van de Android-app, of leeg als die er niet op staat
 }
 
 func newPhones(cfg *Config, port int) *Phones {
-	return &Phones{cfg: cfg, port: port, kick: make(chan struct{}, 1), errs: map[string]string{}, opened: map[string]string{}}
+	return &Phones{cfg: cfg, port: port, kick: make(chan struct{}, 1), errs: map[string]string{}, opened: map[string]string{}, apps: map[string]string{}}
 }
 
 // phoneID is een korte code voor in de URL; een serienummer kan rare tekens bevatten.
@@ -100,6 +101,37 @@ func (p *Phones) ready(id string) bool {
 	return slices.ContainsFunc(p.list, func(ph Phone) bool { return ph.ID == id && ph.State == "device" })
 }
 
+func (p *Phones) app(id string) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.apps[id]
+}
+
+var reAppVersion = regexp.MustCompile(`(?m)^\s*versionName=(\d+\.\d+\.\d+)\s*$`)
+
+// askApp vraagt een keer per aansluiting welke versie van de app op een toestel staat.
+func (p *Phones) askApp(ctx context.Context, ph Phone) {
+	p.mu.Lock()
+	_, known := p.apps[ph.ID]
+	p.mu.Unlock()
+	if known {
+		return
+	}
+	out, err := p.adb(ctx, "-s", ph.Serial, "shell", "dumpsys", "package", androidID)
+	if err != nil {
+		return
+	}
+	v := ""
+	if m := reAppVersion.FindStringSubmatch(out); m != nil {
+		v = m[1]
+	}
+	p.mu.Lock()
+	p.apps[ph.ID] = v
+	p.mu.Unlock()
+}
+
+const androidID = "io.github.rdjv.phonedashboard"
+
 var errNoCable = errors.New("niet aangesloten")
 
 // installApp zet de Android-app op een aangesloten toestel en opent hem.
@@ -135,7 +167,11 @@ func (p *Phones) installApp(ctx context.Context, id string, apk []byte) error {
 		}
 		return fmt.Errorf("%w %s", err, strings.TrimSpace(out))
 	}
-	_, err = p.adb(ctx, "-s", serial, "shell", "am", "start", "-n", "io.github.rdjv.phonedashboard/.MainActivity")
+	_, err = p.adb(ctx, "-s", serial, "shell", "am", "start", "-n", androidID+"/.MainActivity")
+	p.mu.Lock()
+	delete(p.apps, id) // straks opnieuw opvragen
+	p.mu.Unlock()
+	p.refresh()
 	return err
 }
 
@@ -182,12 +218,18 @@ func (p *Phones) sync(ctx context.Context) {
 			delete(p.opened, id) // losgekoppeld: straks opnieuw openen
 		}
 	}
+	for id := range p.apps {
+		if !ready[id] {
+			delete(p.apps, id)
+		}
+	}
 	p.mu.Unlock()
 
 	for _, ph := range list {
 		if ph.State != "device" {
 			continue
 		}
+		p.askApp(ctx, ph)
 		c, _ := p.cfg.get(ph.ID)
 		p.mu.Lock()
 		_, open := p.opened[ph.ID]

@@ -20,10 +20,14 @@ final class Http {
         byte[] body = new byte[0];
     }
 
+    /** Gaat mee met elk verzoek, zodat het programma op de computer ziet of de app verouderd is. */
+    static volatile String version = "";
+
     private Http() {}
 
     static Response exchange(InputStream in, OutputStream out, String method, String path, boolean write) throws IOException {
         String head = method + " " + path + " HTTP/1.1\r\nHost: localhost:8765\r\n"
+                + (version.isEmpty() ? "" : "X-App-Version: " + version + "\r\n")
                 + (write ? "X-Dashboard: 1\r\n" : "")
                 + (method.equals("GET") ? "" : "Content-Length: 0\r\n") + "\r\n";
         out.write(head.getBytes("UTF-8"));

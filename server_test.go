@@ -34,6 +34,7 @@ func localApp(t *testing.T) (a *App, config string, quits *int) {
 		sampler: &Sampler{claude: newClaude(""), first: first, kick: make(chan struct{}, 1)},
 		phones:  newPhones(cfg, firstDisplayPort),
 		adb:     &adbInstaller{},
+		update:  &updater{auto: cfg.updateCheck, kick: make(chan struct{}, 1), url: "http://127.0.0.1:1"},
 		opener:  &opener{},
 		quit:    func() { *quits++ },
 	}
