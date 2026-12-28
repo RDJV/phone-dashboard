@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 HIER=$PWD
 export CGO_ENABLED=0
 T=$(mktemp -d)
+export CLAUDE_CONFIG_DIR=$T/claude # blijf van de echte instellingen van Claude Code af
 U=http://localhost:8890
 WEB=
 case $(uname -s) in
