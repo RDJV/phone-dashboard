@@ -125,7 +125,6 @@ var (
 	pSetForegroundWindow      = user32.NewProc("SetForegroundWindow")
 	pSetDpiAwareness          = user32.NewProc("SetProcessDpiAwarenessContext")
 	pSetWindowPos             = user32.NewProc("SetWindowPos")
-	pSetWindowText            = user32.NewProc("SetWindowTextW")
 	pShowWindow               = user32.NewProc("ShowWindow")
 	pSystemParametersInfo     = user32.NewProc("SystemParametersInfoW")
 	pTranslateMessage         = user32.NewProc("TranslateMessage")
@@ -468,8 +467,6 @@ func (w *window) remember() {
 func (w *window) message(m string) {
 	cmd, arg, _ := strings.Cut(m, ":")
 	switch cmd {
-	case "titel":
-		pSetWindowText.Call(w.hwnd, utf16(arg))
 	case "link":
 		if strings.HasPrefix(arg, "https://") {
 			openURL(arg)

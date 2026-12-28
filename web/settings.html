@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard</title>
+<title>Phone Dashboard</title>
 <link rel="icon" href="LOGO_URI">
 <style>
 :root{color-scheme:light dark;--bg:#f3f5f4;--panel:#fff;--line:#d9dfdc;--ink:#17201d;--mut:#5b6863;--acc:#0b7a57;--accbg:#e2f3ec;--warn:#8a5300;--warnbg:#fff3dc;--bad:#b3261e}
@@ -62,7 +62,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 @media(max-width:900px){body{height:auto;grid-template:auto auto auto/200px 1fr}aside{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header><img src="LOGO_URI" alt="" width="26" height="26"><h1 id="app"></h1><span id="host"></span><select id="lang" aria-label="Language"></select><button id="look"></button><button id="help"></button><button id="quit"></button></header>
+<header><img src="LOGO_URI" alt="" width="26" height="26"><h1 id="app">Phone Dashboard</h1><span id="host"></span><select id="lang" aria-label="Language"></select><button id="look"></button><button id="help"></button><button id="quit"></button></header>
 <nav><div id="devs"></div></nav>
 <main id="main"></main><aside id="side"></aside><div id="toast" role="alert"></div>
 <script>
@@ -200,7 +200,7 @@ function renderLook(){
  if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
 }
 function render(force){
- L=S.lang;document.documentElement.lang=S.lang;const nm=t('Telefoon-dashboard','Phone Dashboard');if($('#app').textContent!==nm){document.title=$('#app').textContent=nm;host?.postMessage('titel:'+nm)}$('#host').textContent=S.host;
+ L=S.lang;document.documentElement.lang=S.lang;$('#host').textContent=S.host;
  $('#look').textContent=t('Kleuren van de app','App colours');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Telefoon aansluiten','Connect a phone');$('#quit').textContent=t('Programma stoppen','Stop program');$('nav').setAttribute('aria-label',t('Telefoons','Phones'));
  if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();
  const d=dev();

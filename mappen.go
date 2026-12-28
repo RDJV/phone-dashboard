@@ -7,6 +7,7 @@ import (
 )
 
 const (
+	appTitle    = "Phone Dashboard" // in elke taal dezelfde naam
 	programName = "phone-dashboard"
 	oldName     = "telefoon-dashboard" // tot en met 0.13.0
 )
