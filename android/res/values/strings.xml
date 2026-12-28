@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wait_title">Waiting for the computer…</string>
+    <string name="wait_text">Start Phone Dashboard on the computer. The dashboard then appears here by itself, usually within a minute.</string>
+    <string name="pair_title">Pair with the computer</string>
+    <string name="pair_text">Open the Bluetooth settings on this device and keep them open. On the computer, choose “Set up Bluetooth” in Phone Dashboard.</string>
+    <string name="off_title">Bluetooth is off</string>
+    <string name="off_text">The computer sends the dashboard over Bluetooth.</string>
+    <string name="off_button">Turn on</string>
+    <string name="ask_title">Allow Bluetooth</string>
+    <string name="ask_text">Android asks for access to nearby devices. The app uses it only to talk to your own computer.</string>
+    <string name="ask_button">Allow</string>
+    <string name="none_title">This device has no Bluetooth</string>
+    <string name="settings_button">Bluetooth settings</string>
+</resources>

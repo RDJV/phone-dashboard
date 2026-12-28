@@ -10,13 +10,19 @@ BT=$ANDROID_HOME/build-tools/36.1.0
 JAR=$ANDROID_HOME/platforms/android-36/android.jar
 java=$JAVA_HOME/bin/java
 rm -rf uit
-mkdir -p uit/klassen uit/dex
+mkdir -p uit/klassen uit/dex uit/gen uit/test
 
-"$BT/aapt2" link -o uit/basis.apk -I "$JAR" --manifest AndroidManifest.xml \
+"$BT/aapt2" compile --dir res -o uit/res.zip
+"$BT/aapt2" link -o uit/basis.apk --java uit/gen -I "$JAR" --manifest AndroidManifest.xml \
     --min-sdk-version 21 --target-sdk-version 36 \
-    --version-code $((a * 1000000 + b * 1000 + c)) --version-name "$V"
+    --version-code $((a * 1000000 + b * 1000 + c)) --version-name "$V" uit/res.zip
 "$JAVA_HOME/bin/javac" -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath "$JAR" -classpath "$BT/core-lambda-stubs.jar" -encoding UTF-8 \
-    -d uit/klassen src/io/github/rdjv/phonedashboard/*.java
+    -d uit/klassen src/io/github/rdjv/phonedashboard/*.java uit/gen/io/github/rdjv/phonedashboard/R.java
+
+# Http.java heeft niets van Android nodig en is dus hier te testen.
+"$JAVA_HOME/bin/javac" -encoding UTF-8 -d uit/test src/io/github/rdjv/phonedashboard/Http.java test/HttpTest.java
+"$java" -cp uit/test io.github.rdjv.phonedashboard.HttpTest
+
 "$java" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 21 --lib "$JAR" \
     --output uit/dex uit/klassen/io/github/rdjv/phonedashboard/*.class
 "$JAVA_HOME/bin/jar" uf uit/basis.apk -C uit/dex classes.dex

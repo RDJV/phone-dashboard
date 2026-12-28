@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wait_title">Väntar på datorn…</string>
+    <string name="wait_text">Starta Phone Dashboard på datorn. Panelen visas då här av sig själv, oftast inom en minut.</string>
+    <string name="pair_title">Parkoppla med datorn</string>
+    <string name="pair_text">Öppna Bluetooth-inställningarna på den här enheten och låt dem vara öppna. Välj ”Konfigurera Bluetooth” i Phone Dashboard på datorn.</string>
+    <string name="off_title">Bluetooth är avstängt</string>
+    <string name="off_text">Datorn skickar panelen via Bluetooth.</string>
+    <string name="off_button">Slå på</string>
+    <string name="ask_title">Tillåt Bluetooth</string>
+    <string name="ask_text">Android ber om åtkomst till enheter i närheten. Appen använder den bara för att prata med din egen dator.</string>
+    <string name="ask_button">Tillåt</string>
+    <string name="none_title">Den här enheten har inte Bluetooth</string>
+    <string name="settings_button">Bluetooth-inställningar</string>
+</resources>

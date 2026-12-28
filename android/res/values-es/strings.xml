@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wait_title">Esperando al ordenador…</string>
+    <string name="wait_text">Inicia Phone Dashboard en el ordenador. El panel aparecerá aquí solo, normalmente en menos de un minuto.</string>
+    <string name="pair_title">Vincula el ordenador</string>
+    <string name="pair_text">Abre los ajustes de Bluetooth de este dispositivo y déjalos abiertos. En el ordenador, elige «Configurar Bluetooth» en Phone Dashboard.</string>
+    <string name="off_title">El Bluetooth está desactivado</string>
+    <string name="off_text">El ordenador envía el panel por Bluetooth.</string>
+    <string name="off_button">Activar</string>
+    <string name="ask_title">Permite el Bluetooth</string>
+    <string name="ask_text">Android pide acceso a dispositivos cercanos. La aplicación solo lo usa para comunicarse con tu propio ordenador.</string>
+    <string name="ask_button">Permitir</string>
+    <string name="none_title">Este dispositivo no tiene Bluetooth</string>
+    <string name="settings_button">Ajustes de Bluetooth</string>
+</resources>

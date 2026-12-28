@@ -22,7 +22,7 @@ final class Link {
     static final UUID SERVICE = UUID.fromString("7d1f4c52-8c0e-4b6a-9a53-2f6e0c8b71d4");
     private static final long TIMEOUT = 7000; // korter dan de 8 seconden van display.html
 
-    private final Runnable connected;
+    private final Runnable connected, lost;
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final Object turn = new Object(); // een verzoek tegelijk
     private volatile boolean stopped;
@@ -30,7 +30,10 @@ final class Link {
     private volatile BluetoothSocket socket;
     private InputStream in; // hoort bij socket; alleen binnen turn
 
-    Link(Runnable connected) { this.connected = connected; }
+    Link(Runnable connected, Runnable lost) {
+        this.connected = connected;
+        this.lost = lost;
+    }
 
     void start() { new Thread(this::listen, "bluetooth").start(); }
 
@@ -83,6 +86,7 @@ final class Link {
                 Log.w(TAG, "verbinding weg: " + e.getMessage());
                 close(s);
                 socket = null;
+                lost.run();
                 throw e;
             } finally {
                 timer.removeCallbacks(late);

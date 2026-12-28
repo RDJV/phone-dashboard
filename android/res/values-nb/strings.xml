@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wait_title">Venter på datamaskinen…</string>
+    <string name="wait_text">Start Phone Dashboard på datamaskinen. Dashbordet vises da her av seg selv, vanligvis innen ett minutt.</string>
+    <string name="pair_title">Koble til datamaskinen</string>
+    <string name="pair_text">Åpne Bluetooth-innstillingene på denne enheten, og la dem stå åpne. Velg «Sett opp Bluetooth» i Phone Dashboard på datamaskinen.</string>
+    <string name="off_title">Bluetooth er av</string>
+    <string name="off_text">Datamaskinen sender dashbordet via Bluetooth.</string>
+    <string name="off_button">Slå på</string>
+    <string name="ask_title">Tillat Bluetooth</string>
+    <string name="ask_text">Android ber om tilgang til enheter i nærheten. Appen bruker det bare til å snakke med din egen datamaskin.</string>
+    <string name="ask_button">Tillat</string>
+    <string name="none_title">Denne enheten har ikke Bluetooth</string>
+    <string name="settings_button">Bluetooth-innstillinger</string>
+</resources>

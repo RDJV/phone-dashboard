@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wait_title">En attente de l’ordinateur…</string>
+    <string name="wait_text">Lancez Phone Dashboard sur l’ordinateur. Le tableau de bord apparaît alors ici tout seul, en général en moins d’une minute.</string>
+    <string name="pair_title">Associez l’ordinateur</string>
+    <string name="pair_text">Ouvrez les paramètres Bluetooth de cet appareil et laissez-les ouverts. Sur l’ordinateur, choisissez « Configurer le Bluetooth » dans Phone Dashboard.</string>
+    <string name="off_title">Le Bluetooth est désactivé</string>
+    <string name="off_text">L’ordinateur envoie le tableau de bord via Bluetooth.</string>
+    <string name="off_button">Activer</string>
+    <string name="ask_title">Autorisez le Bluetooth</string>
+    <string name="ask_text">Android demande l’accès aux appareils à proximité. L’application s’en sert uniquement pour communiquer avec votre ordinateur.</string>
+    <string name="ask_button">Autoriser</string>
+    <string name="none_title">Cet appareil n’a pas de Bluetooth</string>
+    <string name="settings_button">Paramètres Bluetooth</string>
+</resources>
