@@ -12,5 +12,9 @@
     <string name="ask_button">Erlauben</string>
     <string name="none_title">Dieses Gerät hat kein Bluetooth</string>
     <string name="settings_button">Bluetooth-Einstellungen</string>
-    <string name="program_note">Diese App arbeitet mit dem kostenlosen Programm Phone Dashboard auf deinem Windows-Computer zusammen. Lade es dort herunter:</string>
+    <string name="program_note">Diese App arbeitet mit dem kostenlosen Programm Phone Dashboard auf deinem Windows-PC oder Mac zusammen. Lade es dort herunter:</string>
+    <string name="demo_button">Beispiel ansehen</string>
+    <string name="demo_bar">Beispiel mit erfundenen Daten</string>
+    <string name="demo_stop">Beispiel beenden</string>
+    <string name="privacy">Datenschutz</string>
 </resources>

@@ -46,16 +46,18 @@ public final class MainActivity extends Activity {
     // naar volledig scherm te gaan, want dat is de app al.
     private static final String PAGE = "http://localhost/d/bluetooth?venster";
     private static final String DOWNLOAD = "github.com/RDJV/phone-dashboard";
+    private static final String PRIVACY = "https://github.com/RDJV/phone-dashboard/blob/main/PRIVACY.md";
     private static final long RELOAD_AFTER = 30_000; // de computer kan intussen een nieuwere pagina hebben
     private static final long SLEEP_AFTER = 10 * 60_000; // zonder computer mag het scherm uit
 
     private FrameLayout root;
     private WebView web;
-    private View panel;
+    private View panel, bar;
     private TextView title, text;
     private Button button;
     private Link link;
     private boolean loaded, refused;
+    private volatile Demo demo; // null = het echte dashboard
     private long lostAt; // 0 = verbonden of nog nooit verbonden geweest
     private final Runnable sleep = () -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -75,6 +77,7 @@ public final class MainActivity extends Activity {
         web.getSettings().setAllowContentAccess(false);
         web.setWebViewClient(new Client());
         root.addView(web);
+        root.addView(bar = bar(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.BOTTOM));
         root.addView(panel = panel());
         if (Build.VERSION.SDK_INT >= 28) {
             // Vanaf Android 15 loopt een app altijd door achter de camera in het scherm.
@@ -114,11 +117,65 @@ public final class MainActivity extends Activity {
         note.setMaxWidth(dp(460));
         note.setText(getString(R.string.program_note) + "\n" + DOWNLOAD);
         l.addView(note);
+        Button example = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        example.setAllCaps(false);
+        example.setTextSize(16);
+        example.setText(R.string.demo_button);
+        example.setTextColor(0xff5fe0b0);
+        example.setOnClickListener(v -> showDemo(true));
+        l.addView(example, new LinearLayout.LayoutParams(p));
+        Button privacy = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        privacy.setAllCaps(false);
+        privacy.setText(R.string.privacy);
+        privacy.setTextColor(0xff9fb0aa);
+        privacy.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY)));
+            } catch (ActivityNotFoundException e) {
+                privacy.setText(PRIVACY); // geen browser
+            }
+        });
+        l.addView(privacy, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         ScrollView s = new ScrollView(this); // op een klein scherm met grote letters past het niet altijd
         s.setFillViewport(true);
         s.setBackgroundColor(Color.BLACK);
         s.addView(l);
         return s;
+    }
+
+    /** Staat onder het voorbeeld, zodat niemand de cijfers voor echt aanziet. */
+    private View bar() {
+        LinearLayout l = new LinearLayout(this);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setPadding(dp(16), 0, dp(8), 0);
+        l.setBackgroundColor(0xff1b2321);
+        l.setVisibility(View.GONE);
+        TextView t = new TextView(this);
+        t.setText(R.string.demo_bar);
+        t.setTextColor(0xffe8ecea);
+        t.setTextSize(15);
+        l.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button stop = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        stop.setAllCaps(false);
+        stop.setText(R.string.demo_stop);
+        stop.setTextColor(0xff5fe0b0);
+        stop.setOnClickListener(v -> {
+            showDemo(false);
+            web.loadUrl("about:blank");
+        });
+        l.addView(stop);
+        return l;
+    }
+
+    private void showDemo(boolean on) {
+        demo = on ? new Demo(getAssets()) : null;
+        loaded = false;
+        bar.setVisibility(on ? View.VISIBLE : View.GONE);
+        ((FrameLayout.LayoutParams) web.getLayoutParams()).bottomMargin = on ? dp(48) : 0;
+        web.requestLayout();
+        if (on) web.loadUrl(PAGE);
+        refresh();
     }
 
     private TextView label(int size, int color) {
@@ -137,7 +194,9 @@ public final class MainActivity extends Activity {
     /** Kiest wat er te zien is: het dashboard, of de eerstvolgende stap. */
     private void refresh() {
         BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
-        if (a == null) {
+        if (demo != null) {
+            panel.setVisibility(View.GONE);
+        } else if (a == null) {
             step(R.string.none_title, 0, 0, null);
         } else if (!allowed()) {
             step(R.string.ask_title, R.string.ask_text, R.string.ask_button, this::ask);
@@ -205,6 +264,7 @@ public final class MainActivity extends Activity {
         lostAt = 0;
         root.removeCallbacks(sleep);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (demo != null) showDemo(false); // het echte dashboard gaat voor
         if (!loaded || old) web.loadUrl(PAGE);
     }
 
@@ -255,11 +315,12 @@ public final class MainActivity extends Activity {
             Uri u = q.getUrl();
             if (!"http".equals(u.getScheme())) return null;
             Http.Response r;
+            Demo example = demo;
             try {
                 if (!"localhost".equals(u.getHost())) throw new IOException("onbekend adres");
                 String path = u.getEncodedPath() + (u.getEncodedQuery() == null ? "" : "?" + u.getEncodedQuery());
                 boolean write = q.getRequestHeaders().containsKey("X-Dashboard");
-                r = link.request(q.getMethod(), path, write);
+                r = example != null ? example.answer(path) : link.request(q.getMethod(), path, write);
             } catch (IOException e) {
                 r = new Http.Response();
                 r.status = 503;
@@ -268,7 +329,7 @@ public final class MainActivity extends Activity {
                 boolean ok = r.status == 200;
                 Log.i(Link.TAG, "pagina: " + r.status);
                 runOnUiThread(() -> {
-                    loaded = ok;
+                    loaded = ok && example == null && demo == null;
                     refresh();
                 });
             }

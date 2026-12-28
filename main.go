@@ -52,7 +52,9 @@ const (
 	portTries         = 9
 )
 
-func main() {
+func main() { onMainThread(run) }
+
+func run() {
 	if len(os.Args) > 1 && runCLI(os.Args[1], os.Args[2:]) {
 		return
 	}

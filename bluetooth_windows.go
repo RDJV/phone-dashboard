@@ -46,7 +46,7 @@ func systemRadio() *btRadio {
 	if bthFindFirst.Find() != nil {
 		return nil // bijvoorbeeld Windows Server
 	}
-	return &btRadio{paired: btPaired, dial: btDial}
+	return &btRadio{paired: btPaired, dial: btDial, setup: "ms-settings:bluetooth"}
 }
 
 // btPaired leest de lijst van Windows en zoekt niet in de omgeving, dus dit is snel.

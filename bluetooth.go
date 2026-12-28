@@ -32,6 +32,7 @@ type btDevice struct {
 type btRadio struct {
 	paired func() ([]btDevice, error)
 	dial   func(addr uint64) (io.ReadWriteCloser, error) // versleuteld; mag lang duren
+	setup  string                                        // adres van de Bluetooth-instellingen van het systeem
 }
 
 type Bluetooth struct {
@@ -171,11 +172,7 @@ func (b *Bluetooth) keep(ctx context.Context, id, addr string) {
 			log.Printf("Bluetooth: verbinding met %s weg", addr)
 			wait, last = b.retry, ""
 		} else if ctx.Err() == nil {
-			shown := ""
-			if errors.Is(err, errNotPaired) {
-				shown = tr("Koppel dit toestel eerst in de Bluetooth-instellingen van de computer.", "First pair this device in the Bluetooth settings of the computer.")
-			}
-			b.set(id, false, shown)
+			b.set(id, false, btAdvice(err))
 			if err.Error() != last { // een toestel dat uit staat, hoort het logboek niet te vullen
 				last = err.Error()
 				log.Printf("Bluetooth: %s: %v", addr, err)
@@ -190,7 +187,21 @@ func (b *Bluetooth) keep(ctx context.Context, id, addr string) {
 	}
 }
 
-var errNotPaired = errors.New("niet gekoppeld")
+var (
+	errNotPaired = errors.New("niet gekoppeld")
+	errNoAccess  = errors.New("geen toestemming voor Bluetooth")
+)
+
+// btAdvice zegt wat de gebruiker zelf aan een fout kan doen, of niets.
+func btAdvice(err error) string {
+	switch {
+	case errors.Is(err, errNotPaired):
+		return tr("Koppel dit toestel eerst in de Bluetooth-instellingen van de computer.", "First pair this device in the Bluetooth settings of the computer.")
+	case errors.Is(err, errNoAccess):
+		return tr("Geef Phone Dashboard toegang tot Bluetooth. Dat kan ook in Systeeminstellingen, Privacy en beveiliging, Bluetooth.", "Allow Phone Dashboard to use Bluetooth. You can also do this in System Settings, Privacy & Security, Bluetooth.")
+	}
+	return ""
+}
 
 // connect belt alleen toestellen die al gekoppeld zijn. Anders zou Windows bij elke poging op beide
 // apparaten om een koppeling vragen.

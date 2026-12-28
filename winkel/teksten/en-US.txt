@@ -1,0 +1,29 @@
+Phone Dashboard: PC monitor
+
+Turn an old phone into a live status screen for your PC or Mac.
+
+You need the free Phone Dashboard program on your Windows PC or Mac. This app is the screen for it and does nothing without the program. Download it on your computer from github.com/RDJV/phone-dashboard
+
+Give an old phone or tablet a second life next to your keyboard. See at a glance how your computer is doing:
+
+• Temperature, load and power of your NVIDIA graphics card
+• Processor, memory, network and disks
+• Claude Code sessions: who is working on what, tokens and plan limits
+
+You choose on the computer what each device shows, how large, and in which colours. You can connect several devices at once.
+
+WITHOUT A CABLE
+The computer sends the screen over Bluetooth. Pair once; after that it connects by itself.
+
+PRIVATE
+No account, no ads, no tracking. The app has no internet access: the data goes from your computer to your phone and nowhere else.
+
+TRY IT FIRST
+Choose “View an example” in the app to see it with made-up data, without a computer.
+
+GOOD TO KNOW
+• Needs a Windows PC or a Mac (Apple silicon) with Bluetooth
+• Keep the app open; the screen stays on while the computer is connected
+• Open source, under the MIT licence
+
+This is an unofficial hobby project, not made or endorsed by Anthropic, Microsoft or NVIDIA. Claude is a trademark of Anthropic.

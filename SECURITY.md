@@ -20,8 +20,8 @@ All tests run in CI and before every build.
 | The app only installs the intended `adb` | Fixed version and checksum | `TestInstallADB`, weekly `scripts/controleer-adb.sh` |
 | On a Linux server, only the administrator can change settings or control the phone | `-no-settings`, own user, `adb` on a private socket | `linux/test-installatie.sh` |
 | Over Bluetooth, a phone reaches only its own screen and not the settings | The same routes as port 8765, with the device filled in by the computer. No port is opened | `TestBluetoothReach` |
-| The computer only connects over Bluetooth to a device that the user paired and chose | The address must be in the settings and in the paired list of Windows | `TestBluetoothNeverCallsUnpaired`, `TestBluetoothSettings` |
-| Others nearby cannot read along over Bluetooth | Both sides demand pairing and encryption from the system | No automatic test; checked by reading `btDial` and `Link.java` |
+| The computer only connects over Bluetooth to a device that the user paired and chose | The address must be in the settings and in the paired list of Windows or macOS | `TestBluetoothNeverCallsUnpaired`, `TestBluetoothSettings` |
+| Others nearby cannot read along over Bluetooth | The phone demands pairing and encryption from the system, and so does a Windows computer. A Mac only checks that the phone is paired | No automatic test; checked by reading `btDial`, `macDial` and `Link.java` |
 | The Android app cannot send anything over the internet | It does not ask for the internet permission | `android/bouw.sh` stops if it does |
 | An update of the Android app comes from this project | Permanent signing key, kept in the repository secrets | `android/bouw.sh` compares it with `android/sleutel.sha256` |
 | No known vulnerabilities | Pinned dependencies | `govulncheck` in CI and weekly |

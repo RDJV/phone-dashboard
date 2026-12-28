@@ -1,0 +1,29 @@
+Phone Dashboard: PC-övervakare
+
+Gör en gammal telefon till en statusskärm i realtid för din PC eller Mac.
+
+Du behöver gratisprogrammet Phone Dashboard på din Windows-dator eller Mac. Den här appen är skärmen till det och gör ingenting utan programmet. Ladda ner det på datorn från github.com/RDJV/phone-dashboard
+
+Ge en gammal telefon eller surfplatta nytt liv bredvid tangentbordet. Se med en blick hur datorn mår:
+
+• Temperatur, belastning och effekt för ditt NVIDIA-grafikkort
+• Processor, minne, nätverk och diskar
+• Claude Code-sessioner: vem arbetar med vad, tokens och gränser i abonnemanget
+
+På datorn väljer du vad varje enhet visar, hur stort och i vilka färger. Du kan ansluta flera enheter samtidigt.
+
+UTAN KABEL
+Datorn skickar skärmen via Bluetooth. Parkoppla en gång; sedan ansluter den av sig själv.
+
+PRIVAT
+Inget konto, ingen reklam, ingen spårning. Appen har inte tillgång till internet: uppgifterna går från datorn till telefonen och ingen annanstans.
+
+PROVA FÖRST
+Välj ”Visa ett exempel” i appen för att se den med påhittade siffror, utan dator.
+
+BRA ATT VETA
+• Kräver en Windows-dator eller en Mac (Apple-chip) med Bluetooth
+• Håll appen öppen; skärmen är på så länge datorn är ansluten
+• Öppen källkod med MIT-licens
+
+Detta är ett inofficiellt hobbyprojekt, inte skapat eller godkänt av Anthropic, Microsoft eller NVIDIA. Claude är ett varumärke som tillhör Anthropic.

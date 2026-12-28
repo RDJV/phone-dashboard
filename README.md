@@ -23,7 +23,7 @@ This is an unofficial hobby project. It is not made, sponsored or endorsed by An
 - A phone or tablet with Android 5 or newer
 - One of these connections:
   - **USB**, on Windows, Mac and Linux: a cable that carries data (many only charge)
-  - **Bluetooth**, on Windows only for now: see [Without a cable](#without-a-cable-over-bluetooth)
+  - **Bluetooth**, on Windows and Mac: see [Without a cable](#without-a-cable-over-bluetooth)
 - For USB, `adb`, Google's tool for talking to the phone:
   - Windows: click **Install adb** in the settings window the first time. Nothing else is needed. An
     `adb` you already have is used instead.
@@ -48,13 +48,14 @@ This is an unofficial hobby project. It is not made, sponsored or endorsed by An
 Closing the window does not stop the app. Start it again to get the window back, or click
 **Stop program** to quit.
 
-The app is made and used on Windows. The Mac version has not been tried on a real Mac yet, and the Linux
+The app is made and used on Windows. The Mac version was tried on a Mac with an M5 chip, and the Linux
 service only in automated tests. Reports about either are welcome.
 
 ## Without a cable, over Bluetooth
 
-This needs Windows and a computer with Bluetooth. The phone shows the dashboard in the Phone Dashboard app
+This needs Windows or a Mac, with Bluetooth. The phone shows the dashboard in the Phone Dashboard app
 instead of the browser. The app is only a screen: it does nothing without this program on your computer.
+Choose **View an example** in the app to see what it looks like with made-up data.
 
 1. Put the app on the phone, in one of two ways:
    - **With the cable, once:** connect the phone as described above, select it, and choose
@@ -68,13 +69,19 @@ instead of the browser. The app is only a screen: it does nothing without this p
    phone** for a new one.
 4. Open the app on the phone. The computer connects by itself, usually within a minute.
 
+On a Mac, macOS asks whether Phone Dashboard may use Bluetooth when you get to this list. If you said no, turn it on
+under System Settings > Privacy & Security > Bluetooth. After an update macOS can ask again, because the app is not
+signed.
+
 Good to know:
 
 - While the cable is connected with USB debugging on, USB goes first. Unplug it to use Bluetooth.
 - The connection comes back by itself after you walk away and return, or turn Bluetooth off and on.
 - The app must stay open on the phone. The screen stays on while the computer is connected, so keep an
   eye on the battery.
-- Tried on Android 7 and 13. Reports about other versions are welcome.
+- Choose a phone on one computer at a time. Two computers that use the same phone keep taking over its connection.
+- Tried on Android 7 and 13. On Android 16 the app itself was tried, in an emulator, but not the Bluetooth
+  connection. Reports are welcome.
 
 ## Using the screen
 
@@ -99,7 +106,7 @@ The window opens in the shape of the preview: choose **Phone** or **Tablet** abo
 upright. A phone shows metrics and lists on separate pages, a tablet shows them together. The window keeps
 that layout at any size. To switch, choose the other shape and click the button again.
 
-On Windows the window has no title bar:
+On Windows and Mac the window has no title bar:
 
 - Drag it anywhere to move it, and drag an edge to resize it. It remembers its place per device
   and shape.
@@ -107,7 +114,7 @@ On Windows the window has no title bar:
   button to close it.
 - Click to change page. Click a session with an icon to open it.
 
-On a Mac and on Linux it is a normal browser window that does not stay on top.
+On Linux it is a normal browser window that does not stay on top.
 
 ## What runs on the computer
 
@@ -122,6 +129,10 @@ In Task Manager on Windows you see:
 
 For a moment you can also see `nvidia-smi` (GPU values) and `claude` (plan limits). Without WebView2 the
 settings open in Microsoft Edge or your browser instead.
+
+In Activity Monitor on a Mac you see `phone-dashboard`, once more for each open window. The app is in the Dock
+only while a window is open. Quitting from the Dock or with Cmd-Q closes that window; the app itself keeps running
+until you click **Stop program**.
 
 ## Metrics
 
@@ -211,8 +222,8 @@ your own computer first, because it uses the same ports. Then run this command t
 
 `log.txt` is kept when the app restarts. Above 1 MB it is renamed to `log.1.txt` at the next start.
 
-On Windows, the folder `vensters` next to `config.json` holds the place of each window, and
-`%LocalAppData%\phone-dashboard\webview2` the browser data of the windows.
+On Windows and Mac, the folder `vensters` next to `config.json` holds the place of each window. On Windows,
+`%LocalAppData%\phone-dashboard\webview2` holds the browser data of the windows.
 
 On Windows, **Install adb** puts `adb` in `%LocalAppData%\phone-dashboard\platform-tools`.
 
@@ -244,7 +255,7 @@ phone without personal data is the safest choice. When you no longer use the das
 2. Revoke the USB debugging authorisations in Developer options.
 3. Turn Auto Blocker back on, if you turned it off on a Samsung.
 
-[SECURITY.md](SECURITY.md) lists the security requirements, how each one is tested and the known risks.
+[PRIVACY.md](PRIVACY.md) says what happens with your data: nothing is collected. [SECURITY.md](SECURITY.md) lists the security requirements, how each one is tested and the known risks.
 
 ### Check a download
 
@@ -303,7 +314,10 @@ secrets `ANDROID_KEYSTORE` (the keystore in base64) and `ANDROID_KEYSTORE_PASS`,
 `android/sleutel.sha256`. Your own builds use a test key, so remove the app from the phone before you switch
 between the two. In a fork, use your own key, replace the fingerprint and change the package name.
 
-GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, installs the Linux
+Set `BUNDLETOOL` to the path of Google's `bundletool-all-1.18.3.jar` to also make `android/uit/phone-dashboard.aab`,
+the format for the Play Store. The texts and pictures for the store are in `winkel/`.
+
+GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, opens the Mac app, installs the Linux
 service for real, and checks for known vulnerabilities. A weekly run repeats the vulnerability check and
 looks for a newer `adb`. `scripts/bescherm-main.sh` makes these checks mandatory for `main`; on a private
 repository that needs GitHub Pro.
@@ -322,11 +336,13 @@ no test covers those.
 | `open.go` | Opens a session in VS Code or the Claude app |
 | `usage.go` | Fetches the plan limits |
 | `phones.go` | Phones, through `adb` |
-| `bluetooth.go`, `bluetooth_windows.go` | The Bluetooth connection, and the part that is specific to Windows |
+| `bluetooth.go`, `bluetooth_windows.go`, `bluetooth_darwin.go` | The Bluetooth connection, and the parts for Windows and Mac |
 | `android/` | The Android app that shows the dashboard over Bluetooth |
+| `winkel/` | Texts, pictures and steps for the Play Store |
 | `adb_install.go` | Downloads `adb` on Windows; the version and checksum are in `platform_windows.go` |
 | `server.go`, `config.go` | Web server and settings |
-| `venster_windows.go`, `venster_other.go` | The app's own windows on Windows |
+| `venster.go`, `venster_windows.go`, `venster_darwin.go` | The app's own windows on Windows and Mac |
+| `cocoa_darwin.go` | Talks to macOS, without a C compiler |
 | `cli.go`, `linux/installeer.sh` | Commands and the wizard for servers |
 | `lang.go` | Languages. English and Dutch sit side by side in the code |
 | `web/lang/*.json`, `linux/talen/*.sh` | The other languages, with the English text as key |

@@ -238,5 +238,15 @@
   "Without a cable, over Bluetooth": "Senza cavo, via Bluetooth",
   "Stop using Bluetooth": "Non usare più il Bluetooth",
   "Set up Bluetooth": "Configura Bluetooth",
-  "the device has an app with a different signature. Remove that one first.": "sul dispositivo c’è un’app con una firma diversa. Rimuovila prima."
+  "the device has an app with a different signature. Remove that one first.": "sul dispositivo c’è un’app con una firma diversa. Rimuovila prima.",
+  "Hide": "Nascondi",
+  "Quit window": "Esci dalla finestra",
+  "Edit": "Modifica",
+  "Undo": "Annulla",
+  "Cut": "Taglia",
+  "Copy": "Copia",
+  "Paste": "Incolla",
+  "Select all": "Seleziona tutto",
+  "Allow Phone Dashboard to use Bluetooth. You can also do this in System Settings, Privacy & Security, Bluetooth.": "Consenti a Phone Dashboard di usare il Bluetooth. Puoi farlo anche in Impostazioni di Sistema, Privacy e sicurezza, Bluetooth.",
+  "On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.": "Sul dispositivo, apri la schermata Bluetooth nelle impostazioni e lasciala aperta. Sul Mac, scegli Connetti accanto al dispositivo, in Dispositivi nelle vicinanze. Se il codice è uguale su entrambi, conferma su tutti e due entro mezzo minuto."
 }

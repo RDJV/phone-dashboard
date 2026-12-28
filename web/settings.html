@@ -73,7 +73,7 @@ const $=s=>document.querySelector(s);
 const T=/*TEXTS*/{},LANGS=[['nl','Nederlands'],['en','English'],['de','Deutsch'],['fr','Français'],['es','Español'],['it','Italiano'],['nb','Norsk'],['sv','Svenska']];
 let L=navigator.language.toLowerCase().slice(0,2);if(L==='no'||L==='nn')L='nb';if(!LANGS.some(x=>x[0]===L))L='en';
 const t=(n,e)=>L==='nl'?n:T[L]?.[e]??e.split('|')[0];
-let S=null,cur=null,drawn='',q='',saving=Promise.resolve(),help=false,look=false,wire=false,paired=[],put='',brand='Samsung',busy=0,rev=0,stopped=false;
+let S=null,cur=null,drawn='',q='',saving=Promise.resolve(),help=false,look=false,wire=false,paired=[],advice='',put='',brand='Samsung',busy=0,rev=0,stopped=false;
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a.startsWith('on'))e[a]=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
 // In het eigen venster van de app op Windows; in een gewone browser is dit leeg.
 const host=window.chrome?.webview;
@@ -194,13 +194,13 @@ function btSteps(d){
    cable?el('p',{className:'act'},el('button',{'data-k':'apk',disabled:put==='busy',onclick(){const id=d.id;put='busy';render(true);call('POST','/api/device/'+id+'/app').then(()=>{put='ok'}).catch(e=>{put='';toast(t('Installeren is niet gelukt: ','Installing did not work: ')+e.message)}).finally(()=>render(true))}},t('App installeren','Install the app')),
      el('span',{role:'status'},put==='busy'?t('Bezig met installeren…','Installing…'):put?t('De app staat op het toestel en is geopend.','The app is on the device and has been opened.'):''))
     :el('p',{},t('Sluit het toestel eenmalig met de kabel aan om de app te installeren, of download phone-dashboard.apk op het toestel zelf via ','Connect the device with the cable once to install the app, or download phone-dashboard.apk on the device itself from '),el('a',{href:'https://github.com/RDJV/phone-dashboard/releases/latest',target:'_blank',rel:'noreferrer',style:'color:inherit'},t('de releasepagina','the release page')),'.')),
-  el('li',{},el('h3',{},t('Koppel het toestel met deze computer','Pair the device with this computer')),el('p',{},t('Open op het toestel het Bluetooth-scherm in de instellingen en laat het openstaan. Kies op de computer Apparaat toevoegen, Bluetooth. Is de code op beide gelijk, bevestig dan op allebei binnen een halve minuut.','On the device, open the Bluetooth screen in the settings and keep it open. On the computer, choose Add device, Bluetooth. If the code is the same on both, confirm on both within half a minute.')),
+  el('li',{},el('h3',{},t('Koppel het toestel met deze computer','Pair the device with this computer')),el('p',{},S.os==='darwin'?t('Open op het toestel het Bluetooth-scherm in de instellingen en laat het openstaan. Kies op de Mac Verbind naast het toestel, onder Apparaten in de buurt. Is de code op beide gelijk, bevestig dan op allebei binnen een halve minuut.','On the device, open the Bluetooth screen in the settings and keep it open. On the Mac, choose Connect next to the device under Nearby Devices. If the code is the same on both, confirm on both within half a minute.'):t('Open op het toestel het Bluetooth-scherm in de instellingen en laat het openstaan. Kies op de computer Apparaat toevoegen, Bluetooth. Is de code op beide gelijk, bevestig dan op allebei binnen een halve minuut.','On the device, open the Bluetooth screen in the settings and keep it open. On the computer, choose Add device, Bluetooth. If the code is the same on both, confirm on both within half a minute.')),
    el('p',{className:'act'},el('button',{'data-k':'btset',onclick(){doing(this,call('POST','/api/bluetooth/settings'))}},t('Bluetooth-instellingen van de computer openen','Open the Bluetooth settings of the computer')))),
   el('li',{},el('h3',{},t('Kies het gekoppelde toestel','Choose the paired device')),
    paired.length?el('ul',{style:'margin-top:6px'},...paired.map(p=>{const by=S.devices.find(x=>x.bluetooth===p.addr);return el('li',{},el('span',{className:'n'},p.name||p.addr),by&&el('span',{className:'val'},t('hoort nu bij {n}','now used by {n}').replace('{n}',by.name)),
      // Hoort het al bij een toestel, dan zou een nieuw toestel dat zijn verbinding afpakken.
      by&&!d?el('button',{'data-k':'p'+p.addr,onclick(){cur=by.id;help=false;render(true)}},t('Instellen','Set up')):el('button',{'data-k':'p'+p.addr,onclick(){doing(this,call('POST','/api/bluetooth',{addr:p.addr,id:d?.id||''}).then(async()=>{wire=help=false;put='';await poll();cur=S.devices.find(x=>x.bluetooth===p.addr)?.id||cur;render(true)}))}},t('Kies','Choose')))}))
-    :el('p',{role:'status',style:'color:var(--mut)'},t('Nog geen gekoppelde telefoon of tablet gevonden. Dit verandert vanzelf zodra het lukt.','No paired phone or tablet found yet. This updates by itself once it works.'))))}
+    :advice?el('p',{role:'status'},advice):el('p',{role:'status',style:'color:var(--mut)'},t('Nog geen gekoppelde telefoon of tablet gevonden. Dit verandert vanzelf zodra het lukt.','No paired phone or tablet found yet. This updates by itself once it works.'))))}
 function btBox(d){
  if(!S.bluetooth)return false;
  const say=d.wireless?t('Verbonden via Bluetooth.','Connected over Bluetooth.'):d.state==='device'?t('Met de kabel gaat USB voor. Trek de kabel eruit en open de app om Bluetooth te gebruiken.','While the cable is connected, USB goes first. Unplug it and open the app to use Bluetooth.'):
@@ -231,7 +231,7 @@ function render(force){
  $('#look').textContent=t('Kleuren van de app','App colours');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Telefoon aansluiten','Connect a phone');$('#quit').textContent=t('Programma stoppen','Stop program');$('nav').setAttribute('aria-label',t('Telefoons','Phones'));
  if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();
  const d=dev();
- const key=JSON.stringify([S.lang,S.claude,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless],wire,put,paired,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
+ const key=JSON.stringify([S.lang,S.claude,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless],wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
  if(!force&&key===drawn){tickValues();return}
  if(!force&&document.activeElement?.id==='name')return;
  drawn=key;
@@ -298,7 +298,7 @@ async function poll(){
  if(busy||stopped)return;
  const at=rev;
  try{const r=await fetch('/api/state'),n=await r.json();if(at!==rev)return;n.metrics=n.metrics||[];
-  if(n.bluetooth&&(wire||help||!n.devices.length))try{paired=(await(await fetch('/api/bluetooth')).json()).devices||[]}catch{}
+  if(n.bluetooth&&(wire||help||!n.devices.length))try{const b=await(await fetch('/api/bluetooth')).json();paired=b.devices||[];advice=b.advice||''}catch{}
   if(at!==rev)return;S=n;
   if(!dev())cur=(S.devices.find(d=>d.state==='device')||S.devices[0]||{}).id||null;if(!S.devices.length)help=true;if(!n.langSet&&!setLang.done){setLang.done=1;setLang(L);return}render()}
  catch(e){if(!stopped)toast(t('Geen verbinding met het programma. Start het opnieuw.','No connection to the program. Start it again.'))}
