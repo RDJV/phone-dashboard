@@ -1,0 +1,29 @@
+Phone Dashboard: monitor PC
+
+Trasforma un vecchio telefono in uno schermo di stato per il tuo PC Windows.
+
+Ti serve il programma gratuito Phone Dashboard sul tuo computer Windows. Questa app ne è lo schermo e senza il programma non fa nulla. Scaricalo sul computer da github.com/RDJV/phone-dashboard
+
+Dai una seconda vita a un vecchio telefono o tablet accanto alla tastiera. Vedi a colpo d’occhio come sta il tuo computer:
+
+• Temperatura, carico e potenza della tua scheda grafica NVIDIA
+• Processore, memoria, rete e dischi
+• Sessioni di Claude Code: chi lavora a cosa, token e limiti del piano
+
+Sul computer scegli cosa mostra ogni dispositivo, in che dimensione e con quali colori. Puoi collegare più dispositivi insieme.
+
+SENZA CAVO
+Il computer invia la schermata via Bluetooth. Associa una volta; poi si collega da solo.
+
+PRIVATO
+Nessun account, nessuna pubblicità, nessun tracciamento. L’app non ha accesso a Internet: i dati vanno dal computer al telefono e da nessun’altra parte.
+
+PROVALA PRIMA
+Scegli «Mostra un esempio» nell’app per vederla con dati inventati, senza computer.
+
+BUONO A SAPERSI
+• Richiede un computer Windows con Bluetooth
+• Tieni aperta l’app; lo schermo resta acceso finché il computer è collegato
+• Open source, con licenza MIT
+
+È un progetto amatoriale non ufficiale, non creato né approvato da Anthropic, Microsoft o NVIDIA. Claude è un marchio di Anthropic.

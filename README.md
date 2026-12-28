@@ -55,6 +55,7 @@ service only in automated tests. Reports about either are welcome.
 
 This needs Windows and a computer with Bluetooth. The phone shows the dashboard in the Phone Dashboard app
 instead of the browser. The app is only a screen: it does nothing without this program on your computer.
+Choose **View an example** in the app to see what it looks like with made-up data.
 
 1. Put the app on the phone, in one of two ways:
    - **With the cable, once:** connect the phone as described above, select it, and choose
@@ -74,7 +75,8 @@ Good to know:
 - The connection comes back by itself after you walk away and return, or turn Bluetooth off and on.
 - The app must stay open on the phone. The screen stays on while the computer is connected, so keep an
   eye on the battery.
-- Tried on Android 7 and 13. Reports about other versions are welcome.
+- Tried on Android 7 and 13. On Android 16 the app itself was tried, in an emulator, but not the Bluetooth
+  connection. Reports are welcome.
 
 ## Using the screen
 
@@ -244,7 +246,7 @@ phone without personal data is the safest choice. When you no longer use the das
 2. Revoke the USB debugging authorisations in Developer options.
 3. Turn Auto Blocker back on, if you turned it off on a Samsung.
 
-[SECURITY.md](SECURITY.md) lists the security requirements, how each one is tested and the known risks.
+[PRIVACY.md](PRIVACY.md) says what happens with your data: nothing is collected. [SECURITY.md](SECURITY.md) lists the security requirements, how each one is tested and the known risks.
 
 ### Check a download
 
@@ -303,6 +305,9 @@ secrets `ANDROID_KEYSTORE` (the keystore in base64) and `ANDROID_KEYSTORE_PASS`,
 `android/sleutel.sha256`. Your own builds use a test key, so remove the app from the phone before you switch
 between the two. In a fork, use your own key, replace the fingerprint and change the package name.
 
+Set `BUNDLETOOL` to the path of Google's `bundletool-all-1.18.3.jar` to also make `android/uit/phone-dashboard.aab`,
+the format for the Play Store. The texts and pictures for the store are in `winkel/`.
+
 GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, installs the Linux
 service for real, and checks for known vulnerabilities. A weekly run repeats the vulnerability check and
 looks for a newer `adb`. `scripts/bescherm-main.sh` makes these checks mandatory for `main`; on a private
@@ -324,6 +329,7 @@ no test covers those.
 | `phones.go` | Phones, through `adb` |
 | `bluetooth.go`, `bluetooth_windows.go` | The Bluetooth connection, and the part that is specific to Windows |
 | `android/` | The Android app that shows the dashboard over Bluetooth |
+| `winkel/` | Texts, pictures and steps for the Play Store |
 | `adb_install.go` | Downloads `adb` on Windows; the version and checksum are in `platform_windows.go` |
 | `server.go`, `config.go` | Web server and settings |
 | `venster_windows.go`, `venster_other.go` | The app's own windows on Windows |

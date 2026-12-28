@@ -1,0 +1,29 @@
+Phone Dashboard : moniteur PC
+
+Faites d’un vieux téléphone un écran d’état en direct pour votre PC Windows.
+
+Vous avez besoin du programme gratuit Phone Dashboard sur votre ordinateur Windows. Cette application en est l’écran et ne fait rien sans lui. Téléchargez-le sur l’ordinateur : github.com/RDJV/phone-dashboard
+
+Offrez une seconde vie à un vieux téléphone ou à une tablette, à côté de votre clavier. Voyez d’un coup d’œil comment va votre ordinateur :
+
+• Température, charge et puissance de votre carte graphique NVIDIA
+• Processeur, mémoire, réseau et disques
+• Sessions Claude Code : qui travaille sur quoi, tokens et limites de l’abonnement
+
+Sur l’ordinateur, vous choisissez ce que chaque appareil affiche, en quelle taille et dans quelles couleurs. Plusieurs appareils peuvent être connectés en même temps.
+
+SANS CÂBLE
+L’ordinateur envoie l’écran par Bluetooth. Associez une fois ; ensuite, la connexion se fait toute seule.
+
+PRIVÉ
+Pas de compte, pas de publicité, pas de suivi. L’application n’a pas accès à Internet : les données vont de votre ordinateur à votre téléphone, et nulle part ailleurs.
+
+ESSAYEZ D’ABORD
+Choisissez « Voir un exemple » dans l’application pour la découvrir avec des données fictives, sans ordinateur.
+
+BON À SAVOIR
+• Nécessite un ordinateur Windows avec Bluetooth
+• Gardez l’application ouverte ; l’écran reste allumé tant que l’ordinateur est connecté
+• Open source, sous licence MIT
+
+Projet personnel non officiel, ni créé ni approuvé par Anthropic, Microsoft ou NVIDIA. Claude est une marque d’Anthropic.

@@ -11,12 +11,16 @@ BT=$ANDROID_HOME/build-tools/36.1.0
 JAR=$ANDROID_HOME/platforms/android-36/android.jar
 java=$JAVA_HOME/bin/java
 rm -rf uit
-mkdir -p uit/klassen uit/dex uit/gen uit/test
+mkdir -p uit/klassen uit/dex uit/gen uit/test uit/assets
+cp -R ../web/display.html ../web/lang uit/assets/ # voor het voorbeeld in de app
 
 "$BT/aapt2" compile --dir res -o uit/res.zip
-"$BT/aapt2" link -o uit/basis.apk --java uit/gen -I "$JAR" --manifest AndroidManifest.xml \
-    --min-sdk-version 21 --target-sdk-version 36 \
-    --version-code $((a * 1000000 + b * 1000 + c)) --version-name "$V" uit/res.zip
+koppel() { # koppel <uitvoer> [extra opties]
+    "$BT/aapt2" link -o "$1" "${@:2}" -I "$JAR" --manifest AndroidManifest.xml -A uit/assets \
+        --min-sdk-version 21 --target-sdk-version 36 \
+        --version-code $((a * 1000000 + b * 1000 + c)) --version-name "$V" uit/res.zip
+}
+koppel uit/basis.apk --java uit/gen
 "$JAVA_HOME/bin/javac" -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath "$JAR" -classpath "$BT/core-lambda-stubs.jar" -encoding UTF-8 \
     -d uit/klassen src/io/github/rdjv/phonedashboard/*.java uit/gen/io/github/rdjv/phonedashboard/R.java
 
@@ -53,3 +57,19 @@ if [[ -n $vast ]] && ! grep -qiF "$(tr -d '[:space:]' <sleutel.sha256)" uit/sleu
 fi
 cp uit/phone-dashboard.apk apk/ # het pc-programma neemt hem mee
 ls -l uit/phone-dashboard.apk
+
+# De Play Store vraagt een ander bestand (.aab). BUNDLETOOL is het pad van bundletool-all-1.18.3.jar van Google.
+if [[ -n ${BUNDLETOOL:-} ]]; then
+    echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29 *$BUNDLETOOL" | sha256sum -c --quiet
+    koppel uit/proto.apk --proto-format
+    mkdir -p uit/winkel/manifest uit/winkel/dex
+    (cd uit/winkel && "$JAVA_HOME/bin/jar" --extract --file=../proto.apk)
+    mv uit/winkel/AndroidManifest.xml uit/winkel/manifest/
+    cp uit/dex/classes.dex uit/winkel/dex/
+    "$JAVA_HOME/bin/jar" --create --no-manifest --file=uit/base.zip -C uit/winkel .
+    "$java" -jar "$BUNDLETOOL" build-bundle --modules=uit/base.zip --output=uit/phone-dashboard.aab
+    "$JAVA_HOME/bin/jarsigner" -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASS \
+        -sigalg SHA256withRSA -digestalg SHA-256 uit/phone-dashboard.aab app >/dev/null
+    "$java" -jar "$BUNDLETOOL" validate --bundle=uit/phone-dashboard.aab >/dev/null
+    ls -l uit/phone-dashboard.aab
+fi

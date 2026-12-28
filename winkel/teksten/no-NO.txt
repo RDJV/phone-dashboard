@@ -1,0 +1,29 @@
+Phone Dashboard: PC-monitor
+
+Gjør en gammel telefon til en direkte statusskjerm for Windows-PC-en din.
+
+Du trenger gratisprogrammet Phone Dashboard på Windows-datamaskinen din. Denne appen er skjermen til det og gjør ingenting uten programmet. Last det ned på datamaskinen fra github.com/RDJV/phone-dashboard
+
+Gi en gammel telefon eller et nettbrett et nytt liv ved siden av tastaturet. Se med ett blikk hvordan det står til med datamaskinen:
+
+• Temperatur, belastning og effekt for NVIDIA-skjermkortet
+• Prosessor, minne, nettverk og disker
+• Claude Code-økter: hvem jobber med hva, tokens og grenser i abonnementet
+
+På datamaskinen velger du hva hver enhet viser, hvor stort og i hvilke farger. Du kan koble til flere enheter samtidig.
+
+UTEN KABEL
+Datamaskinen sender skjermen via Bluetooth. Koble sammen én gang; deretter kobler den til av seg selv.
+
+PRIVAT
+Ingen konto, ingen reklame, ingen sporing. Appen har ikke tilgang til internett: dataene går fra datamaskinen til telefonen og ingen andre steder.
+
+PRØV FØRST
+Velg «Se et eksempel» i appen for å se den med oppdiktede tall, uten datamaskin.
+
+GREIT Å VITE
+• Krever en Windows-datamaskin med Bluetooth
+• Hold appen åpen; skjermen er på så lenge datamaskinen er tilkoblet
+• Åpen kildekode med MIT-lisens
+
+Dette er et uoffisielt hobbyprosjekt, ikke laget eller godkjent av Anthropic, Microsoft eller NVIDIA. Claude er et varemerke for Anthropic.

@@ -1,0 +1,29 @@
+Phone Dashboard: PC-Monitor
+
+Mach aus einem alten Handy eine Live-Statusanzeige für deinen Windows-PC.
+
+Du brauchst das kostenlose Programm Phone Dashboard auf deinem Windows-Computer. Diese App ist die Anzeige dafür und tut ohne das Programm nichts. Lade es am Computer herunter: github.com/RDJV/phone-dashboard
+
+Gib einem alten Handy oder Tablet ein zweites Leben neben deiner Tastatur. Du siehst auf einen Blick, wie es deinem Computer geht:
+
+• Temperatur, Auslastung und Leistung deiner NVIDIA-Grafikkarte
+• Prozessor, Arbeitsspeicher, Netzwerk und Laufwerke
+• Claude-Code-Sitzungen: wer arbeitet woran, Tokens und Limits deines Abos
+
+Am Computer wählst du, was jedes Gerät zeigt, wie groß und in welchen Farben. Mehrere Geräte gleichzeitig sind möglich.
+
+OHNE KABEL
+Der Computer sendet die Anzeige über Bluetooth. Einmal koppeln, danach verbindet er sich von selbst.
+
+PRIVAT
+Kein Konto, keine Werbung, kein Tracking. Die App hat keinen Internetzugriff: Die Daten gehen von deinem Computer auf dein Handy und sonst nirgendwohin.
+
+ERST AUSPROBIEREN
+Wähle in der App „Beispiel ansehen“, um sie ohne Computer mit erfundenen Daten zu sehen.
+
+GUT ZU WISSEN
+• Benötigt einen Windows-Computer mit Bluetooth
+• Lass die App geöffnet; der Bildschirm bleibt an, solange der Computer verbunden ist
+• Open Source unter der MIT-Lizenz
+
+Dies ist ein inoffizielles Hobbyprojekt, nicht von Anthropic, Microsoft oder NVIDIA erstellt oder unterstützt. Claude ist eine Marke von Anthropic.

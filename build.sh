@@ -10,7 +10,7 @@ export CGO_ENABLED=0
 APK=android/apk/phone-dashboard.apk
 if [[ ! -e $APK ]]; then
     echo "Let op: zonder android/bouw.sh komt de Android-app er niet in." >&2
-elif [[ -n $(find VERSION android/src android/res android/AndroidManifest.xml -newer "$APK") ]]; then
+elif [[ -n $(find VERSION android/src android/res android/AndroidManifest.xml web/display.html web/lang -newer "$APK") ]]; then
     echo "De Android-app is ouder dan de code; draai eerst android/bouw.sh." >&2
     exit 1
 fi
