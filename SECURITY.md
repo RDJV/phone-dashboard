@@ -23,7 +23,7 @@ All tests run in CI and before every build.
 
 ## Known risks
 
-The owner still has to confirm that these risks are acceptable. Proposed review date: 2027-06-28.
+The owner accepted these risks on 2026-12-28. Next review: 2027-06-28.
 
 | Risk | Why it remains |
 |---|---|
