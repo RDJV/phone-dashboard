@@ -26,28 +26,25 @@ them; two are ready now.
 
 ## 2. Signing: do this before the first release
 
-There are two keys:
+Google makes a key of its own unless you change that. Use **your own key**, the one that also signs the app on GitHub:
+only then can people update from the app from GitHub to the one from the Play Store and back. After a release in open
+testing or production this can no longer be changed.
 
-| Key | What for |
-|---|---|
-| Permanent key, `app` | Signs the app that people install. The same key as on GitHub |
-| Upload key, `upload` | Signs the `.aab` that you upload. Google can replace it if you lose it |
-
-Google makes a permanent key of its own unless you change that. Use **your own key**: only then can people update from the
-app from GitHub to the one from the Play Store and back. After a release in open testing or production this can no longer
-be changed.
-
-1. Go to **Protected with Play** > **Play Store protection** > **Manage Play app signing** and click **Change key**.
-2. Choose to provide a copy of your own key, from a Java keystore. Download the encryption public key there.
-3. Encrypt the permanent key with Google's `pepk.jar`, which you can download on the same page. It asks for the password:
+1. In the menu of the app, go to **Protected with Play** > **Play Store protection** > **Manage Play app signing** and
+   click **Change key**.
+2. Choose to provide a copy of your app signing key, and download Google's encryption key there.
+3. Encrypt your key with Google's `pepk.jar`, which you can download on the same page. It asks for the password:
 
    ```
    java -jar pepk.jar --keystore=phone-dashboard.keystore --alias=app --output=play-key.zip \
        --include-cert --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem
    ```
 
-4. Upload `play-key.zip`. If the page asks for the certificate of the upload key, give it that `.pem` file.
-5. Check that the SHA-256 fingerprint of the app signing key is the one in `android/key.sha256`.
+4. Upload `play-key.zip`. Skip the new upload key, which is optional: `android/build.sh` signs the `.aab` with your own
+   key too.
+5. Check that the SHA-256 fingerprint on that page is the one in `android/key.sha256`.
+
+Google cannot replace this key if you lose it, so keep a copy of the keystore and its password in another place.
 
 ## 3. App content
 
@@ -78,10 +75,14 @@ Text for the reviewer:
 
 Start with an internal test: that works right away, also before the store page and the forms are complete.
 
+Turn off **Automatic protection** in every release, under the optimizations of the app bundle. It checks that the app
+comes from Google Play, while this app is also on GitHub. It also needs Android 7 (API 24), so Google refuses the `.aab`
+while it is on. Google turns it on again for the next release.
+
 A personal account created after 13 November 2023 first has to run a closed test with at least 12 testers who stay
-signed up for 14 days in a row. Ask a few more, because someone who leaves early does not count, and Google looks at whether they really use the app.
-After that you apply for access to production. Google asks what the testers said and what you changed. Every tester needs a Google account and
-signs up through the link from the Play Console.
+signed up for 14 days in a row. Ask a few more, because someone who leaves early does not count, and Google looks at
+whether they really use the app. After that you apply for access to production. Google asks what the testers said and
+what you changed. Every tester needs a Google account and signs up through the link from the Play Console.
 
 ## 5. Updating
 

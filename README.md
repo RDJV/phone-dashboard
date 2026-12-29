@@ -387,8 +387,7 @@ builds the release again on your own computer and signs it only if every file is
 that version. In a fork, make your own key with `go run ./tools/sign -new <file>` and change the address in `update.go`.
 
 Set `BUNDLETOOL` to the path of Google's `bundletool-all-1.18.3.jar` to also make `android/out/phone-dashboard.aab`,
-the format for the Play Store. With the permanent key, also set `UPLOAD_KEYSTORE` to the keystore with the upload key.
-The texts and pictures for the store are in `store/`.
+the format for the Play Store. The texts and pictures for the store are in `store/`.
 
 GitHub Actions runs the tests on Windows, Mac and Linux for every pull request, opens the Mac app, lets the Windows and Mac programs update themselves, installs the Linux
 service for real, and checks for known vulnerabilities. A weekly run repeats the vulnerability check and
