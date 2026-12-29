@@ -76,7 +76,7 @@ On Windows, a phone that you [added yourself](#without-a-phone-at-hand) can also
 2. Windows shows a notification. Click it, and confirm on both devices if the codes are the same.
 
 The code works once, for five minutes. This is new in 0.19.0, and the phone needs that version of
-the app too. It was tried in an emulator, but not yet with a real phone. Reports are welcome.
+the app too. It was tried with an LG Velvet. Reports about other phones are welcome.
 
 On a Mac, macOS asks whether Phone Dashboard may use Bluetooth when you get to this list. If you said no, turn it on
 under System Settings > Privacy & Security > Bluetooth. After an update macOS can ask again, because the app is not
