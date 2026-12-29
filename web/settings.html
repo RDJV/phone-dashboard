@@ -243,6 +243,16 @@ function askBox(d){
  return el('section',{style:'margin-top:18px'},
   el('label',{className:'sw'},el('input',{type:'checkbox',checked:S.claudeHook,'data-k':'hook',onchange(){doing(this,call(this.checked?'POST':'DELETE','/api/claude/hook')).then(poll).then(()=>render(true))}}),t('Also show when Claude asks for permission')),
   el('p',{style:'color:var(--mut);margin-top:6px;font-size:14px'},t('A question from Claude always appears at the top of the screen. When Claude asks for permission, the app can only see that through a hook in the settings of Claude Code: '),el('code',{style:'overflow-wrap:anywhere'},S.claudeSettings),t('. This applies to all screens. Turning it off removes the hook again.')))}
+// The checks of one pull request can be on the screen: the one that changed last, or one that you choose here.
+function prBox(d){
+ const g=S.github,on=id=>d.items.some(i=>i.id.startsWith(id));if(!g||!on('github.'))return false;
+ const all=g.open.some(p=>p.id===g.chosen)||!g.chosen?g.open:[{id:g.chosen,title:''},...g.open],small='color:var(--mut);margin-top:6px;font-size:14px';
+ return el('section',{style:'margin-top:18px'},
+  g.setup&&el('div',{className:'note',role:'status'},t('Pull requests come from the GitHub CLI. Install it from '),el('a',{href:'https://cli.github.com',target:'_blank',rel:'noreferrer',style:'color:inherit'},'cli.github.com'),t(' and sign in once with '),el('code',{},'gh auth login'),'.'),
+  on('github.checks')&&el('label',{className:'ph',htmlFor:'pull',style:'margin:0'},t('Show the checks of'),el('select',{id:'pull','data-k':'pull',style:'min-width:0;max-width:65%',onchange(){const id=this.value;doing(this,call('PUT','/api/pull',{id}).then(()=>{g.chosen=id})).then(poll).then(()=>render(true))}},
+   el('option',{value:'',selected:!g.chosen},t('The pull request that changed last')),...all.map(p=>el('option',{value:p.id,selected:p.id===g.chosen},p.id.split('/')[1]+(p.title?' · '+p.title:''))))),
+  on('github.checks')&&el('p',{style:small},t('This choice applies to all screens.')),
+  el('p',{style:small},t('Titles and names of repositories appear on the screen, also of private ones.')))}
 // Themes and single colours; p makes the ids unique, because the device and the app each have a row of their own.
 function pickers(p,get,set,info){return[
   el('div',{className:'themes'},...THEMES.map(([n,base,sub,text,background])=>{const c={base,sub,text,background},nm=t(n);return el('button',{title:nm,'aria-label':nm,style:'background:'+background,onclick(){for(const[k]of COLORS)$('#'+p+k).value=c[k];set(c)}},el('i',{style:'top:8px;background:'+base}),el('i',{style:'top:15px;right:18px;background:'+text}),el('i',{style:'top:21px;right:13px;background:'+sub}))})),
@@ -292,7 +302,7 @@ function render(force){
  $('#look').textContent=t('App settings');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Connect a phone');$('#quit').textContent=t('Stop program');$('nav').setAttribute('aria-label',t('Phones'));
  if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();updBar();
  const d=dev();if(qr&&(qr.id!==d?.id||d.bluetooth))qr=null;
- const key=JSON.stringify([S.lang,qr,S.pairing,S.claude,S.claudeHook,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless,d.appOld],look&&S.update,wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
+ const key=JSON.stringify([S.lang,qr,S.pairing,S.claude,S.claudeHook,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless,d.appOld],d?.items.some(i=>i.id.startsWith('github.'))&&S.github,look&&S.update,wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
  if(!force&&key===drawn){tickValues();return}
  if(!force&&document.activeElement?.id==='name')return;
  drawn=key;
@@ -322,7 +332,7 @@ function render(force){
    el('label',{className:'sw'},el('input',{type:'checkbox',checked:d.enabled,'data-k':'en',onchange(){const v=this.checked;edit(d=>{d.enabled=v})}}),t('Use as screen'))),
   btBox(d),appBox(d),
   el('h2',{},t('On the screen')),chosen,
-  askBox(d),
+  askBox(d),prBox(d),
   el('h2',{className:'add'},t('Add metrics')),
   S.sensorTip&&el('div',{className:'tip'},el('span',{},t('Tip: want CPU temperature and fans too? Start LibreHardwareMonitor as administrator and choose Options, Remote Web Server, Run.')),
    el('button',{'data-k':'tip',title:t('Hide tip'),'aria-label':t('Hide tip'),onclick(){call('DELETE','/api/tip/sensors').then(()=>{S.sensorTip=false;render(true)}).catch(e=>toast(e.message))}},'×')),

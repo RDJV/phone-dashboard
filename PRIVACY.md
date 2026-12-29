@@ -12,7 +12,7 @@ and Linux.
 - The app shows a screen that your own computer sends over an encrypted Bluetooth connection.
 - It has no internet permission. It cannot send anything to us or to anyone else on the internet.
 - It does not store what it shows, and it does not read contacts, photos, location or other data on your phone.
-- To your computer it only sends requests for the next screen, and which session you tapped to open.
+- To your computer it only sends requests for the next screen, and which session or pull request you tapped to open.
 - **Nearby devices (Bluetooth):** Android asks for this permission so that your computer can connect. The app uses
   it for nothing else.
 - **Camera:** Android asks for this permission when you choose to scan the QR code of your computer. The app looks for
@@ -34,6 +34,9 @@ and Linux.
   for the latest version, when it starts and once a day. It sends nothing about you or your computer, but GitHub sees
   your IP address. You can turn the check off under App settings. It downloads a new version only when you click Update.
 - For plan limits it starts Claude Code on your computer, which contacts Anthropic itself.
+- If you put pull requests on a screen, it starts the GitHub CLI on your computer. That asks GitHub, with your own account,
+  for your open pull requests and their checks. The app does not read your credentials and keeps the answer in memory only.
+  If you choose one pull request to follow, its name is stored in your settings.
 
 ## Others
 

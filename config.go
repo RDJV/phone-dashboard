@@ -67,6 +67,8 @@ type Config struct {
 
 	HideSensorTip bool `json:"hideSensorTip,omitempty"` // tip about LibreHardwareMonitor dismissed
 	NoUpdateCheck bool `json:"noUpdateCheck,omitempty"` // do not look on GitHub every day
+
+	Pull string `json:"pull,omitempty"` // pull request whose checks to show, as owner/repo#12; empty = the one that changed last
 }
 
 func loadConfig(path string) (*Config, error) {
@@ -162,6 +164,19 @@ func (c *Config) setLang(l string) error {
 	defer c.mu.Unlock()
 	c.Lang = l
 	setLang(l)
+	return c.save()
+}
+
+func (c *Config) pull() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.Pull
+}
+
+func (c *Config) setPull(id string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.Pull = id
 	return c.save()
 }
 
