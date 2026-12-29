@@ -74,7 +74,7 @@ const $=s=>document.querySelector(s);
 const T=/*TEXTS*/{},LANGS=[['en','English'],['nl','Nederlands'],['de','Deutsch'],['fr','Français'],['es','Español'],['it','Italiano'],['nb','Norsk'],['sv','Svenska']];
 let L=navigator.language.toLowerCase().slice(0,2);if(L==='no'||L==='nn')L='nb';if(!LANGS.some(x=>x[0]===L))L='en';
 const t=e=>T[L]?.[e]??e.split('|')[0],n=e=>e;
-let S=null,cur=null,drawn='',q='',saving=Promise.resolve(),help=false,look=false,wire=false,paired=[],advice='',put='',brand='Samsung',busy=0,rev=0,stopped=false,updSeen='',updDrawn='';
+let S=null,cur=null,drawn='',q='',saving=Promise.resolve(),help=false,look=false,wire=false,qr=null,paired=[],advice='',put='',brand='Samsung',busy=0,rev=0,stopped=false,updSeen='',updDrawn='';
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a.startsWith('on'))e[a]=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
 // In the app's own window; in a normal browser this is empty.
 const host=window.chrome?.webview;
@@ -85,7 +85,7 @@ function fmt(m){if(!m)return t('not available');if(m.kind==='list')return t('lis
  const n=v=>m.unit==='MB/s'||(m.unit==='GB'&&v<100)?dc(v.toFixed(1)):Math.round(v);
  return n(m.value)+(m.unit==='GB'&&m.max?' / '+Math.round(m.max):'')+(m.unit==='%'?'':' ')+m.unit}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',5000)}
-async function call(method,url,body){const r=await fetch(url,{method,headers:{'X-Dashboard':'1','Content-Type':'application/json'},body:body&&JSON.stringify(body)});if(!r.ok)throw Error((await r.text()).trim())}
+async function call(method,url,body){const r=await fetch(url,{method,headers:{'X-Dashboard':'1','Content-Type':'application/json'},body:body&&JSON.stringify(body)});if(!r.ok)throw Error((await r.text()).trim());return r}
 // Handlers always work on the latest data, never on that of the moment of drawing.
 function edit(f){const d=dev();if(d){f(d,id=>d.items.findIndex(i=>i.id===id));save()}}
 function save(quiet){rev++;const d=dev(),b={name:d.name,enabled:d.enabled,items:d.items,colors:d.colors,rotate:d.rotate,graph:d.graph},id=d.id;busy++;
@@ -126,8 +126,10 @@ function stateText(d){
  if(d.state==='away')return[t('Not connected'),''];if(d.error)return[t('Connection failed'),'w'];
  return d.enabled?(d.open?[t('Dashboard active'),'on']:[t('Connecting…'),'']):[t('Connected'),'']}
 function renderDevs(){
- $('#devs').replaceChildren(...S.devices.map(d=>{const[t,c]=stateText(d);return el('button',{className:'dev','aria-current':d.id===cur&&!help&&!look,onclick(){flushColors();cur=d.id;help=look=wire=false;put='';render(true)}},el('b',{},d.name),el('small',{className:c},t))}),
-  S.devices.length?'':el('p',{style:'color:var(--mut);padding:8px 10px'},t('No phone yet')))}
+ $('#devs').replaceChildren(...S.devices.map(d=>{const[t,c]=stateText(d);return el('button',{className:'dev','aria-current':d.id===cur&&!help&&!look,onclick(){flushColors();closeCode();cur=d.id;help=look=wire=false;put='';render(true)}},el('b',{},d.name),el('small',{className:c},t))}),
+  S.devices.length?'':el('p',{style:'color:var(--mut);padding:8px 10px'},t('No phone yet')),addButton())}
+// Also without a phone at hand, so that you can set up its screen and see the preview.
+const addButton=()=>el('button',{style:'margin:8px 10px',onclick(){doing(this,call('POST','/api/device').then(r=>r.json()).then(async({id})=>{flushColors();closeCode();help=look=wire=false;put='';await poll();cur=id;render(true);$('#main').scrollTop=0;$('#name')?.select()}))}},t('Add a phone'));
 function adbNote(){
  if(S.adb)return false;
  if(!S.adbInstall)return el('div',{className:'note'},t('The adb tool is missing, so phones cannot be found. Install it with '),el('code',{},S.adbHint),t('. After that it continues by itself.'));
@@ -167,6 +169,7 @@ function renderHelp(){
  const b=BRANDS[brand],m=$('#main'),sc=m.scrollTop,f=document.activeElement?.dataset?.k,open=[...m.querySelectorAll('details[open]')].map(x=>x.dataset.d);
  $('#side').hidden=true;m.className='start';
  m.replaceChildren(...[el('h2',{},t('Connect your Android phone or tablet')),adbNote(),liveBox(),
+  el('p',{style:'margin-bottom:20px'},t('No phone at hand? Choose “Add a phone” on the left to set up its screen and see the preview. You can connect it later.')),
   el('div',{className:'brands',role:'group','aria-label':t('Brand of your phone')},...Object.keys(BRANDS).map(n=>el('button',{'aria-pressed':n===brand,'data-k':'b'+n,onclick(){brand=n;render(true)}},n==='*'?t('Other brand'):n))),
   el('ol',{className:'steps'},
    el('li',{},el('h3',{},t('Turn on developer options')),el('p',{},t('On the phone, go to:')),path(b.dev),el('p',{},t('Tap it seven times in a row. Enter your PIN if the phone asks for it.')),b.tip&&el('p',{style:'color:var(--mut)'},t(b.tip))),
@@ -202,7 +205,27 @@ function btSteps(d){
      // If it already belongs to a device, a new device would take over its connection.
      by&&!d?el('button',{'data-k':'p'+p.addr,onclick(){cur=by.id;help=false;render(true)}},t('Set up')):el('button',{'data-k':'p'+p.addr,onclick(){doing(this,call('POST','/api/bluetooth',{addr:p.addr,id:d?.id||''}).then(async()=>{wire=help=false;put='';await poll();cur=S.devices.find(x=>x.bluetooth===p.addr)?.id||cur;render(true)}))}},t('Choose')))}))
     :advice?el('p',{role:'status'},advice):el('p',{role:'status',style:'color:var(--mut)'},t('No paired phone or tablet found yet. This updates by itself once it works.'))))}
+// A phone that was added by hand is linked with a QR code: the app reads the address of this computer from it.
+function closeCode(){if(!qr)return;const id=qr.id;qr=null;call('DELETE','/api/device/'+id+'/code').catch(()=>{})}
+const showCode=(b,d)=>doing(b,call('POST','/api/device/'+d.id+'/code').then(r=>r.json()).then(x=>{rev++;S.pairing=d.id;qr={id:d.id,image:x.image};wire=false;render(true)}));
+function qrSteps(d){
+ const old=S.pairing!==d.id;
+ return el('ol',{className:'steps',style:'margin-top:14px'},
+  el('li',{},el('h3',{},t('Open the app on the phone')),el('p',{},t('In the Phone Dashboard app, tap “Scan the QR code”. No app yet, or no such button? Then scan the code below with the camera of the phone. That opens the page to download the latest app.'))),
+  el('li',{},el('h3',{},t('Scan this code')),
+   old?el('p',{className:'act',role:'status'},t('This code has expired.'),el('button',{'data-k':'qrnew',onclick(){showCode(this,d)}},t('New code')))
+    :el('img',{src:qr.image,alt:t('QR code to connect the phone'),width:225,height:225,style:'display:block;margin:8px 0;border-radius:8px'}),
+   !old&&el('p',{style:'color:var(--mut)'},t('The code works once, for five minutes.'))),
+  el('li',{},el('h3',{},t('Confirm on both devices')),el('p',{},t('Windows shows a notification. Click it, and confirm on both if the code is the same. The dashboard then appears on the phone by itself, usually within a minute.'))))}
+function addedBox(d){
+ return el('section',{style:'margin-bottom:18px'},el('h2',{},t('Connect this phone')),
+  el('p',{style:'color:var(--mut);margin-bottom:10px;font-size:14px'},t('You can already set up the screen below. If you connect the phone with the cable instead, it gets its own place in the list.')),
+  el('div',{style:'display:flex;flex-wrap:wrap;gap:8px'},
+   S.canPair&&el('button',{'data-k':'qr','aria-expanded':!!qr,onclick(){if(qr){closeCode();render(true)}else showCode(this,d)}},qr?t('Close'):t('Connect with a QR code')),
+   S.bluetooth&&el('button',{'data-k':'wire','aria-expanded':wire,onclick(){wire=!wire;closeCode();put='';render(true);if(wire)poll()}},wire?t('Close'):S.canPair?t('Connect without a QR code'):t('Set up Bluetooth'))),
+  qr&&qrSteps(d),wire&&btSteps(d))}
 function btBox(d){
+ if(d.added&&!d.bluetooth)return addedBox(d);
  if(!S.bluetooth)return false;
  const say=d.wireless?t('Connected over Bluetooth.'):d.state==='device'?t('While the cable is connected, USB goes first. Unplug it and open the app to use Bluetooth.'):
   d.enabled?t('Open the Phone Dashboard app on the device. The computer then connects by itself, usually within a minute.'):t('Turn on “Use as screen” to connect.');
@@ -268,8 +291,8 @@ function render(force){
  L=S.lang;document.documentElement.lang=S.lang;$('#host').textContent=S.host;
  $('#look').textContent=t('App settings');$('#look').setAttribute('aria-pressed',look);$('#help').textContent=t('Connect a phone');$('#quit').textContent=t('Stop program');$('nav').setAttribute('aria-label',t('Phones'));
  if($('#lang').value!==L)$('#lang').value=L;renderDevs();paint();updBar();
- const d=dev();
- const key=JSON.stringify([S.lang,S.claude,S.claudeHook,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless,d.appOld],look&&S.update,wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
+ const d=dev();if(qr&&(qr.id!==d?.id||d.bluetooth))qr=null;
+ const key=JSON.stringify([S.lang,qr,S.pairing,S.claude,S.claudeHook,cur,help,look,S.app.mode,brand,S.devices.map(d=>d.state+d.name),S.adb,S.adbBusy,S.adbError,S.sensorTip,d&&[d.state,d.error,d.enabled,d.items,d.open,d.bluetooth,d.wireless,d.appOld],look&&S.update,wire,put,paired,advice,S.devices.map(d=>d.bluetooth+d.wireless),S.metrics.map(m=>m.id+m.label)]);
  if(!force&&key===drawn){tickValues();return}
  if(!force&&document.activeElement?.id==='name')return;
  drawn=key;
@@ -348,8 +371,8 @@ async function poll(){
 }
 async function setLang(l){rev++;try{await call('PUT','/api/lang/'+l);S.lang=l;S.langSet=true;await new Promise(r=>setTimeout(r,250));poll()}catch(e){toast(e.message)}}
 $('#lang').append(...LANGS.map(([v,n])=>el('option',{value:v,lang:v},n)));$('#lang').onchange=e=>setLang(e.target.value);
-$('#look').onclick=()=>{if(S){flushColors();look=true;render(true);$('#main').scrollTop=0}};
-$('#help').onclick=()=>{if(S){help=true;look=wire=false;put='';render(true);$('#main').scrollTop=0;poll()}};
+$('#look').onclick=()=>{if(S){flushColors();closeCode();look=true;render(true);$('#main').scrollTop=0}};
+$('#help').onclick=()=>{if(S){closeCode();help=true;look=wire=false;put='';render(true);$('#main').scrollTop=0;poll()}};
 $('#quit').onclick=async()=>{try{stopped=true;await call('POST','/api/quit');document.body.replaceChildren(el('main',{className:'start'},el('h2',{},t('The program has stopped')),el('p',{},t('You can close this window.'))))}catch(e){stopped=false;toast(e.message)}};
 if(host)document.addEventListener('click',e=>{const a=e.target.closest?.('a[target=_blank]');if(a){e.preventDefault();host.postMessage('link:'+a.href)}});
 try{const p=JSON.parse(localStorage.app);if(p)wear(p)}catch{}

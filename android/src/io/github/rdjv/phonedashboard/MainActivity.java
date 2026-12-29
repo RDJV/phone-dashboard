@@ -50,19 +50,30 @@ public final class MainActivity extends Activity {
     private static final long RELOAD_AFTER = 30_000; // the computer may have a newer page by now
     private static final long SLEEP_AFTER = 10 * 60_000; // without a computer the screen may turn off
 
+    private static final int CAMERA = 2; // number of the question for permission
+
     private FrameLayout root;
     private WebView web;
     private View panel, bar;
     private TextView title, text;
-    private Button button;
+    private Button button, scan;
+    private LinearLayout camera; // the scanner with its explanation, or null
+    private Scanner scanner;
     private Link link;
-    private boolean loaded, refused;
+    private boolean loaded, refused, refusedCamera, noCamera, pairFailed;
     private volatile Demo demo; // null = the real dashboard
     private long lostAt; // 0 = connected, or never connected yet
     private final Runnable sleep = () -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
     private final BroadcastReceiver changes = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { refresh(); }
+        @SuppressWarnings("deprecation") // the successor only exists from Android 13 on
+        @Override public void onReceive(Context c, Intent i) {
+            BluetoothDevice d = i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+            // Refused, or not confirmed in time.
+            if (d != null && Link.code != null && d.getAddress().equals(Link.code.address)
+                    && i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, 0) == BluetoothDevice.BOND_NONE) pairingFailed();
+            refresh();
+        }
     };
 
     @Override protected void onCreate(Bundle state) {
@@ -115,6 +126,13 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.topMargin = dp(24);
         l.addView(button, p);
+        scan = new Button(this);
+        scan.setAllCaps(false);
+        scan.setTextSize(17);
+        scan.setPadding(dp(24), 0, dp(24), 0);
+        scan.setText(R.string.scan_button);
+        scan.setOnClickListener(v -> scan());
+        l.addView(scan, new LinearLayout.LayoutParams(p));
         // Someone who installs only the app does not know yet that it needs a program on the computer.
         TextView note = label(15, 0xff9fb0aa);
         note.setMaxWidth(dp(460));
@@ -208,11 +226,84 @@ public final class MainActivity extends Activity {
                     () -> open(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)));
         } else if (loaded) {
             panel.setVisibility(View.GONE);
+        } else if (noCamera) {
+            step(R.string.camera_title, R.string.camera_text, R.string.ask_button, this::askCamera);
+        } else if (pairFailed) {
+            step(R.string.fail_title, R.string.fail_text, R.string.settings_button, this::bluetoothSettings);
+        } else if (Link.code != null) {
+            step(R.string.code_title, R.string.code_text, R.string.settings_button, this::bluetoothSettings);
         } else if (!pairedWithComputer(a)) {
             step(R.string.pair_title, R.string.pair_text, R.string.settings_button, this::bluetoothSettings);
         } else {
             step(R.string.wait_title, R.string.wait_text, R.string.settings_button, this::bluetoothSettings);
         }
+    }
+
+    /** Opens the camera to scan the code that the computer shows. */
+    private void scan() {
+        noCamera = pairFailed = false;
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.CAMERA}, CAMERA);
+            return;
+        }
+        if (camera != null) return;
+        scanner = new Scanner(this, new Scanner.Result() {
+            @Override public void found(PairCode code) { stopScan(); pair(code); }
+            @Override public void failed() { stopScan(); noCamera = true; refresh(); }
+        });
+        camera = new LinearLayout(this);
+        camera.setOrientation(LinearLayout.VERTICAL);
+        camera.setGravity(Gravity.CENTER_HORIZONTAL);
+        camera.setBackgroundColor(Color.BLACK);
+        camera.setClickable(true); // so that touches do not reach what is below
+        TextView hint = label(17, 0xffe8ecea);
+        hint.setPadding(dp(24), dp(32), dp(24), dp(14)); // the status bar can be there for a moment
+        hint.setText(R.string.scan_text);
+        camera.addView(hint);
+        camera.addView(scanner, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        Button stop = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        stop.setAllCaps(false);
+        stop.setTextSize(17);
+        stop.setText(R.string.scan_stop);
+        stop.setTextColor(0xff5fe0b0);
+        stop.setOnClickListener(v -> stopScan());
+        camera.addView(stop, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(camera);
+        panel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        if (!scanner.works()) {
+            stopScan();
+            noCamera = true;
+        }
+        refresh();
+    }
+
+    private void stopScan() {
+        if (camera == null) return;
+        scanner.close();
+        root.removeView(camera);
+        panel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        camera = null;
+        scanner = null;
+    }
+
+    /** Pairs with the computer of the code. After that the computer connects by itself; see Link. */
+    private void pair(PairCode code) {
+        Link.code = code;
+        BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+        try {
+            BluetoothDevice d = a.getRemoteDevice(code.address);
+            if (d.getBondState() == BluetoothDevice.BOND_BONDED) web.loadUrl(PAGE); // it may be connected already
+            else if (d.getBondState() == BluetoothDevice.BOND_NONE && !d.createBond()) pairingFailed();
+        } catch (RuntimeException e) { // Bluetooth went off, or the permission is gone
+            Log.w(Link.TAG, "pairing: " + e);
+            pairingFailed();
+        }
+        refresh();
+    }
+
+    private void pairingFailed() {
+        Link.code = null;
+        pairFailed = true;
     }
 
     private void step(int head, int body, int action, Runnable todo) {
@@ -222,6 +313,9 @@ public final class MainActivity extends Activity {
         button.setVisibility(action == 0 ? View.GONE : View.VISIBLE);
         if (action != 0) button.setText(action);
         button.setOnClickListener(v -> todo.run());
+        // Scanning needs Bluetooth, so first the steps for that.
+        BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+        scan.setVisibility(a != null && allowed() && a.isEnabled() && !noCamera ? View.VISIBLE : View.GONE);
         panel.setVisibility(View.VISIBLE);
     }
 
@@ -236,7 +330,23 @@ public final class MainActivity extends Activity {
         else if (Build.VERSION.SDK_INT >= 31) requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 1);
     }
 
+    private void askCamera() {
+        if (refusedCamera) {
+            noCamera = refusedCamera = false; // after the settings, start again
+            open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+            refresh();
+        } else scan();
+    }
+
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code == CAMERA) {
+            if (results.length == 0) return; // broken off, for example by turning the screen
+            if (results[0] == PackageManager.PERMISSION_GRANTED) { scan(); return; }
+            noCamera = true;
+            refusedCamera = !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA);
+            refresh();
+            return;
+        }
         refused = Build.VERSION.SDK_INT >= 31 && !allowed()
                 && !shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT);
         refresh();
@@ -292,6 +402,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
+        stopScan();
         root.removeCallbacks(sleep);
         unregisterReceiver(changes);
         web.onPause();
@@ -333,6 +444,11 @@ public final class MainActivity extends Activity {
                 Log.i(Link.TAG, "page: " + r.status);
                 runOnUiThread(() -> {
                     loaded = ok && example == null && demo == null;
+                    if (loaded) {
+                        Link.code = null; // done
+                        pairFailed = noCamera = false;
+                        stopScan();
+                    }
                     refresh();
                 });
             }

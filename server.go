@@ -157,6 +157,7 @@ type deviceView struct {
 	Graph     int    `json:"graph"`
 	Bluetooth string `json:"bluetooth"` // address, or empty
 	Wireless  bool   `json:"wireless"`  // connected over Bluetooth now
+	Added     bool   `json:"added"`     // added by hand; the cable never finds it
 	AppOld    bool   `json:"appOld"`    // the Android app on it is older than the one in this program
 }
 
@@ -174,11 +175,11 @@ func (a *App) devices(ms []Metric) []deviceView {
 		if name == "" {
 			name = tr("Phone")
 		}
-		out = append(out, deviceView{p.ID, name, p.Model, p.Serial, p.State, c.Enabled, open[p.ID], errs[p.ID], a.items(p.ID, ms), c.colors(), c.Rotate, c.Graph, c.Bluetooth, false, false})
+		out = append(out, deviceView{p.ID, name, p.Model, p.Serial, p.State, c.Enabled, open[p.ID], errs[p.ID], a.items(p.ID, ms), c.colors(), c.Rotate, c.Graph, c.Bluetooth, false, false, false})
 	}
 	for id, c := range a.cfg.all() {
 		if !seen[id] {
-			out = append(out, deviceView{ID: id, Name: c.Name, Serial: c.Serial, State: "away", Enabled: c.Enabled, Items: a.items(id, ms), Colors: c.colors(), Rotate: c.Rotate, Graph: c.Graph, Bluetooth: c.Bluetooth})
+			out = append(out, deviceView{ID: id, Name: c.Name, Serial: c.Serial, State: "away", Enabled: c.Enabled, Items: a.items(id, ms), Colors: c.colors(), Rotate: c.Rotate, Graph: c.Graph, Bluetooth: c.Bluetooth, Added: strings.HasPrefix(c.Serial, addedSerial)})
 		}
 	}
 	for i := range out {
@@ -211,12 +212,15 @@ func (a *App) settingsRoutes() http.Handler {
 		canInstall, installing, installErr := a.adb.status()
 		_, hook := a.hook.on()
 		writeJSON(w, map[string]any{
-			"version": version, "host": host, "os": runtime.GOOS, "displayPort": a.displayPort, "bluetooth": a.bt.radio != nil, "apk": androidApp() != nil, "panes": a.show != nil,
+			"version": version, "host": host, "os": runtime.GOOS, "displayPort": a.displayPort, "bluetooth": a.bt.radio != nil, "canPair": a.bt.canPair(), "pairing": a.bt.pairing(), "apk": androidApp() != nil, "panes": a.show != nil,
 			"adb": tools.find("adb") != "", "adbHint": adbHint, "defaultColors": defaultColors, "app": a.cfg.appTheme(), "lang": curLang(), "langSet": a.cfg.lang() != "", "claude": a.sampler.claude.status(), "claudeDir": a.sampler.claude.root, "claudeHook": hook, "claudeSettings": a.hook.file,
 			"update": a.update.status(), "adbInstall": canInstall, "adbBusy": installing, "adbError": installErr,
 			"sensorTip": useLHM && !a.sampler.lhm.ok() && !a.cfg.sensorTipHidden(), "metrics": ms, "devices": a.devices(ms),
 		})
 	})
+	m.HandleFunc("POST /api/device", a.write(a.addPhone))
+	m.HandleFunc("POST /api/device/{id}/code", a.write(a.showCode))
+	m.HandleFunc("DELETE /api/device/{id}/code", a.write(a.hideCode))
 	m.HandleFunc("PUT /api/device/{id}", a.write(func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		var in struct {

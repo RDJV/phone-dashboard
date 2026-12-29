@@ -297,5 +297,21 @@
   "Hidden until something happens": "Skjult til noe skjer",
   "Could not hide it": "Kunne ikke skjule",
   "Everything is shown again": "Alt vises igjen",
-  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Lange lister kan rulles. Knappen med øyet skjuler en linje i «Hvem jobber med hva». Linjen kommer tilbake når det skjer noe i den."
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Lange lister kan rulles. Knappen med øyet skjuler en linje i «Hvem jobber med hva». Linjen kommer tilbake når det skjer noe i den.",
+  "Turn on Bluetooth on this computer first.": "Slå først på Bluetooth på denne datamaskinen.",
+  "Add a phone": "Legg til en telefon",
+  "No phone at hand? Choose “Add a phone” on the left to set up its screen and see the preview. You can connect it later.": "Ingen telefon for hånden? Velg «Legg til en telefon» til venstre for å sette opp skjermen og se forhåndsvisningen. Du kan koble den til senere.",
+  "Open the app on the phone": "Åpne appen på telefonen",
+  "In the Phone Dashboard app, tap “Scan the QR code”. No app yet, or no such button? Then scan the code below with the camera of the phone. That opens the page to download the latest app.": "Trykk på «Skann QR-koden» i appen Phone Dashboard. Ingen app ennå, eller finnes ikke knappen? Skann da koden nedenfor med kameraet på telefonen. Det åpner siden der du laster ned den nyeste appen.",
+  "Scan this code": "Skann denne koden",
+  "This code has expired.": "Denne koden er utløpt.",
+  "New code": "Ny kode",
+  "QR code to connect the phone": "QR-kode for å koble til telefonen",
+  "The code works once, for five minutes.": "Koden virker én gang, i fem minutter.",
+  "Confirm on both devices": "Bekreft på begge enhetene",
+  "Windows shows a notification. Click it, and confirm on both if the code is the same. The dashboard then appears on the phone by itself, usually within a minute.": "Windows viser et varsel. Klikk på det, og bekreft på begge hvis koden er lik. Dashbordet vises da av seg selv på telefonen, vanligvis innen ett minutt.",
+  "Connect this phone": "Koble til denne telefonen",
+  "You can already set up the screen below. If you connect the phone with the cable instead, it gets its own place in the list.": "Du kan allerede sette opp skjermen nedenfor. Kobler du til telefonen med kabel i stedet, får den sin egen plass i listen.",
+  "Connect with a QR code": "Koble til med QR-kode",
+  "Connect without a QR code": "Koble til uten QR-kode"
 }

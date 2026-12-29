@@ -17,4 +17,13 @@
     <string name="demo_bar">Ejemplo con datos inventados</string>
     <string name="demo_stop">Cerrar el ejemplo</string>
     <string name="privacy">Privacidad</string>
+    <string name="scan_button">Escanear el código QR</string>
+    <string name="scan_text">Apunta la cámara al código QR que Phone Dashboard muestra en el ordenador.</string>
+    <string name="scan_stop">Cancelar</string>
+    <string name="camera_title">Permite la cámara</string>
+    <string name="camera_text">La aplicación usa la cámara solo para escanear el código QR de tu ordenador. Si sigue sin funcionar, puede que otra aplicación esté usando la cámara.</string>
+    <string name="code_title">Conectando con el ordenador…</string>
+    <string name="code_text">Confirma en ambos dispositivos si los códigos son iguales. El panel aparecerá aquí solo, normalmente en menos de un minuto.</string>
+    <string name="fail_title">No se pudo vincular</string>
+    <string name="fail_text">Crea un código nuevo en el ordenador y escanéalo. Después confirma en ambos dispositivos en menos de medio minuto.</string>
 </resources>

@@ -1,6 +1,6 @@
 # Privacy
 
-*Last changed: 28 December 2026.*
+*Last changed: 29 December 2026.*
 
 This statement covers the Android app **Phone Dashboard** and the program with the same name for Windows, Mac
 and Linux.
@@ -15,7 +15,11 @@ and Linux.
 - To your computer it only sends requests for the next screen, and which session you tapped to open.
 - **Nearby devices (Bluetooth):** Android asks for this permission so that your computer can connect. The app uses
   it for nothing else.
+- **Camera:** Android asks for this permission when you choose to scan the QR code of your computer. The app looks for
+  the code in the picture and does not store or send any pictures. You can refuse and pair without the code.
 - The example in the app uses made-up data.
+- The QR code holds the Bluetooth address of your computer and a code that works once. If you scan it with another app,
+  it opens the download page on GitHub. Browsers do not send that part to GitHub, but can keep it in their history.
 
 ## The program on your computer
 

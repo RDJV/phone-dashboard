@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net"
 	"net/http"
 	"regexp"
@@ -32,6 +33,7 @@ type btDevice struct {
 type btRadio struct {
 	paired func() ([]btDevice, error)
 	dial   func(addr uint64) (io.ReadWriteCloser, error) // encrypted; may take long
+	self   func() (uint64, error)                        // address of this computer; nil = no QR codes
 	setup  string                                        // address of the system's Bluetooth settings
 }
 
@@ -47,6 +49,7 @@ type Bluetooth struct {
 	open map[string]bool
 	apps map[string]string // id -> version of the Android app
 	errs map[string]string
+	code pairCode // the QR code that is on the screen now
 }
 
 func newBluetooth(cfg *Config, radio *btRadio, routes http.Handler, usb func(string) bool) *Bluetooth {
@@ -128,6 +131,9 @@ func (b *Bluetooth) run(ctx context.Context) {
 					want[id] = c.Bluetooth
 				}
 			}
+			if b.pairing() != "" {
+				maps.Copy(want, b.strangers(want))
+			}
 		}
 		for id, w := range workers {
 			if want[id] != w.addr {
@@ -162,13 +168,16 @@ func (b *Bluetooth) run(ctx context.Context) {
 
 // keep connects to a device again and again until ctx stops.
 func (b *Bluetooth) keep(ctx context.Context, id, addr string) {
-	wait, last := b.retry, ""
+	wait, last, most := b.retry, "", 10*b.retry
+	if strings.HasPrefix(id, strange) {
+		most = 2 * b.retry // someone is standing there with the phone
+	}
 	for ctx.Err() == nil {
 		conn, err := b.connect(ctx, addr)
 		if err == nil {
 			log.Printf("Bluetooth: connected to %s", addr)
 			b.set(id, true, "")
-			b.serve(ctx, conn, id)
+			b.serve(ctx, conn, id, addr)
 			b.set(id, false, "")
 			log.Printf("Bluetooth: connection to %s lost", addr)
 			wait, last = b.retry, ""
@@ -184,13 +193,14 @@ func (b *Bluetooth) keep(ctx context.Context, id, addr string) {
 		case <-time.After(wait):
 		}
 		// Every attempt keeps the radio busy, and headphones may be using it too.
-		wait = min(wait*2, 10*b.retry)
+		wait = min(wait*2, most)
 	}
 }
 
 var (
 	errNotPaired = errors.New("not paired")
 	errNoAccess  = errors.New("no permission for Bluetooth")
+	errRadioOff  = errors.New("Bluetooth is off")
 )
 
 // btAdvice tells what the user can do about an error, or nothing.
@@ -242,12 +252,12 @@ func (b *Bluetooth) connect(ctx context.Context, addr string) (io.ReadWriteClose
 
 // serve answers the requests of a device until the connection drops. net.Pipe is in between because
 // the web server needs timeouts and a Bluetooth connection has none.
-func (b *Bluetooth) serve(ctx context.Context, conn io.ReadWriteCloser, id string) {
+func (b *Bluetooth) serve(ctx context.Context, conn io.ReadWriteCloser, id, addr string) {
 	defer context.AfterFunc(ctx, func() { conn.Close() })()
 	near, far := net.Pipe()
 	one := &oneConn{conn: make(chan net.Conn, 1), done: make(chan struct{})}
 	one.conn <- near
-	srv := newServer(b.noteApp(id, onlyDevice(id, b.routes)))
+	srv := newServer(b.noteApp(id, b.claim(id, addr, onlyDevice(id, b.routes))))
 	srv.IdleTimeout = 15 * time.Second // the app asks for something every 1.5 seconds
 	go srv.Serve(one)
 	sent := make(chan struct{})

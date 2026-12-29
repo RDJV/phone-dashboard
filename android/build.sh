@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Android app without Gradle: the app has no dependencies.
+# Builds the Android app without Gradle. The only dependency is ZXing, which reads the QR code.
 # Needs JAVA_HOME (17 or newer) and ANDROID_HOME with platform 36 and build-tools 36.1.0.
 # With KEYSTORE and KEYSTORE_PASS the app is signed with the permanent key, otherwise with a test key.
 # Android only updates an app if the key stays the same; key.sha256 is its fingerprint.
@@ -10,6 +10,14 @@ IFS=. read -r a b c <<<"$V"
 BT=$ANDROID_HOME/build-tools/36.1.0
 JAR=$ANDROID_HOME/platforms/android-36/android.jar
 java=$JAVA_HOME/bin/java
+ZXING=lib/zxing-core-3.6.0.jar
+if [[ ! -e $ZXING ]]; then
+    mkdir -p lib
+    curl -fsSL --retry 3 -o "$ZXING.new" https://repo1.maven.org/maven2/com/google/zxing/core/3.6.0/core-3.6.0.jar
+    mv "$ZXING.new" "$ZXING"
+fi
+echo "79f35eddfe9d72b3a0c84324a712d6fd4c14263e34cff15cb2ab1f3fad6e5392 *$ZXING" | sha256sum -c --quiet
+case $(uname -s) in MINGW* | MSYS*) SEP=';' ;; *) SEP=: ;; esac # between two jars
 rm -rf out
 mkdir -p out/classes out/dex out/gen out/test out/content/assets
 cp -R ../web/display.html ../web/lang out/content/assets/ # for the example in the app
@@ -21,15 +29,16 @@ link() { # link <output> [extra options]
         --version-code $((a * 1000000 + b * 1000 + c)) --version-name "$V" out/res.zip
 }
 link out/base.apk --java out/gen
-"$JAVA_HOME/bin/javac" -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath "$JAR" -classpath "$BT/core-lambda-stubs.jar" -encoding UTF-8 \
+"$JAVA_HOME/bin/javac" -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath "$JAR" -classpath "$BT/core-lambda-stubs.jar$SEP$ZXING" -encoding UTF-8 \
     -d out/classes src/io/github/rdjv/phonedashboard/*.java out/gen/io/github/rdjv/phonedashboard/R.java
 
-# Http.java needs nothing from Android, so it can be tested here.
-"$JAVA_HOME/bin/javac" -encoding UTF-8 -d out/test src/io/github/rdjv/phonedashboard/Http.java test/HttpTest.java
+# These classes need nothing from Android, so they can be tested here.
+"$JAVA_HOME/bin/javac" -encoding UTF-8 -classpath "$ZXING" -d out/test src/io/github/rdjv/phonedashboard/{Http,PairCode,QrReader}.java test/*.java
 "$java" -cp out/test io.github.rdjv.phonedashboard.HttpTest
+"$java" -cp "out/test$SEP$ZXING" io.github.rdjv.phonedashboard.QrTest
 
-"$java" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 21 --lib "$JAR" \
-    --output out/dex out/classes/io/github/rdjv/phonedashboard/*.class
+"$java" -cp "$BT/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 21 --lib "$JAR" \
+    --pg-conf rules.pro --output out/dex "$ZXING" out/classes/io/github/rdjv/phonedashboard/*.class
 # On Windows aapt2 puts \ in the names of these files, so jar adds them. That makes the result the same everywhere.
 files=()
 while read -r f; do files+=(-C out/content "$f"); done < <(cd out/content && find assets -type f | LC_ALL=C sort)

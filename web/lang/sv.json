@@ -297,5 +297,21 @@
   "Hidden until something happens": "Gömd tills något händer",
   "Could not hide it": "Det gick inte att gömma",
   "Everything is shown again": "Allt visas igen",
-  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Långa listor går att rulla. Knappen med ögat gömmer en rad i ”Vem arbetar med vad”. Raden kommer tillbaka när något händer i den."
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Långa listor går att rulla. Knappen med ögat gömmer en rad i ”Vem arbetar med vad”. Raden kommer tillbaka när något händer i den.",
+  "Turn on Bluetooth on this computer first.": "Slå först på Bluetooth på den här datorn.",
+  "Add a phone": "Lägg till en telefon",
+  "No phone at hand? Choose “Add a phone” on the left to set up its screen and see the preview. You can connect it later.": "Ingen telefon till hands? Välj ”Lägg till en telefon” till vänster för att ställa in skärmen och se förhandsvisningen. Du kan ansluta den senare.",
+  "Open the app on the phone": "Öppna appen på telefonen",
+  "In the Phone Dashboard app, tap “Scan the QR code”. No app yet, or no such button? Then scan the code below with the camera of the phone. That opens the page to download the latest app.": "Tryck på ”Skanna QR-koden” i appen Phone Dashboard. Ingen app än, eller saknas knappen? Skanna då koden nedan med telefonens kamera. Det öppnar sidan där du laddar ner den senaste appen.",
+  "Scan this code": "Skanna den här koden",
+  "This code has expired.": "Den här koden har gått ut.",
+  "New code": "Ny kod",
+  "QR code to connect the phone": "QR-kod för att ansluta telefonen",
+  "The code works once, for five minutes.": "Koden fungerar en gång, i fem minuter.",
+  "Confirm on both devices": "Bekräfta på båda enheterna",
+  "Windows shows a notification. Click it, and confirm on both if the code is the same. The dashboard then appears on the phone by itself, usually within a minute.": "Windows visar en avisering. Klicka på den och bekräfta på båda om koden är densamma. Panelen visas då av sig själv på telefonen, oftast inom en minut.",
+  "Connect this phone": "Anslut den här telefonen",
+  "You can already set up the screen below. If you connect the phone with the cable instead, it gets its own place in the list.": "Du kan redan ställa in skärmen nedan. Om du i stället ansluter telefonen med kabeln får den en egen plats i listan.",
+  "Connect with a QR code": "Anslut med QR-kod",
+  "Connect without a QR code": "Anslut utan QR-kod"
 }
