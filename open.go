@@ -17,7 +17,8 @@ import (
 const (
 	appVSCode = "vscode"
 	appClaude = "claude"
-	appGitHub = "github" // in the browser
+	appGitHub = "github" // in the browser, as is GitLab
+	appGitLab = "gitlab"
 )
 
 var reSession = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
@@ -77,9 +78,7 @@ func (a *App) openSession(w http.ResponseWriter, r *http.Request) {
 		if app != appVSCode {
 			dir = ""
 		}
-	} else if url, ok = a.sampler.github.link(id); ok {
-		app = appGitHub
-	} else {
+	} else if app, url, ok = a.sampler.pullLink(id); !ok {
 		http.Error(w, "not in a list", http.StatusNotFound)
 		return
 	}

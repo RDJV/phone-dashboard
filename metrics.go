@@ -45,7 +45,7 @@ type Row struct {
 	State string   `json:"st,omitempty"` // ask (needs you), work, wait or done; for checks also fail, ok and idle
 	Child bool     `json:"c,omitempty"`  // belongs to the line above
 	ID    string   `json:"id,omitempty"` // session, pull request or check that can be opened
-	App   string   `json:"a,omitempty"`  // where: vscode, claude or github
+	App   string   `json:"a,omitempty"`  // where: vscode, claude, github or gitlab
 	Asked int64    `json:"t,omitempty"`  // with ask: since when, so that the screen can tell two questions apart
 }
 
@@ -77,7 +77,7 @@ type Sampler struct {
 	disksIn string // language of the names in disks
 	claude  *claudeReader
 	usage   usageClient
-	github  *prClient // nil = not available, such as in the service on a server
+	pulls   []*prClient // GitHub and GitLab; empty = not available, such as in the service on a server
 	disksAt time.Time
 	netAt   time.Time
 	netDown uint64
@@ -173,8 +173,10 @@ func (s *Sampler) collect(ctx context.Context, want func(prefix string) bool) []
 			}
 		}
 	}
-	if s.github != nil && want("github.") {
-		out = append(out, s.github.metrics(time.Now())...)
+	for _, g := range s.pulls {
+		if want(g.forge.id + ".") {
+			out = append(out, g.metrics(time.Now())...)
+		}
 	}
 	out = append(out, s.network(ctx)...)
 	out = append(out, s.diskSpace(ctx)...)

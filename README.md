@@ -7,7 +7,7 @@ It shows:
 
 - **Hardware:** GPU, CPU, memory, network, disks, temperatures and fans
 - **Claude Code:** which sessions and subagents are working on what, token use, skills and plan limits
-- **GitHub:** your open pull requests and their checks, such as GitHub Actions
+- **GitHub and GitLab:** your open pull requests or merge requests and their checks, such as GitHub Actions or a GitLab pipeline
 
 For each device you choose the metrics, their order, which ones are large, and the colours. You can
 connect several devices at once. The app runs on Windows, Mac and Linux servers, in English, Dutch,
@@ -150,7 +150,7 @@ In Task Manager on Windows you see:
 | Microsoft Edge WebView2 | Part of Windows that draws the contents of those windows |
 | adb | Google's tool for the phone. Other Android programs share it, so it keeps its own name, and it keeps running when the app stops |
 
-For a moment you can also see `nvidia-smi` (GPU values), `claude` (plan limits) and `gh` (pull requests). Without WebView2 the
+For a moment you can also see `nvidia-smi` (GPU values), `claude` (plan limits), `gh` (pull requests) and `glab` (merge requests). Without WebView2 the
 settings open in Microsoft Edge or your browser instead.
 
 In Activity Monitor on a Mac you see `phone-dashboard`, once more for each open window. The app is in the Dock
@@ -252,7 +252,27 @@ The app itself does not read your credentials.
   repositories.
 
 **Not visible:** pull requests that others made, such as those of Dependabot, runs that do not belong to a pull request,
-GitHub Enterprise Server and GitLab. The Linux service does not have these metrics, because it runs as its own user.
+and GitHub Enterprise Server. The Linux service does not have these metrics, because it runs as its own user.
+
+### Merge requests on GitLab
+
+This works the same way as GitHub above, with the [GitLab CLI](https://docs.gitlab.com/cli) on the computer, both on Windows
+and Mac. Install it and sign in once with `glab auth login`. The app itself does not read your credentials.
+
+| Metric | Shows |
+|---|---|
+| Merge requests | The open merge requests that you made, at most 20. Those with a failed pipeline come first, then those with a running one |
+| Pipeline of a merge request | Every job of the latest pipeline, at most 100, with its state and how long it took |
+| Merge requests with a running pipeline, Merge requests with a failed pipeline | Numbers |
+
+- **Your own server:** the app asks the default server of the GitLab CLI, which is gitlab.com unless you change it. The
+  settings window shows which one that is. For another one, run `glab config set --global host gitlab.example.com`. The app
+  follows one server at a time.
+- **Failed, but allowed:** a job that may fail does not make the pipeline fail.
+- **Waiting for someone to start it:** a manual job. If the rest of the pipeline waits for it, the merge request says so too.
+- **Another pipeline** that a job starts is one line. A tap on it opens the pipeline of the merge request.
+
+**Not visible:** merge requests that others made, also if they are assigned to you, and pipelines that do not belong to a merge request.
 
 ## New versions
 
@@ -432,7 +452,8 @@ the download page, in `docs/index.html`.
 | `metrics.go`, `lhm.go`, `proc.go`, `platform_*.go` | Measurements, with the differences per system |
 | `history.go` | The measurements of the last day, for the charts |
 | `claude.go` | Reads the Claude Code session files |
-| `github.go` | Fetches the pull requests and their checks, through `gh` |
+| `pulls.go` | Pull requests and their checks: when to ask, and what is on the screen |
+| `github.go`, `gitlab.go` | Fetch them from GitHub through `gh`, and from GitLab through `glab` |
 | `open.go` | Opens a session in VS Code or the Claude app, or a pull request in the browser |
 | `usage.go` | Fetches the plan limits |
 | `permission.go` | The hook that reports permission requests, and the change in the settings of Claude Code |

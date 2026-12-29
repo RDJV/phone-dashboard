@@ -66,10 +66,10 @@ var scrolls={},down=0,touched=0,away={};
 var T=/*TEXTS*/{},L=(navigator.language||'').toLowerCase().substr(0,2);
 if(L==='no'||L==='nn')L='nb';if(!T[L])L='en';
 function tr(e){return T[L]&&T[L][e]||e}
-/* Signs of our own, no brand logos: code for VS Code, a speech bubble for the Claude app, two branches for a pull request. */
-var APPS={vscode:'VS Code',claude:'Claude',github:'GitHub'},
+/* Signs of our own, no brand logos: code for VS Code, a speech bubble for the Claude app, two branches for a pull request, and two that come together for a merge request. */
+var APPS={vscode:'VS Code',claude:'Claude',github:'GitHub',gitlab:'GitLab'},
  HIDE='<svg viewBox="0 0 24 24"><path d="M4 4l16 16M10 5.3A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.7 3.6M6.4 7A17 17 0 0 0 2.5 12S6 19 12 19a9 9 0 0 0 4.2-1"/></svg>',
- ICONS={vscode:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',claude:'<path d="M4 4h16v12h-9l-5 4v-4H4z"/>',github:'<path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3M14 3l-3 3 3 3"/><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>'};
+ ICONS={vscode:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',claude:'<path d="M4 4h16v12h-9l-5 4v-4H4z"/>',github:'<path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3M14 3l-3 3 3 3"/><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>',gitlab:'<path d="M6 8.5v7M6 8.5c0 4 4 5.5 9.5 5.5"/><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="14" r="2.5"/>'};
 function has(v){return v!==null&&v!==undefined}
 function mk(c,p,tag){var e=document.createElement(tag||'div');if(c)e.className=c;p.appendChild(e);return e}
 function txt(e,s){if(e.textContent!==s)e.textContent=s}

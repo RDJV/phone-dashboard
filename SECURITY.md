@@ -17,6 +17,7 @@ All tests run in CI and before every build.
 | Websites cannot load the screens in a hidden frame | `frame-ancestors` | `TestFraming` |
 | The phone can only read, open a line from a list and hide lines of the list of sessions | Separate port without the settings routes | `TestPhoneCannotReachSettings`, `TestOpenSession`, `TestOpenPull`, `TestHideFromScreen` |
 | For a pull request, the computer only opens pages on github.com that are in a list on the screen | The phone sends a code; the app makes the address itself and ignores addresses in the answer of GitHub | `TestOpenPull` |
+| For a merge request, the computer only opens pages on the GitLab server of the user | The same. The server comes from the settings of the GitLab CLI; the answer of GitLab only decides on http or https and a folder on that same server | `TestOpenMerge`, `TestMergeAddress` |
 | Prompts, commands and full paths never appear on a screen | Only descriptions and file names are kept | `TestClaude` |
 | Reporting permission requests keeps nothing but the session id and the time | The hook ignores the rest of what Claude Code sends | `TestSaveAsk` |
 | The settings of Claude Code change only when the user turns that on, and only by one hook | Everything else in the file stays; a file the app cannot read is left alone | `TestWithHook`, `TestClaudeHook` |
