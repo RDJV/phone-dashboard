@@ -17,4 +17,13 @@
     <string name="demo_bar">Beispiel mit erfundenen Daten</string>
     <string name="demo_stop">Beispiel beenden</string>
     <string name="privacy">Datenschutz</string>
+    <string name="scan_button">QR-Code scannen</string>
+    <string name="scan_text">Richte die Kamera auf den QR-Code, den Phone Dashboard auf dem Computer zeigt.</string>
+    <string name="scan_stop">Abbrechen</string>
+    <string name="camera_title">Kamera erlauben</string>
+    <string name="camera_text">Die App nutzt die Kamera nur, um den QR-Code deines Computers zu scannen. Klappt es dann noch nicht, verwendet vielleicht eine andere App die Kamera.</string>
+    <string name="code_title">Verbindung mit dem Computer…</string>
+    <string name="code_text">Bestätige auf beiden Geräten, wenn die Codes gleich sind. Das Dashboard erscheint dann hier von selbst, meist innerhalb einer Minute.</string>
+    <string name="fail_title">Koppeln hat nicht geklappt</string>
+    <string name="fail_text">Erstelle auf dem Computer einen neuen Code und scanne ihn. Bestätige danach auf beiden Geräten innerhalb einer halben Minute.</string>
 </resources>

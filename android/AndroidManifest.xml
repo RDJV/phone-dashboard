@@ -7,6 +7,10 @@
     <!-- Samsung requires this up to Android 11 to be allowed to open the Bluetooth screen. -->
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Only to scan the QR code of the computer. Android asks when you tap that button. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <application
         android:label="Phone Dashboard"
         android:icon="@mipmap/icon"

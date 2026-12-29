@@ -15,6 +15,9 @@ var (
 	bthFindFirst = bthAPI.NewProc("BluetoothFindFirstDevice")
 	bthFindNext  = bthAPI.NewProc("BluetoothFindNextDevice")
 	bthFindClose = bthAPI.NewProc("BluetoothFindDeviceClose")
+	bthFindRadio = bthAPI.NewProc("BluetoothFindFirstRadio")
+	bthRadioInfo = bthAPI.NewProc("BluetoothGetRadioInfo")
+	bthRadioDone = bthAPI.NewProc("BluetoothFindRadioClose")
 )
 
 const (
@@ -46,7 +49,37 @@ func systemRadio() *btRadio {
 	if bthFindFirst.Find() != nil {
 		return nil // for example Windows Server
 	}
-	return &btRadio{paired: btPaired, dial: btDial, setup: "ms-settings:bluetooth"}
+	return &btRadio{paired: btPaired, dial: btDial, self: btSelf, setup: "ms-settings:bluetooth"}
+}
+
+// btRadioInfo is BLUETOOTH_RADIO_INFO.
+type btRadioInfo struct {
+	size            uint32
+	addr            uint64
+	name            [248]uint16
+	class           uint32
+	subversion, man uint16
+}
+
+// btSelf returns the address of this computer. Without a radio, or with Bluetooth off, Windows finds none.
+func btSelf() (uint64, error) {
+	size := uint32(4) // BLUETOOTH_FIND_RADIO_PARAMS holds only its own size
+	var radio windows.Handle
+	h, _, e := bthFindRadio.Call(uintptr(unsafe.Pointer(&size)), uintptr(unsafe.Pointer(&radio)))
+	if h == 0 {
+		if errors.Is(e, windows.ERROR_NO_MORE_ITEMS) {
+			return 0, errRadioOff
+		}
+		return 0, fmt.Errorf("finding the radio: %w", e)
+	}
+	defer bthRadioDone.Call(h)
+	defer windows.CloseHandle(radio)
+	i := btRadioInfo{}
+	i.size = uint32(unsafe.Sizeof(i))
+	if st, _, _ := bthRadioInfo.Call(uintptr(radio), uintptr(unsafe.Pointer(&i))); st != 0 {
+		return 0, fmt.Errorf("reading the radio: %w", windows.Errno(st))
+	}
+	return i.addr, nil
 }
 
 // btPaired reads the list of Windows and does not search the surroundings, so this is quick.

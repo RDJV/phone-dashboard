@@ -69,6 +69,15 @@ Choose **View an example** in the app to see what it looks like with made-up dat
    phone** for a new one.
 4. Open the app on the phone. The computer connects by itself, usually within a minute.
 
+On Windows, a phone that you [added yourself](#without-a-phone-at-hand) can also connect with a QR code:
+
+1. Select it, click **Connect with a QR code**, and tap **Scan the QR code** in the app on the phone. No app yet? Scan
+   the code with the camera of the phone to get to the download.
+2. Windows shows a notification. Click it, and confirm on both devices if the codes are the same.
+
+The code works once, for five minutes. This is new in 0.19.0, and the phone needs that version of
+the app too. It was tried in an emulator, but not yet with a real phone. Reports are welcome.
+
 On a Mac, macOS asks whether Phone Dashboard may use Bluetooth when you get to this list. If you said no, turn it on
 under System Settings > Privacy & Security > Bluetooth. After an update macOS can ask again, because the app is not
 signed.
@@ -82,6 +91,12 @@ Good to know:
 - Choose a phone on one computer at a time. Two computers that use the same phone keep taking over its connection.
 - Tried on Android 7 and 13. On Android 16 the app itself was tried, in an emulator, but not the Bluetooth
   connection. Reports are welcome.
+
+## Without a phone at hand
+
+Click **Add a phone** on the left. You can then choose the metrics and colours, and see them in the preview, before you
+connect anything. Later, connect a real phone to it over Bluetooth. A phone on the cable always gets its own place in
+the list.
 
 ## Using the screen
 
@@ -295,7 +310,8 @@ service avoids this by giving `adb` a socket that only the service can open. Tha
 Ubuntu 22.04 and Debian 11 have an older version; the wizard then warns you and uses port 5037.
 
 Over Bluetooth, the computer only connects to devices that you paired and chose yourself, and the connection is
-encrypted. The phone can reach the same as over the cable: its own screen, not the settings. The app has no
+encrypted. While a QR code is on the screen it also calls your other paired phones, but they get nothing until they
+have scanned the code. The phone can reach the same as over the cable: its own screen, not the settings. The app has no
 internet access, and Bluetooth does not need USB debugging.
 
 USB debugging gives a computer a lot of control over the phone. Only allow your own computer. An old
@@ -355,7 +371,8 @@ Both build scripts run the tests first and leave the previous build alone if any
 `build.sh` replaces the whole `dist/` folder, so do not keep other files there. Stop the app before
 building: Windows locks a running `.exe`.
 
-The Android app needs no Gradle. `android/build.sh` uses a JDK (17 or newer, in `JAVA_HOME`) and the Android SDK
+The Android app needs no Gradle. Its only dependency is ZXing, which reads the QR code; the build downloads a fixed
+version and checks it. `android/build.sh` uses a JDK (17 or newer, in `JAVA_HOME`) and the Android SDK
 with platform 36 and build-tools 36.1.0 (in `ANDROID_HOME`). Build it before the other builds, because the
 Windows program carries the app along to install it over the cable. Without the app everything else still
 builds.
@@ -394,6 +411,7 @@ no test covers those.
 | `permission.go` | The hook that reports permission requests, and the change in the settings of Claude Code |
 | `phones.go` | Phones, through `adb` |
 | `bluetooth.go`, `bluetooth_windows.go`, `bluetooth_darwin.go` | The Bluetooth connection, and the parts for Windows and Mac |
+| `pairing.go` | Phones that you add yourself, and linking them with a QR code |
 | `android/` | The Android app that shows the dashboard over Bluetooth |
 | `store/` | Texts, pictures and steps for the Play Store |
 | `update.go`, `internal/release/`, `update.pub` | Updates the program, and checks the signature of a release |

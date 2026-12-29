@@ -1,4 +1,5 @@
-// Licenses collects the licences of all packages that end up in the programs, plus that of Go itself.
+// Licenses collects the licences of all packages that end up in the programs, plus those of Go itself and of
+// the package in the Android app.
 // Run this after adding or updating a package; a test notices when it is needed.
 //
 //	go run ./tools/licenses
@@ -56,6 +57,11 @@ func collect(root string) ([]byte, error) {
 	}
 	if err := add("Go", filepath.Join(strings.TrimSpace(goroot), "LICENSE")); err != nil {
 		return nil, err
+	}
+	for _, file := range []string{"LICENSE", "NOTICE"} {
+		if err := add("ZXing", filepath.Join(root, "android", "zxing", file)); err != nil {
+			return nil, err
+		}
 	}
 	for _, target := range targets {
 		out, err := run(root, target, "list", "-deps", "-f", "{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Dir}}\t{{$.Dir}}{{end}}{{end}}", ".")

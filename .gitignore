@@ -3,4 +3,5 @@ dist.new/
 dist.old/
 *.syso
 /android/out/
+/android/lib/
 /android/apk/*.apk

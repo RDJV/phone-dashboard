@@ -46,7 +46,7 @@ Text for the reviewer:
 > No sign-in is needed. The app is a companion screen for our free program for Windows and Mac and normally shows data that the
 > user's own computer sends over Bluetooth. To review it without a computer, open the app and tap "View an example".
 > This shows the same screen with made-up data; swipe to change page. If Android asks for access to nearby devices,
-> you can refuse: the example works without it. The program is available at
+> you can refuse: the example works without it. The camera is only used to scan the QR code that the program shows for pairing. The program is available at
 > https://github.com/RDJV/phone-dashboard/releases/latest
 
 ## 4. Testing

@@ -17,4 +17,13 @@
     <string name="demo_bar">Voorbeeld met verzonnen cijfers</string>
     <string name="demo_stop">Voorbeeld stoppen</string>
     <string name="privacy">Privacy</string>
+    <string name="scan_button">QR-code scannen</string>
+    <string name="scan_text">Richt de camera op de QR-code die Phone Dashboard op de computer toont.</string>
+    <string name="scan_stop">Annuleren</string>
+    <string name="camera_title">Sta de camera toe</string>
+    <string name="camera_text">De app gebruikt de camera alleen om de QR-code van je computer te scannen. Werkt het dan nog niet, dan gebruikt misschien een andere app de camera.</string>
+    <string name="code_title">Verbinden met de computer…</string>
+    <string name="code_text">Bevestig op beide apparaten als de codes gelijk zijn. Het dashboard verschijnt hier dan vanzelf, meestal binnen een minuut.</string>
+    <string name="fail_title">Koppelen is niet gelukt</string>
+    <string name="fail_text">Maak op de computer een nieuwe code en scan die. Bevestig daarna op beide apparaten binnen een halve minuut.</string>
 </resources>

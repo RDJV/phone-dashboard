@@ -17,4 +17,13 @@
     <string name="demo_bar">Exempel med påhittade siffror</string>
     <string name="demo_stop">Avsluta exemplet</string>
     <string name="privacy">Integritet</string>
+    <string name="scan_button">Skanna QR-koden</string>
+    <string name="scan_text">Rikta kameran mot QR-koden som Phone Dashboard visar på datorn.</string>
+    <string name="scan_stop">Avbryt</string>
+    <string name="camera_title">Tillåt kameran</string>
+    <string name="camera_text">Appen använder kameran bara för att skanna QR-koden på din dator. Fungerar det fortfarande inte kanske en annan app använder kameran.</string>
+    <string name="code_title">Ansluter till datorn…</string>
+    <string name="code_text">Bekräfta på båda enheterna om koderna är desamma. Panelen visas då här av sig själv, oftast inom en minut.</string>
+    <string name="fail_title">Parkopplingen misslyckades</string>
+    <string name="fail_text">Skapa en ny kod på datorn och skanna den. Bekräfta sedan på båda enheterna inom en halv minut.</string>
 </resources>

@@ -17,4 +17,13 @@
     <string name="demo_bar">Exemple avec des données fictives</string>
     <string name="demo_stop">Arrêter l’exemple</string>
     <string name="privacy">Confidentialité</string>
+    <string name="scan_button">Scanner le code QR</string>
+    <string name="scan_text">Dirigez l’appareil photo vers le code QR que Phone Dashboard affiche sur l’ordinateur.</string>
+    <string name="scan_stop">Annuler</string>
+    <string name="camera_title">Autorisez l’appareil photo</string>
+    <string name="camera_text">L’application utilise l’appareil photo uniquement pour scanner le code QR de votre ordinateur. Si cela ne marche toujours pas, une autre application l’utilise peut-être.</string>
+    <string name="code_title">Connexion à l’ordinateur…</string>
+    <string name="code_text">Confirmez sur les deux appareils si les codes sont identiques. Le tableau de bord apparaît alors ici tout seul, en général en moins d’une minute.</string>
+    <string name="fail_title">L’association a échoué</string>
+    <string name="fail_text">Créez un nouveau code sur l’ordinateur et scannez-le. Confirmez ensuite sur les deux appareils en moins de trente secondes.</string>
 </resources>

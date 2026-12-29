@@ -297,5 +297,21 @@
   "Hidden until something happens": "Verborgen tot er iets gebeurt",
   "Could not hide it": "Verbergen lukt niet",
   "Everything is shown again": "Alles staat er weer",
-  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Lange lijsten kun je scrollen. De knop met het oog verbergt een regel in “Wie werkt waaraan”. De regel komt terug als er iets in gebeurt."
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Lange lijsten kun je scrollen. De knop met het oog verbergt een regel in “Wie werkt waaraan”. De regel komt terug als er iets in gebeurt.",
+  "Turn on Bluetooth on this computer first.": "Zet eerst Bluetooth aan op deze computer.",
+  "Add a phone": "Telefoon toevoegen",
+  "No phone at hand? Choose “Add a phone” on the left to set up its screen and see the preview. You can connect it later.": "Geen telefoon bij de hand? Kies links “Telefoon toevoegen” om het scherm alvast in te stellen en het voorbeeld te zien. Verbinden kan later.",
+  "Open the app on the phone": "Open de app op de telefoon",
+  "In the Phone Dashboard app, tap “Scan the QR code”. No app yet, or no such button? Then scan the code below with the camera of the phone. That opens the page to download the latest app.": "Tik in de app Phone Dashboard op “QR-code scannen”. Nog geen app, of staat die knop er niet? Scan de code hieronder dan met de camera van de telefoon. Dat opent de pagina om de nieuwste app te downloaden.",
+  "Scan this code": "Scan deze code",
+  "This code has expired.": "Deze code is verlopen.",
+  "New code": "Nieuwe code",
+  "QR code to connect the phone": "QR-code om de telefoon te koppelen",
+  "The code works once, for five minutes.": "De code werkt één keer en is vijf minuten geldig.",
+  "Confirm on both devices": "Bevestig op beide apparaten",
+  "Windows shows a notification. Click it, and confirm on both if the code is the same. The dashboard then appears on the phone by itself, usually within a minute.": "Windows toont een melding. Klik erop en bevestig op allebei als de code gelijk is. Het dashboard verschijnt dan vanzelf op de telefoon, meestal binnen een minuut.",
+  "Connect this phone": "Deze telefoon verbinden",
+  "You can already set up the screen below. If you connect the phone with the cable instead, it gets its own place in the list.": "Je kunt het scherm hieronder alvast instellen. Sluit je de telefoon met de kabel aan, dan krijgt hij een eigen plek in de lijst.",
+  "Connect with a QR code": "Koppelen met QR-code",
+  "Connect without a QR code": "Koppelen zonder QR-code"
 }

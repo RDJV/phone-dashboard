@@ -17,4 +17,13 @@
     <string name="demo_bar">Example with made-up data</string>
     <string name="demo_stop">Stop the example</string>
     <string name="privacy">Privacy</string>
+    <string name="scan_button">Scan the QR code</string>
+    <string name="scan_text">Point the camera at the QR code that Phone Dashboard shows on the computer.</string>
+    <string name="scan_stop">Cancel</string>
+    <string name="camera_title">Allow the camera</string>
+    <string name="camera_text">The app uses the camera only to scan the QR code of your computer. If it still does not work, another app may be using the camera.</string>
+    <string name="code_title">Connecting to the computer…</string>
+    <string name="code_text">Confirm on both devices if the codes are the same. The dashboard then appears here by itself, usually within a minute.</string>
+    <string name="fail_title">Pairing did not work</string>
+    <string name="fail_text">Make a new code on the computer and scan it. Then confirm on both devices within half a minute.</string>
 </resources>

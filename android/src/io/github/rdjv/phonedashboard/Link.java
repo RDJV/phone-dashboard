@@ -22,6 +22,9 @@ final class Link {
     static final UUID SERVICE = UUID.fromString("7d1f4c52-8c0e-4b6a-9a53-2f6e0c8b71d4");
     private static final long TIMEOUT = 7000; // shorter than the 8 seconds of display.html
 
+    /** The code that was just scanned. Its token only goes to the computer that the code came from. */
+    static volatile PairCode code;
+
     private final Runnable connected, lost;
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final Object turn = new Object(); // one request at a time
@@ -81,7 +84,9 @@ final class Link {
             Runnable late = () -> { Log.w(TAG, "no answer"); close(s); };
             timer.postDelayed(late, TIMEOUT);
             try {
-                return Http.exchange(in, s.getOutputStream(), method, path, write);
+                PairCode c = code;
+                String token = c != null && c.address.equals(s.getRemoteDevice().getAddress()) ? c.token : null;
+                return Http.exchange(in, s.getOutputStream(), method, path, write, token);
             } catch (IOException e) {
                 Log.w(TAG, "connection lost: " + e.getMessage());
                 close(s);

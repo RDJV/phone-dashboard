@@ -297,5 +297,21 @@
   "Hidden until something happens": "Oculto hasta que pase algo",
   "Could not hide it": "No se pudo ocultar",
   "Everything is shown again": "Se vuelve a mostrar todo",
-  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Las listas largas se desplazan. El botón con el ojo oculta una línea de «Quién trabaja en qué». La línea vuelve cuando pasa algo en ella."
+  "Long lists scroll. The button with the eye hides a line in “Who is working on what”. The line comes back when something happens in it.": "Las listas largas se desplazan. El botón con el ojo oculta una línea de «Quién trabaja en qué». La línea vuelve cuando pasa algo en ella.",
+  "Turn on Bluetooth on this computer first.": "Activa primero el Bluetooth en este ordenador.",
+  "Add a phone": "Añadir un teléfono",
+  "No phone at hand? Choose “Add a phone” on the left to set up its screen and see the preview. You can connect it later.": "¿No tienes un teléfono a mano? Elige «Añadir un teléfono» a la izquierda para configurar su pantalla y ver la vista previa. Puedes conectarlo más tarde.",
+  "Open the app on the phone": "Abre la aplicación en el teléfono",
+  "In the Phone Dashboard app, tap “Scan the QR code”. No app yet, or no such button? Then scan the code below with the camera of the phone. That opens the page to download the latest app.": "En la aplicación Phone Dashboard, toca «Escanear el código QR». ¿Aún no tienes la aplicación o no aparece ese botón? Escanea entonces el código de abajo con la cámara del teléfono. Se abre la página para descargar la última versión.",
+  "Scan this code": "Escanea este código",
+  "This code has expired.": "Este código ha caducado.",
+  "New code": "Código nuevo",
+  "QR code to connect the phone": "Código QR para conectar el teléfono",
+  "The code works once, for five minutes.": "El código funciona una sola vez, durante cinco minutos.",
+  "Confirm on both devices": "Confirma en ambos dispositivos",
+  "Windows shows a notification. Click it, and confirm on both if the code is the same. The dashboard then appears on the phone by itself, usually within a minute.": "Windows muestra una notificación. Haz clic en ella y confirma en ambos si el código es el mismo. El panel aparecerá solo en el teléfono, normalmente en menos de un minuto.",
+  "Connect this phone": "Conectar este teléfono",
+  "You can already set up the screen below. If you connect the phone with the cable instead, it gets its own place in the list.": "Ya puedes configurar la pantalla aquí abajo. Si conectas el teléfono con el cable, tendrá su propio lugar en la lista.",
+  "Connect with a QR code": "Conectar con un código QR",
+  "Connect without a QR code": "Conectar sin código QR"
 }
