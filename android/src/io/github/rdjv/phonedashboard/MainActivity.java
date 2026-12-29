@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
     // The computer fills in which device this is. With ?venster the page does not try to go full screen
     // itself, because the app already is. New programs also know ?window, but up to 0.16.0 only this name.
     private static final String PAGE = "http://localhost/d/bluetooth?venster";
-    private static final String DOWNLOAD = "github.com/RDJV/phone-dashboard";
+    private static final String DOWNLOAD = "rdjv.github.io/phone-dashboard"; // docs/index.html
     private static final String PRIVACY = "https://github.com/RDJV/phone-dashboard/blob/main/PRIVACY.md";
     private static final long RELOAD_AFTER = 30_000; // the computer may have a newer page by now
     private static final long SLEEP_AFTER = 10 * 60_000; // without a computer the screen may turn off
@@ -136,8 +136,24 @@ public final class MainActivity extends Activity {
         // Someone who installs only the app does not know yet that it needs a program on the computer.
         TextView note = label(15, 0xff9fb0aa);
         note.setMaxWidth(dp(460));
-        note.setText(getString(R.string.program_note) + "\n" + DOWNLOAD);
+        note.setText(R.string.program_note);
         l.addView(note);
+        LinearLayout.LayoutParams wrap = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        Button address = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        address.setAllCaps(false);
+        address.setTextSize(16);
+        address.setText(DOWNLOAD);
+        address.setTextColor(0xff5fe0b0);
+        address.setOnClickListener(v -> browse("https://" + DOWNLOAD + "/"));
+        l.addView(address, new LinearLayout.LayoutParams(wrap));
+        Button share = new Button(this);
+        share.setAllCaps(false);
+        share.setTextSize(16);
+        share.setPadding(dp(24), 0, dp(24), 0);
+        share.setText(R.string.share_button);
+        share.setOnClickListener(v -> share());
+        l.addView(share, new LinearLayout.LayoutParams(wrap));
         Button example = new Button(this, null, android.R.attr.borderlessButtonStyle);
         example.setAllCaps(false);
         example.setTextSize(16);
@@ -150,11 +166,7 @@ public final class MainActivity extends Activity {
         privacy.setText(R.string.privacy);
         privacy.setTextColor(0xff9fb0aa);
         privacy.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY)));
-            } catch (ActivityNotFoundException e) {
-                privacy.setText(PRIVACY); // no browser
-            }
+            if (!browse(PRIVACY)) privacy.setText(PRIVACY); // no browser
         });
         l.addView(privacy, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -163,6 +175,23 @@ public final class MainActivity extends Activity {
         s.setBackgroundColor(Color.BLACK);
         s.addView(l);
         return s;
+    }
+
+    private boolean browse(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** Lets the user send the download page to the computer, with an app of their choice. */
+    private void share() {
+        Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "Phone Dashboard")
+                .putExtra(Intent.EXTRA_TEXT, "https://" + DOWNLOAD + "/");
+        startActivity(Intent.createChooser(i, getString(R.string.share_button)));
     }
 
     /** Shown below the example, so that nobody takes the numbers for real. */

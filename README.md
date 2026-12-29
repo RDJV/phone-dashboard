@@ -32,7 +32,8 @@ This is an unofficial hobby project. It is not made, sponsored or endorsed by An
 
 ## Getting started
 
-1. Download the file for your system from the [latest release](../../releases/latest) and start the app:
+1. Download the file for your system from the [download page](https://rdjv.github.io/phone-dashboard/) or the
+   [latest release](../../releases/latest), and start the app:
    - **Windows:** run `phone-dashboard.exe`. It is not signed, so Windows can warn you the first
      time. Compare the file with `SHA256SUMS`, then choose More info > Run anyway.
    - **Mac (Apple Silicon):** extract `phone-dashboard-mac.zip` and open the app. It is
@@ -397,8 +398,8 @@ repository that needs GitHub Pro.
 After adding or updating a package, run `go run ./tools/licenses`. A test fails if you forget.
 
 If you add or change a text, update it in every `web/lang/*.json` or `linux/lang/*.sh` file too.
-`go test ./...` reports what is missing. The texts of the Android app are in `android/res/values*/strings.xml`;
-no test covers those.
+`go test ./...` reports what is missing. That also goes for the Android app, in `android/res/values*/strings.xml`, and
+the download page, in `docs/index.html`.
 
 | File | Contains |
 |---|---|
@@ -414,6 +415,7 @@ no test covers those.
 | `pairing.go` | Phones that you add yourself, and linking them with a QR code |
 | `android/` | The Android app that shows the dashboard over Bluetooth |
 | `store/` | Texts, pictures and steps for the Play Store |
+| `docs/` | The [download page](https://rdjv.github.io/phone-dashboard/), in all languages. GitHub Pages publishes this folder from `main` |
 | `update.go`, `internal/release/`, `update.pub` | Updates the program, and checks the signature of a release |
 | `tools/sign/`, `scripts/sign-release.sh` | Signs a release |
 | `adb_install.go` | Downloads `adb` on Windows; the version and checksum are in `platform_windows.go` |

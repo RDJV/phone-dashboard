@@ -13,6 +13,7 @@
     <string name="none_title">Questo dispositivo non ha il Bluetooth</string>
     <string name="settings_button">Impostazioni Bluetooth</string>
     <string name="program_note">Questa app funziona insieme al programma gratuito Phone Dashboard sul tuo PC Windows o Mac. Scaricalo sul computer da:</string>
+    <string name="share_button">Invia il link al computer</string>
     <string name="demo_button">Mostra un esempio</string>
     <string name="demo_bar">Esempio con dati inventati</string>
     <string name="demo_stop">Chiudi l’esempio</string>
