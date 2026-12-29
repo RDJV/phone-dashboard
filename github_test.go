@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -74,7 +76,7 @@ func TestPullState(t *testing.T) {
 			continue
 		}
 		p := d.open[0]
-		if r := p.row(); p.state != x.state || p.running != x.running || r.Sub != x.sub || r.Value != x.v || r.Name != "Title 1" {
+		if r := p.row(&github); p.state != x.state || p.running != x.running || r.Sub != x.sub || r.Value != x.v || r.Name != "Title 1" {
 			t.Errorf("%s: %s %v %+v", name, p.state, p.running, r)
 		}
 	}
@@ -83,7 +85,7 @@ func TestPullState(t *testing.T) {
 func TestPullMetrics(t *testing.T) {
 	ok, fail := ghPR("me/app", 1, "OPEN", 1, "SUCCESS", jobOK), ghPR("me/web", 2, "OPEN", 5, "FAILURE", jobOK, jobSkip, jobWait, jobRun, jobFail)
 	d, _ := parsePulls(ghAnswer("null", ok, fail), "")
-	ms := prMetrics(d, true, prOK, "", prNow)
+	ms := prMetrics(&github, d, true, prOK, "", prNow)
 	names := func(id string) (got []string) {
 		for _, r := range find(ms, id).Rows {
 			got = append(got, r.Name+"|"+r.State+"|"+r.Value)
@@ -99,27 +101,27 @@ func TestPullMetrics(t *testing.T) {
 	if r, f := find(ms, "github.running"), find(ms, "github.failed"); *r.Value != 1 || *f.Value != 1 || find(ms, "github.prs").Text != "2 open" {
 		t.Errorf("%+v %+v", r, f)
 	}
-	ms = prMetrics(d, true, prOK, "me/web#2", prNow)
+	ms = prMetrics(&github, d, true, prOK, "me/web#2", prNow)
 	if got := names("github.checks"); !slices.Equal(got, []string{"Title 2|fail|3/5", "lint|fail|1:00:05", "build|work|2 min", "deploy|idle|", "test|ok|1:20", "docs|done|"}) {
 		t.Errorf("%q", got)
 	}
 	// A chosen pull request that is no longer open.
 	d, _ = parsePulls(ghAnswer(ghPR("you/lib", 3, "MERGED", 1, "SUCCESS", jobOK), ok), "you/lib#3")
-	if ms = prMetrics(d, true, prOK, "you/lib#3", prNow); len(names("github.checks")) != 2 || len(names("github.prs")) != 1 {
+	if ms = prMetrics(&github, d, true, prOK, "you/lib#3", prNow); len(names("github.checks")) != 2 || len(names("github.prs")) != 1 {
 		t.Errorf("%q", names("github.checks"))
 	}
 	for chosen, want := range map[string]string{"you/lib#4": "Fetching"} {
-		if got := find(prMetrics(d, true, prOK, chosen, prNow), "github.checks"); len(got.Rows) != 0 || got.Empty != want {
+		if got := find(prMetrics(&github, d, true, prOK, chosen, prNow), "github.checks"); len(got.Rows) != 0 || got.Empty != want {
 			t.Errorf("%s: %+v", chosen, got)
 		}
 	}
 	// GitHub reports an error for it, but the rest of the answer counts.
 	d, read := parsePulls([]byte(`{"data":{"viewer":{"login":"me"},"search":{"issueCount":0,"nodes":[]},"repository":{"pullRequest":null}},"errors":[{"type":"NOT_FOUND"}]}`), "you/lib#4")
-	if got := find(prMetrics(d, read, prOK, "you/lib#4", prNow), "github.checks"); got.Empty != "Pull request not found" {
+	if got := find(prMetrics(&github, d, read, prOK, "you/lib#4", prNow), "github.checks"); got.Empty != "Pull request not found" {
 		t.Errorf("%+v", got)
 	}
 	for state, want := range map[prState]string{prNoTool: "GitHub CLI not found", prNoSignIn: "Not signed in to GitHub", prFailed: "Could not fetch"} {
-		ms := prMetrics(prData{}, false, state, "", prNow)
+		ms := prMetrics(&github, prData{}, false, state, "", prNow)
 		if find(ms, "github.prs").Empty != want || find(ms, "github.failed").Note != want || find(ms, "github.failed").Value != nil {
 			t.Errorf("%s: %+v", want, ms)
 		}
@@ -135,11 +137,13 @@ func TestPullMetrics(t *testing.T) {
 func TestPullsAskWhenNeeded(t *testing.T) {
 	wanted, chosen, answer, state := false, "", ghPR("me/app", 1, "OPEN", 1, "SUCCESS", jobOK), prOK
 	asked := make(chan string, 1)
-	g := &prClient{wanted: func() bool { return wanted }, chosen: func() string { return chosen }, fetch: func(c string) (prData, prState) {
+	f := github
+	f.fetch = func(c string) (prData, prState) {
 		asked <- c
 		d, _ := parsePulls(ghAnswer("null", answer), c)
 		return d, state
-	}}
+	}
+	g := &prClient{forge: &f, wanted: func() bool { return wanted }, chosen: func() string { return chosen }}
 	at := time.Now()
 	step := func(name string, after time.Duration, want bool) {
 		t.Helper()
@@ -204,7 +208,7 @@ func TestOpenPull(t *testing.T) {
 	if len(d.open) != 1 {
 		t.Errorf("a strange name is accepted: %+v", d.open)
 	}
-	a.sampler.github = &prClient{data: d}
+	a.sampler.pulls = []*prClient{{forge: &github, data: d}}
 	var opened []string
 	var fail error
 	a.opener = &opener{url: func(u string) error { opened = append(opened, u); return fail }}
@@ -235,30 +239,46 @@ func TestOpenPull(t *testing.T) {
 
 func TestChoosePull(t *testing.T) {
 	a, config, _ := localApp(t)
-	a.sampler.github = &prClient{chosen: a.cfg.pull, wanted: func() bool { return false }}
+	a.sampler.pulls = []*prClient{newPRClient(&github, a.cfg), newPRClient(&gitlab, a.cfg)}
 	h := newServer(a.settingsRoutes()).Handler
-	put := func(body string) int {
-		r := httptest.NewRequest("PUT", "http://localhost:8790/api/pull", strings.NewReader(body))
+	put := func(forge, id string) int {
+		body, _ := json.Marshal(map[string]string{"id": id})
+		if id == "{" {
+			body = []byte(id)
+		}
+		r := httptest.NewRequest("PUT", "http://localhost:8790/api/pull/"+forge, bytes.NewReader(body))
 		r.Header.Set("X-Dashboard", "1")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		return w.Code
 	}
-	for _, bad := range []string{"{", `{"id":"x"}`, `{"id":"a/b"}`, `{"id":"a/b#0"}`, `{"id":"a/b/c#1"}`, `{"id":"a/b#1\n"}`, `{"id":"a/b?x#1"}`} {
-		if c := put(bad); c != http.StatusBadRequest || a.cfg.pull() != "" {
-			t.Errorf("%s: %d", bad, c)
+	for forge, bad := range map[string][]string{
+		"github": {"{", "x", "a/b", "a/b#0", "a/b/c#1", "a/b#1\n", "a/b?x#1", "a/b!1"},
+		"gitlab": {"{", "x", "a/b", "a!1", "a/b!0", "a/../b!1", "a//b!1", "/a/b!1", "a/b!1\n", "a/b?x!1", "a/b#1"},
+	} {
+		for _, id := range bad {
+			if c := put(forge, id); c != http.StatusBadRequest || a.cfg.pull(forge) != "" {
+				t.Errorf("%s %q: %d", forge, id, c)
+			}
 		}
 	}
-	for _, id := range []string{"me/my.app_1#12", ""} {
-		if c := put(`{"id":"` + id + `"}`); c != http.StatusNoContent {
-			t.Errorf("%q: %d", id, c)
+	if c := put("other", "a/b#1"); c != http.StatusNotFound {
+		t.Errorf("an unknown service: %d", c)
+	}
+	for _, x := range [][2]string{{"me/my.app_1#12", "team/sub.group/my-app!7"}, {"", "me/app!1"}, {"", ""}} { // one does not change the other
+		for i, forge := range []string{"github", "gitlab"} {
+			if c := put(forge, x[i]); c != http.StatusNoContent {
+				t.Errorf("%q: %d", x[i], c)
+			}
 		}
 		cfg, err := loadConfig(config)
-		if err != nil || cfg.pull() != id {
-			t.Errorf("%q is not saved: %v", id, err)
+		if err != nil || cfg.pull("github") != x[0] || cfg.pull("gitlab") != x[1] {
+			t.Errorf("%q is not saved: %v", x, err)
 		}
-		if s := ask(h, "GET", "localhost:8790", "/api/state", "").Body.String(); !strings.Contains(s, `"chosen":"`+id+`"`) {
-			t.Errorf("the settings page does not see %q", id)
+		var s struct{ Pulls map[string]prChoice }
+		json.Unmarshal(ask(h, "GET", "localhost:8790", "/api/state", "").Body.Bytes(), &s)
+		if s.Pulls["github"].Chosen != x[0] || s.Pulls["gitlab"].Chosen != x[1] {
+			t.Errorf("the settings page does not see %q: %+v", x, s.Pulls)
 		}
 	}
 }

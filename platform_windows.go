@@ -35,6 +35,8 @@ func toolDirs() []string {
 		filepath.Join(os.Getenv("SystemRoot"), "System32"),
 		filepath.Join(pf, "NVIDIA Corporation", "NVSMI"),
 		filepath.Join(pf, "GitHub CLI"),
+		filepath.Join(pf, "glab"),
+		filepath.Join(x86, "glab"),
 	}
 }
 

@@ -146,8 +146,10 @@ func run() {
 	after = func() { app.update.finish(os.Args[1:]) }
 	app.sampler.graphs = cfg.graphs
 	app.sampler.usage.wanted = func() bool { return cfg.uses("claude.limit") }
-	if settings != nil { // the service on a server runs as a user of its own, which is not signed in to GitHub
-		app.sampler.github = &prClient{wanted: func() bool { return cfg.uses("github.") }, chosen: cfg.pull, fetch: fetchPulls}
+	if settings != nil { // the service on a server runs as a user of its own, which is not signed in to GitHub or GitLab
+		for _, f := range forges {
+			app.sampler.pulls = append(app.sampler.pulls, newPRClient(f, cfg))
+		}
 	}
 
 	if err := app.hook.repair(); err != nil {
