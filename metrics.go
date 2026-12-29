@@ -42,10 +42,10 @@ type Row struct {
 	Sub   string   `json:"s,omitempty"`
 	Value string   `json:"v,omitempty"`
 	Share *float64 `json:"p,omitempty"`  // 0..1, draws a bar
-	State string   `json:"st,omitempty"` // ask (needs you), work, wait or done
+	State string   `json:"st,omitempty"` // ask (needs you), work, wait or done; for checks also fail, ok and idle
 	Child bool     `json:"c,omitempty"`  // belongs to the line above
-	ID    string   `json:"id,omitempty"` // session that can be opened
-	App   string   `json:"a,omitempty"`  // where: vscode or claude
+	ID    string   `json:"id,omitempty"` // session, pull request or check that can be opened
+	App   string   `json:"a,omitempty"`  // where: vscode, claude or github
 	Asked int64    `json:"t,omitempty"`  // with ask: since when, so that the screen can tell two questions apart
 }
 
@@ -77,6 +77,7 @@ type Sampler struct {
 	disksIn string // language of the names in disks
 	claude  *claudeReader
 	usage   usageClient
+	github  *prClient // nil = not available, such as in the service on a server
 	disksAt time.Time
 	netAt   time.Time
 	netDown uint64
@@ -171,6 +172,9 @@ func (s *Sampler) collect(ctx context.Context, want func(prefix string) bool) []
 				out = append(out, s.usage.metrics(time.Now())...)
 			}
 		}
+	}
+	if s.github != nil && want("github.") {
+		out = append(out, s.github.metrics(time.Now())...)
 	}
 	out = append(out, s.network(ctx)...)
 	out = append(out, s.diskSpace(ctx)...)

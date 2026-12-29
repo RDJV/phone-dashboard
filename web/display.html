@@ -66,10 +66,10 @@ var scrolls={},down=0,touched=0,away={};
 var T=/*TEXTS*/{},L=(navigator.language||'').toLowerCase().substr(0,2);
 if(L==='no'||L==='nn')L='nb';if(!T[L])L='en';
 function tr(e){return T[L]&&T[L][e]||e}
-/* Signs of our own, no brand logos: code for VS Code, a speech bubble for the Claude app. */
-var APPS={vscode:'VS Code',claude:'Claude'},
+/* Signs of our own, no brand logos: code for VS Code, a speech bubble for the Claude app, two branches for a pull request. */
+var APPS={vscode:'VS Code',claude:'Claude',github:'GitHub'},
  HIDE='<svg viewBox="0 0 24 24"><path d="M4 4l16 16M10 5.3A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.7 3.6M6.4 7A17 17 0 0 0 2.5 12S6 19 12 19a9 9 0 0 0 4.2-1"/></svg>',
- ICONS={vscode:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',claude:'<path d="M4 4h16v12h-9l-5 4v-4H4z"/>'};
+ ICONS={vscode:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',claude:'<path d="M4 4h16v12h-9l-5 4v-4H4z"/>',github:'<path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3M14 3l-3 3 3 3"/><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>'};
 function has(v){return v!==null&&v!==undefined}
 function mk(c,p,tag){var e=document.createElement(tag||'div');if(c)e.className=c;p.appendChild(e);return e}
 function txt(e,s){if(e.textContent!==s)e.textContent=s}
@@ -98,7 +98,7 @@ function theme(c){
  var warn=light?'#a65300':'#ffc04d',hot=light?'#c62020':'#ff6257',w=rgb(warn),a=[];
  for(i=0;i<3;i++)a[i]=Math.round(b[i]*.84+w[i]*.16);
  $('theme').textContent='html,body,#msg{background:'+c.background+'}body{color:'+c.text+'}.l,.li .s,.tt{color:'+c.sub+'}.big .v,.sum{color:'+c.base+'}.row .v,.li .v{color:'+c.text+'}.b{background:rgb('+m+')}.b i,.dot,#dots i{background:'+c.base+'}'+
-  '.line{border-top:1px solid rgb('+g+')}.edge{border-left:1px solid rgb('+g+')}.wait .dot,.ask .dot{background:'+warn+'}.ask .s{color:'+warn+'}#ask{background:rgb('+a+');border-bottom:2px solid '+warn+'}.done .dot{background:'+c.sub+'}'+
+  '.line{border-top:1px solid rgb('+g+')}.edge{border-left:1px solid rgb('+g+')}.wait .dot,.ask .dot{background:'+warn+'}.ask .s{color:'+warn+'}#ask{background:rgb('+a+');border-bottom:2px solid '+warn+'}.done .dot,.idle .dot{background:'+c.sub+'}.fail .dot{background:'+hot+'}.fail .s{color:'+hot+'}'+
   '.li .o,.li .x{color:'+c.sub+';border-color:rgb('+m+');background:rgb('+g+')}#bar{background:rgb('+m+');color:'+c.text+';border-radius:0 0 0 9px}#bar button:hover,#bar button:focus-visible{background:rgb('+g+');outline:1px solid '+c.sub+'}.go:active{background:rgb('+g+')}.li .x:hover,.li .x:active{color:'+c.text+'}#toast span{background:'+c.base+';color:'+c.background+'}.hid{color:'+c.sub+';border-color:rgb('+m+');background:rgb('+g+')}'+
   '.t .v.warm,#msg{color:'+warn+'}.t .v.hot{color:'+hot+'}.b i.warm{background:'+warn+'}.b i.hot{background:'+hot+'}';
  document.querySelector('meta[name=theme-color]').setAttribute('content',c.background);
@@ -226,7 +226,7 @@ function fill(e,t){
  var box=e.box,f=e.f,n,used=0,hs=[],shown;box.innerHTML='';box.style.height='auto';box.style.overflowY='hidden';e.more.style.display='none';e.y=[];
  if(!rows.length){n=mk('l',box);n.style.paddingTop=f+'px';n.style.whiteSpace='normal';n.textContent=t.empty||'\u2013';return}
  for(i=0;i<rows.length;i++)hs[i]=f*(1.35+(rows[i].s?1.2:0)+.75)+(has(rows[i].p)?8:0);
- for(shown=0;shown<rows.length;shown++){var rest=shown<rows.length-1?f*1.3:0;if(used+hs[shown]+rest>e.h+f*.5)break;used+=hs[shown]}
+ for(shown=0;shown<rows.length;shown++){var rest=shown<rows.length-1?f*1.3:0;if(used+hs[shown]+rest>e.h+(rest?0:f*.5))break;used+=hs[shown]}
  for(i=0;i<rows.length;i++){line(box,rows[i],hs[i]);e.y[i]=(i?e.y[i-1]:0)+hs[i]}
  if(shown===rows.length)return;
  box.style.height=(used||Math.max(0,e.h-f*1.3))+'px';box.style.overflowY='auto';e.more.style.display='block';box.scrollTop=scrolls[t.id]||0;scrolls[t.id]=box.scrollTop;more(e);
@@ -304,7 +304,7 @@ setInterval(status,1000);
 fit();window.addEventListener('resize',function(){fit();sig=asked='';if(tiles.length){need();show(1)}});
 /* AMOLED: shift a few pixels every minute against burn-in */
 var s=0;setInterval(function(){s=(s+1)%8;var o=[[0,0],[2,0],[4,0],[4,2],[4,4],[2,4],[0,4],[0,2]][s];app.style.webkitTransform=app.style.transform='translate('+(o[0]-2)+'px,'+(o[1]-2)+'px)'},60000);
-/* A swipe or tap turns the page, a tap on a session opens it on the computer; the first tap also goes full screen. */
+/* A swipe or tap turns the page, a tap on a session or pull request opens it on the computer; the first tap also goes full screen. */
 /* Returns [session, program, message] of where you tap; in the bar there is always a message, but not always a session. */
 function row(e){
  var r=null;

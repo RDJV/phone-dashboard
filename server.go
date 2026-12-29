@@ -105,7 +105,7 @@ func (a *App) items(id string, ms []Metric) []Item {
 }
 
 // displayRoutes is all the phone can reach. Everything is read-only, except
-// opening a session from the list and hiding lines of that list.
+// opening a line from a list on the computer and hiding lines of the list of sessions.
 func (a *App) displayRoutes() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /d/{id}", page("display.html"))
@@ -213,7 +213,7 @@ func (a *App) settingsRoutes() http.Handler {
 		_, hook := a.hook.on()
 		writeJSON(w, map[string]any{
 			"version": version, "host": host, "os": runtime.GOOS, "displayPort": a.displayPort, "bluetooth": a.bt.radio != nil, "canPair": a.bt.canPair(), "pairing": a.bt.pairing(), "apk": androidApp() != nil, "panes": a.show != nil,
-			"adb": tools.find("adb") != "", "adbHint": adbHint, "defaultColors": defaultColors, "app": a.cfg.appTheme(), "lang": curLang(), "langSet": a.cfg.lang() != "", "claude": a.sampler.claude.status(), "claudeDir": a.sampler.claude.root, "claudeHook": hook, "claudeSettings": a.hook.file,
+			"adb": tools.find("adb") != "", "adbHint": adbHint, "defaultColors": defaultColors, "app": a.cfg.appTheme(), "lang": curLang(), "langSet": a.cfg.lang() != "", "claude": a.sampler.claude.status(), "claudeDir": a.sampler.claude.root, "claudeHook": hook, "claudeSettings": a.hook.file, "github": a.sampler.github.choice(),
 			"update": a.update.status(), "adbInstall": canInstall, "adbBusy": installing, "adbError": installErr,
 			"sensorTip": useLHM && !a.sampler.lhm.ok() && !a.cfg.sensorTipHidden(), "metrics": ms, "devices": a.devices(ms),
 		})
@@ -359,6 +359,7 @@ func (a *App) settingsRoutes() http.Handler {
 		a.sampler.remeasure()
 		w.WriteHeader(http.StatusNoContent)
 	}))
+	m.HandleFunc("PUT /api/pull", a.write(a.choosePull))
 	m.HandleFunc("PUT /api/theme", a.write(func(w http.ResponseWriter, r *http.Request) {
 		var in AppTheme
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&in); err != nil || !slices.Contains(appModes, in.Mode) {

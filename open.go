@@ -11,12 +11,13 @@ import (
 	"time"
 )
 
-// From the phone you can open a session in the program it runs in. The phone only sends a
-// session id; the folder and the link always come from this computer.
+// From the phone you can open a session in the program it runs in, or a pull request in the browser. The phone
+// only sends an id; the folder and the link always come from this computer.
 
 const (
 	appVSCode = "vscode"
 	appClaude = "claude"
+	appGitHub = "github" // in the browser
 )
 
 var reSession = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
@@ -48,7 +49,8 @@ type opener struct {
 }
 
 // open returns false if something was opened just now, so that repeated taps do not open a row of windows.
-func (o *opener) open(ctx context.Context, app, id, dir string) (bool, error) {
+// With dir, the VS Code window of that folder comes to the front first.
+func (o *opener) open(ctx context.Context, url, dir string) (bool, error) {
 	if !o.mu.TryLock() {
 		return false, nil
 	}
@@ -58,27 +60,35 @@ func (o *opener) open(ctx context.Context, app, id, dir string) (bool, error) {
 	}
 	defer func() { o.next = time.Now().Add(time.Second) }()
 	// VS Code gives a link to the window that was active last. So that has to be the right one first.
-	if app == appVSCode {
+	if dir != "" {
 		if s, err := os.Stat(dir); err == nil && s.IsDir() {
 			o.folder(ctx, dir)
 		}
 	}
-	return true, o.url(sessionURL(app, id))
+	return true, o.url(url)
 }
 
 func (a *App) openSession(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("session")
+	var url string
 	app, dir, ok := a.sampler.claude.openable(id)
-	if !ok {
-		http.Error(w, "unknown session", http.StatusNotFound)
+	if ok {
+		url = sessionURL(app, id)
+		if app != appVSCode {
+			dir = ""
+		}
+	} else if url, ok = a.sampler.github.link(id); ok {
+		app = appGitHub
+	} else {
+		http.Error(w, "not in a list", http.StatusNotFound)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 6*time.Second)
 	defer cancel()
-	done, err := a.opener.open(ctx, app, id, dir)
+	done, err := a.opener.open(ctx, url, dir)
 	switch {
 	case err != nil:
-		log.Printf("opening the session in %s: %v", app, err)
+		log.Printf("opening in %s: %v", app, err)
 		http.Error(w, "could not open", http.StatusInternalServerError)
 	case !done:
 		http.Error(w, "too fast", http.StatusTooManyRequests)

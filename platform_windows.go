@@ -34,6 +34,7 @@ func toolDirs() []string {
 		ownADBDir(),
 		filepath.Join(os.Getenv("SystemRoot"), "System32"),
 		filepath.Join(pf, "NVIDIA Corporation", "NVSMI"),
+		filepath.Join(pf, "GitHub CLI"),
 	}
 }
 

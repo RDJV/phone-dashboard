@@ -7,6 +7,7 @@ It shows:
 
 - **Hardware:** GPU, CPU, memory, network, disks, temperatures and fans
 - **Claude Code:** which sessions and subagents are working on what, token use, skills and plan limits
+- **GitHub:** your open pull requests and their checks, such as GitHub Actions
 
 For each device you choose the metrics, their order, which ones are large, and the colours. You can
 connect several devices at once. The app runs on Windows, Mac and Linux servers, in English, Dutch,
@@ -149,7 +150,7 @@ In Task Manager on Windows you see:
 | Microsoft Edge WebView2 | Part of Windows that draws the contents of those windows |
 | adb | Google's tool for the phone. Other Android programs share it, so it keeps its own name, and it keeps running when the app stops |
 
-For a moment you can also see `nvidia-smi` (GPU values) and `claude` (plan limits). Without WebView2 the
+For a moment you can also see `nvidia-smi` (GPU values), `claude` (plan limits) and `gh` (pull requests). Without WebView2 the
 settings open in Microsoft Edge or your browser instead.
 
 In Activity Monitor on a Mac you see `phone-dashboard`, once more for each open window. The app is in the Dock
@@ -229,6 +230,30 @@ on another computer. The Linux service runs as its own user and cannot see these
 
 The session file format is internal to Claude Code and can change with an update.
 
+### Pull requests on GitHub
+
+This needs the [GitHub CLI](https://cli.github.com) on the computer. Install it and sign in once with `gh auth login`.
+The app itself does not read your credentials.
+
+| Metric | Shows |
+|---|---|
+| Pull requests | The open pull requests that you made, at most 20. Those with failed checks come first, then those with running checks |
+| Checks of a pull request | Every job with its state and how long it took |
+| Pull requests with running checks, Pull requests with failed checks | Numbers |
+
+- **Which pull request:** the checks are those of the pull request that changed last. To follow one in particular, choose
+  it under the metrics of the device, at **Show the checks of**. It stays there after it is merged, until you choose
+  another. The choice applies to all screens.
+- **Tap a pull request** to open it in the browser on the computer. Tap a job to open that job.
+- **How often:** the app asks GitHub every 30 seconds while a check is running, and otherwise every 2 minutes. It only
+  does so if you put one of these metrics on a screen.
+- **Cancelled** jobs count as failed, because they also block a pull request. A job that ran again counts once.
+- **Privacy:** titles of pull requests, and names of repositories and jobs, appear on the screen, also those of private
+  repositories.
+
+**Not visible:** pull requests that others made, such as those of Dependabot, runs that do not belong to a pull request,
+GitHub Enterprise Server and GitLab. The Linux service does not have these metrics, because it runs as its own user.
+
 ## New versions
 
 The settings window shows a bar when there is a new version.
@@ -300,7 +325,7 @@ opens no port on the computer.
 
 | Port | Used for |
 |---|---|
-| 8765 | The phone screen, and the only port passed on to the phone. It can only read, open a session from the list on the computer, and hide lines of that list |
+| 8765 | The phone screen, and the only port passed on to the phone. It can only read, open a session or pull request from a list on the computer, and hide lines of the list of sessions |
 | 8790 | The settings window. The Linux service does not open this port |
 
 If a port is taken, the app tries the next eight (up to 8773 and 8798).
@@ -407,7 +432,8 @@ the download page, in `docs/index.html`.
 | `metrics.go`, `lhm.go`, `proc.go`, `platform_*.go` | Measurements, with the differences per system |
 | `history.go` | The measurements of the last day, for the charts |
 | `claude.go` | Reads the Claude Code session files |
-| `open.go` | Opens a session in VS Code or the Claude app |
+| `github.go` | Fetches the pull requests and their checks, through `gh` |
+| `open.go` | Opens a session in VS Code or the Claude app, or a pull request in the browser |
 | `usage.go` | Fetches the plan limits |
 | `permission.go` | The hook that reports permission requests, and the change in the settings of Claude Code |
 | `phones.go` | Phones, through `adb` |

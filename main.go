@@ -146,6 +146,9 @@ func run() {
 	after = func() { app.update.finish(os.Args[1:]) }
 	app.sampler.graphs = cfg.graphs
 	app.sampler.usage.wanted = func() bool { return cfg.uses("claude.limit") }
+	if settings != nil { // the service on a server runs as a user of its own, which is not signed in to GitHub
+		app.sampler.github = &prClient{wanted: func() bool { return cfg.uses("github.") }, chosen: cfg.pull, fetch: fetchPulls}
+	}
 
 	if err := app.hook.repair(); err != nil {
 		log.Printf("updating the Claude Code hook: %v", err)
