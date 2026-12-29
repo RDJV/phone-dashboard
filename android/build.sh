@@ -71,6 +71,8 @@ cp out/phone-dashboard.apk apk/ # the program for the computer includes it
 ls -l out/phone-dashboard.apk
 
 # The Play Store wants another file (.aab). BUNDLETOOL is the path of Google's bundletool-all-1.18.3.jar.
+# UPLOAD_KEYSTORE is the keystore with the upload key, under the name upload and with the same password. Google
+# checks the file with that key and signs the app itself with the permanent key.
 if [[ -n ${BUNDLETOOL:-} ]]; then
     echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29 *$BUNDLETOOL" | sha256sum -c --quiet
     link out/proto.apk --proto-format
@@ -81,8 +83,14 @@ if [[ -n ${BUNDLETOOL:-} ]]; then
     cp out/dex/classes.dex out/store/dex/
     "$JAVA_HOME/bin/jar" --create --no-manifest --file=out/base.zip -C out/store .
     "$java" -jar "$BUNDLETOOL" build-bundle --modules=out/base.zip --output=out/phone-dashboard.aab
-    "$JAVA_HOME/bin/jarsigner" -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASS \
-        -sigalg SHA256withRSA -digestalg SHA-256 out/phone-dashboard.aab app >/dev/null
+    if [[ -n $permanent && -z ${UPLOAD_KEYSTORE:-} ]]; then
+        echo "UPLOAD_KEYSTORE is missing; the Play Store only accepts a file signed with the upload key." >&2
+        exit 1
+    fi
+    alias=app
+    [[ -z ${UPLOAD_KEYSTORE:-} ]] || alias=upload
+    "$JAVA_HOME/bin/jarsigner" -keystore "${UPLOAD_KEYSTORE:-$KEYSTORE}" -storepass:env KEYSTORE_PASS \
+        -sigalg SHA256withRSA -digestalg SHA-256 out/phone-dashboard.aab "$alias" >/dev/null
     "$java" -jar "$BUNDLETOOL" validate --bundle=out/phone-dashboard.aab >/dev/null
     ls -l out/phone-dashboard.aab
 fi
