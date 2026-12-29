@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -136,6 +137,88 @@ func TestInstallerTranslations(t *testing.T) {
 		n := strings.Count(string(b), `"]="`)
 		if n != len(keys) {
 			t.Errorf("%s has %d texts, want %d", l, n, len(keys))
+		}
+	}
+}
+
+// androidTexts reads the texts of the Android app in one language.
+func androidTexts(t *testing.T, lang string) map[string]string {
+	t.Helper()
+	dir := "values"
+	if lang != "en" {
+		dir += "-" + lang
+	}
+	b, err := os.ReadFile("android/res/" + dir + "/strings.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := map[string]string{}
+	for _, s := range regexp.MustCompile(`<string name="(\w+)">([^<]+)</string>`).FindAllStringSubmatch(string(b), -1) {
+		m[s[1]] = s[2]
+	}
+	return m
+}
+
+func TestAndroidTranslations(t *testing.T) {
+	english := androidTexts(t, "en")
+	if len(english) < 20 {
+		t.Fatal("too few texts found:", len(english))
+	}
+	for l := range texts {
+		m := androidTexts(t, l)
+		for k := range english {
+			if m[k] == "" {
+				t.Errorf("%s lacks %s", l, k)
+			}
+		}
+		for k := range m {
+			if english[k] == "" {
+				t.Errorf("%s has %s, which is not in English", l, k)
+			}
+		}
+	}
+}
+
+// The download page has every text in every language, and names the buttons as the program and the app do.
+func TestDownloadPage(t *testing.T) {
+	b, err := os.ReadFile("docs/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(b)
+	block := regexp.MustCompile(`(?s)id="texts">(.*?)</script>`).FindStringSubmatch(page)
+	if block == nil {
+		t.Fatal("no texts on the page")
+	}
+	var all map[string]map[string]string
+	if err := json.Unmarshal([]byte(block[1]), &all); err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != len(texts)+1 {
+		t.Errorf("%d languages, want %d", len(all), len(texts)+1)
+	}
+	used := regexp.MustCompile(`data-t="(\w+)"`).FindAllStringSubmatch(page, -1)
+	if len(used) < 20 {
+		t.Fatal("too few texts used:", len(used))
+	}
+	for l, m := range all {
+		for _, u := range append(used, []string{"", "copied"}) {
+			if m[u[1]] == "" {
+				t.Errorf("%s lacks %s", l, u[1])
+			}
+		}
+		for text, buttons := range map[string][]string{"w3": {"Add a phone", "Connect with a QR code"}, "m4": {"Connect a phone"}} {
+			for _, name := range buttons {
+				if l != "en" {
+					name = texts[l][name]
+				}
+				if name == "" || !strings.Contains(m[text], name) {
+					t.Errorf("%s: %s does not name the button %q", l, text, name)
+				}
+			}
+		}
+		if scan := androidTexts(t, l)["scan_button"]; scan == "" || !strings.Contains(m["w4"], scan) {
+			t.Errorf("%s: w4 does not name the button %q", l, scan)
 		}
 	}
 }

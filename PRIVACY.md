@@ -18,6 +18,8 @@ and Linux.
 - **Camera:** Android asks for this permission when you choose to scan the QR code of your computer. The app looks for
   the code in the picture and does not store or send any pictures. You can refuse and pair without the code.
 - The example in the app uses made-up data.
+- The address of the download page opens in your browser, and only when you tap it. **Send link to your computer** opens
+  the share menu of Android with that address; you choose the app that sends it.
 - The QR code holds the Bluetooth address of your computer and a code that works once. If you scan it with another app,
   it opens the download page on GitHub. Browsers do not send that part to GitHub, but can keep it in their history.
 
@@ -35,8 +37,8 @@ and Linux.
 
 ## Others
 
-If you install the app from Google Play or download it from GitHub, Google or GitHub processes data about that
-under their own privacy policy. If you turned on sharing of diagnostics in Android, Google can show us anonymous
+If you install the app from Google Play, download it from GitHub or open the download page, which is on GitHub too,
+Google or GitHub processes data about that under their own privacy policy. If you turned on sharing of diagnostics in Android, Google can show us anonymous
 crash reports.
 
 ## Removing your data

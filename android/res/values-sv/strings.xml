@@ -13,6 +13,7 @@
     <string name="none_title">Den här enheten har inte Bluetooth</string>
     <string name="settings_button">Bluetooth-inställningar</string>
     <string name="program_note">Den här appen fungerar tillsammans med gratisprogrammet Phone Dashboard på din Windows-dator eller Mac. Ladda ner det på datorn från:</string>
+    <string name="share_button">Skicka länken till datorn</string>
     <string name="demo_button">Visa ett exempel</string>
     <string name="demo_bar">Exempel med påhittade siffror</string>
     <string name="demo_stop">Avsluta exemplet</string>

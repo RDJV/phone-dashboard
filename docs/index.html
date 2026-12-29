@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The download page, on https://rdjv.github.io/phone-dashboard/. The Android app links to it. It loads nothing from
+other sites. The texts are at the bottom; lang_test.go checks them. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Phone Dashboard</title>
+<meta name="description" content="Your phone becomes a live status screen. This program sends it the data over Bluetooth.">
+<link rel="icon" href="logo.svg">
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f4;--panel:#fff;--line:#d9dfdc;--ink:#17201d;--mut:#5b6863;--acc:#0b7a57;--on:#fff;--accbg:#e2f3ec}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--panel:#1a2220;--line:#2e3936;--ink:#e8ecea;--mut:#9fb0aa;--acc:#5fe0b0;--on:#0d1b16;--accbg:#1c3a30}}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,sans-serif;padding:40px 20px}
+main{max-width:620px;margin:0 auto}
+.logo{display:block;width:72px;height:72px;margin-bottom:16px}
+h1{font-size:28px;line-height:1.2;margin-bottom:8px}h2{font-size:21px;margin-bottom:8px}
+p{margin-bottom:12px}.mut{color:var(--mut);font-size:15px}
+a{color:var(--acc)}:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;margin:24px 0}
+.big{display:block;width:100%;text-align:center;background:var(--acc);color:var(--on);font-family:inherit;font-size:19px;font-weight:600;line-height:1.3;text-decoration:none;border:0;border-radius:10px;padding:16px 20px;margin-bottom:12px;cursor:pointer}
+.plain{background:none;border:0;color:var(--acc);font:inherit;text-decoration:underline;padding:8px 0;cursor:pointer}
+.address{font-size:20px;font-weight:600;overflow-wrap:anywhere;user-select:all}
+ol{list-style:none;padding:0;counter-reset:s;margin-top:20px}
+li{counter-increment:s;position:relative;padding:0 0 16px 42px}li:last-child{padding-bottom:0}
+li:before{content:counter(s);position:absolute;left:0;top:-1px;width:28px;height:28px;border-radius:50%;background:var(--accbg);color:var(--acc);font-weight:600;display:grid;place-items:center}
+footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline-block;padding:4px 0}
+</style></head><body><main>
+<img class="logo" src="logo.svg" alt="">
+<h1 data-t="title">Phone Dashboard for your computer</h1>
+<p data-t="intro">Your phone becomes a live status screen. This program sends it the data over Bluetooth.</p>
+<section class="panel" id="phone" hidden>
+<h2 data-t="ptitle">Open this page on your computer</h2>
+<p data-t="ptext">The program is for Windows or Mac. Send this page to your computer, or type the address there:</p>
+<p class="address">rdjv.github.io/phone-dashboard</p>
+<button class="big" id="send" data-t="send">Send this page</button>
+<p id="copied" role="status"></p>
+<p class="mut" data-t="tip">In Chrome you can also choose Share &gt; Send to your devices.</p>
+<button class="plain" id="all" data-t="all">Show the downloads here</button>
+</section>
+<div id="downloads">
+<section class="panel" id="win">
+<a class="big" href="https://github.com/RDJV/phone-dashboard/releases/latest/download/phone-dashboard.exe" data-t="win">Download for Windows</a>
+<ol><li data-t="w1">Open the downloaded file phone-dashboard.exe.</li><li data-t="w2">If Windows shows a warning, choose “More info” and then “Run anyway”. The program is free and not signed with a paid certificate. Only do this with the file from this page.</li><li data-t="w3">In the program, click “Add a phone” and then “Connect with a QR code”.</li><li data-t="w4">In the app on your phone, tap “Scan the QR code” and point the camera at the code.</li></ol>
+</section>
+<section class="panel" id="mac">
+<a class="big" href="https://github.com/RDJV/phone-dashboard/releases/latest/download/phone-dashboard-mac.zip" data-t="mac">Download for Mac</a>
+<p class="mut" data-t="macnote">For a Mac with Apple silicon (M1 or newer).</p>
+<ol><li data-t="m1">Open the downloaded file and then the app Phone Dashboard.</li><li data-t="m2">If macOS blocks it, go to System Settings &gt; Privacy &amp; Security and choose “Open Anyway”. The program is free and not signed with a paid certificate. Only do this with the file from this page.</li><li data-t="m3">Pair your phone and the Mac in their Bluetooth settings.</li><li data-t="m4">In the program, click “Connect a phone” and choose your phone.</li></ol>
+</section>
+</div>
+<footer>
+<p data-t="note">An unofficial hobby project, free and open source.</p>
+<p><a href="https://github.com/RDJV/phone-dashboard#readme" data-t="code">Source code and help</a><a href="https://github.com/RDJV/phone-dashboard#linux-server" data-t="linux">Linux server</a><a href="https://github.com/RDJV/phone-dashboard/releases/latest/download/SHA256SUMS" data-t="sums">Checksums</a><a href="https://github.com/RDJV/phone-dashboard/blob/main/PRIVACY.md" data-t="privacy">Privacy</a></p>
+</footer>
+</main>
+<script type="application/json" id="texts">
+{
+ "en": {
+  "title": "Phone Dashboard for your computer",
+  "intro": "Your phone becomes a live status screen. This program sends it the data over Bluetooth.",
+  "win": "Download for Windows",
+  "mac": "Download for Mac",
+  "macnote": "For a Mac with Apple silicon (M1 or newer).",
+  "linux": "Linux server",
+  "w1": "Open the downloaded file phone-dashboard.exe.",
+  "w2": "If Windows shows a warning, choose “More info” and then “Run anyway”. The program is free and not signed with a paid certificate. Only do this with the file from this page.",
+  "w3": "In the program, click “Add a phone” and then “Connect with a QR code”.",
+  "w4": "In the app on your phone, tap “Scan the QR code” and point the camera at the code.",
+  "m1": "Open the downloaded file and then the app Phone Dashboard.",
+  "m2": "If macOS blocks it, go to System Settings > Privacy & Security and choose “Open Anyway”. The program is free and not signed with a paid certificate. Only do this with the file from this page.",
+  "m3": "Pair your phone and the Mac in their Bluetooth settings.",
+  "m4": "In the program, click “Connect a phone” and choose your phone.",
+  "ptitle": "Open this page on your computer",
+  "ptext": "The program is for Windows or Mac. Send this page to your computer, or type the address there:",
+  "send": "Send this page",
+  "copied": "The link is copied. Paste it in a message to yourself.",
+  "tip": "In Chrome you can also choose Share > Send to your devices.",
+  "all": "Show the downloads here",
+  "code": "Source code and help",
+  "sums": "Checksums",
+  "privacy": "Privacy",
+  "note": "An unofficial hobby project, free and open source."
+ },
+ "nl": {
+  "title": "Phone Dashboard voor je computer",
+  "intro": "Je telefoon wordt een live statusscherm. Dit programma stuurt de gegevens ernaartoe via Bluetooth.",
+  "win": "Downloaden voor Windows",
+  "mac": "Downloaden voor Mac",
+  "macnote": "Voor een Mac met Apple silicon (M1 of nieuwer).",
+  "linux": "Linux-server",
+  "w1": "Open het gedownloade bestand phone-dashboard.exe.",
+  "w2": "Geeft Windows een waarschuwing, kies dan “Meer informatie” en daarna “Toch uitvoeren”. Het programma is gratis en niet ondertekend met een betaald certificaat. Doe dit alleen met het bestand van deze pagina.",
+  "w3": "Klik in het programma op “Telefoon toevoegen” en daarna op “Koppelen met QR-code”.",
+  "w4": "Tik in de app op je telefoon op “QR-code scannen” en richt de camera op de code.",
+  "m1": "Open het gedownloade bestand en daarna de app Phone Dashboard.",
+  "m2": "Houdt macOS het tegen, ga dan naar Systeeminstellingen > Privacy en beveiliging en kies “Open toch”. Het programma is gratis en niet ondertekend met een betaald certificaat. Doe dit alleen met het bestand van deze pagina.",
+  "m3": "Koppel je telefoon en de Mac in hun Bluetooth-instellingen.",
+  "m4": "Klik in het programma op “Telefoon aansluiten” en kies je telefoon.",
+  "ptitle": "Open deze pagina op je computer",
+  "ptext": "Het programma is voor Windows of Mac. Stuur deze pagina naar je computer, of typ daar het adres:",
+  "send": "Deze pagina versturen",
+  "copied": "De link is gekopieerd. Plak hem in een bericht aan jezelf.",
+  "tip": "In Chrome kun je ook Delen > Naar je apparaten sturen kiezen.",
+  "all": "Toon de downloads hier",
+  "code": "Broncode en hulp",
+  "sums": "Controlegetallen",
+  "privacy": "Privacy",
+  "note": "Een onofficieel hobbyproject, gratis en open source."
+ },
+ "de": {
+  "title": "Phone Dashboard für deinen Computer",
+  "intro": "Dein Telefon wird zum Live-Statusbildschirm. Dieses Programm sendet ihm die Daten über Bluetooth.",
+  "win": "Für Windows herunterladen",
+  "mac": "Für Mac herunterladen",
+  "macnote": "Für einen Mac mit Apple-Chip (M1 oder neuer).",
+  "linux": "Linux-Server",
+  "w1": "Öffne die heruntergeladene Datei phone-dashboard.exe.",
+  "w2": "Wenn Windows warnt, wähle „Weitere Informationen“ und dann „Trotzdem ausführen“. Das Programm ist kostenlos und nicht mit einem kostenpflichtigen Zertifikat signiert. Tu das nur mit der Datei von dieser Seite.",
+  "w3": "Klicke im Programm auf „Telefon hinzufügen“ und dann auf „Mit QR-Code verbinden“.",
+  "w4": "Tippe in der App auf deinem Telefon auf „QR-Code scannen“ und richte die Kamera auf den Code.",
+  "m1": "Öffne die heruntergeladene Datei und dann die App Phone Dashboard.",
+  "m2": "Wenn macOS sie blockiert, gehe zu Systemeinstellungen > Datenschutz & Sicherheit und wähle „Dennoch öffnen“. Das Programm ist kostenlos und nicht mit einem kostenpflichtigen Zertifikat signiert. Tu das nur mit der Datei von dieser Seite.",
+  "m3": "Kopple dein Telefon und den Mac in ihren Bluetooth-Einstellungen.",
+  "m4": "Klicke im Programm auf „Telefon anschließen“ und wähle dein Telefon.",
+  "ptitle": "Öffne diese Seite auf deinem Computer",
+  "ptext": "Das Programm ist für Windows oder Mac. Sende diese Seite an deinen Computer oder gib dort die Adresse ein:",
+  "send": "Diese Seite senden",
+  "copied": "Der Link ist kopiert. Füge ihn in eine Nachricht an dich selbst ein.",
+  "tip": "In Chrome kannst du auch Teilen > An meine Geräte senden wählen.",
+  "all": "Downloads hier anzeigen",
+  "code": "Quellcode und Hilfe",
+  "sums": "Prüfsummen",
+  "privacy": "Datenschutz",
+  "note": "Ein inoffizielles Hobbyprojekt, kostenlos und Open Source."
+ },
+ "fr": {
+  "title": "Phone Dashboard pour votre ordinateur",
+  "intro": "Votre téléphone devient un écran d’état en direct. Ce programme lui envoie les données par Bluetooth.",
+  "win": "Télécharger pour Windows",
+  "mac": "Télécharger pour Mac",
+  "macnote": "Pour un Mac avec une puce Apple (M1 ou plus récente).",
+  "linux": "Serveur Linux",
+  "w1": "Ouvrez le fichier téléchargé phone-dashboard.exe.",
+  "w2": "Si Windows affiche un avertissement, choisissez « Informations complémentaires », puis « Exécuter quand même ». Le programme est gratuit et n’est pas signé avec un certificat payant. Ne le faites qu’avec le fichier de cette page.",
+  "w3": "Dans le programme, cliquez sur « Ajouter un téléphone », puis sur « Connecter avec un code QR ».",
+  "w4": "Dans l’application sur votre téléphone, touchez « Scanner le code QR » et dirigez l’appareil photo vers le code.",
+  "m1": "Ouvrez le fichier téléchargé, puis l’application Phone Dashboard.",
+  "m2": "Si macOS la bloque, allez dans Réglages Système > Confidentialité et sécurité et choisissez « Ouvrir quand même ». Le programme est gratuit et n’est pas signé avec un certificat payant. Ne le faites qu’avec le fichier de cette page.",
+  "m3": "Associez votre téléphone et le Mac dans leurs réglages Bluetooth.",
+  "m4": "Dans le programme, cliquez sur « Connecter un téléphone » et choisissez votre téléphone.",
+  "ptitle": "Ouvrez cette page sur votre ordinateur",
+  "ptext": "Le programme est destiné à Windows ou au Mac. Envoyez cette page à votre ordinateur, ou saisissez-y l’adresse :",
+  "send": "Envoyer cette page",
+  "copied": "Le lien est copié. Collez-le dans un message à vous-même.",
+  "tip": "Dans Chrome, vous pouvez aussi choisir Partager > Envoyer à vos appareils.",
+  "all": "Afficher les téléchargements ici",
+  "code": "Code source et aide",
+  "sums": "Sommes de contrôle",
+  "privacy": "Confidentialité",
+  "note": "Un projet personnel non officiel, gratuit et open source."
+ },
+ "es": {
+  "title": "Phone Dashboard para tu ordenador",
+  "intro": "Tu teléfono se convierte en una pantalla de estado en directo. Este programa le envía los datos por Bluetooth.",
+  "win": "Descargar para Windows",
+  "mac": "Descargar para Mac",
+  "macnote": "Para un Mac con chip de Apple (M1 o posterior).",
+  "linux": "Servidor Linux",
+  "w1": "Abre el archivo descargado phone-dashboard.exe.",
+  "w2": "Si Windows muestra una advertencia, elige «Más información» y luego «Ejecutar de todas formas». El programa es gratuito y no está firmado con un certificado de pago. Hazlo solo con el archivo de esta página.",
+  "w3": "En el programa, haz clic en «Añadir un teléfono» y luego en «Conectar con un código QR».",
+  "w4": "En la aplicación del teléfono, toca «Escanear el código QR» y apunta la cámara al código.",
+  "m1": "Abre el archivo descargado y luego la aplicación Phone Dashboard.",
+  "m2": "Si macOS la bloquea, ve a Ajustes del Sistema > Privacidad y seguridad y elige «Abrir igualmente». El programa es gratuito y no está firmado con un certificado de pago. Hazlo solo con el archivo de esta página.",
+  "m3": "Enlaza el teléfono y el Mac en sus ajustes de Bluetooth.",
+  "m4": "En el programa, haz clic en «Conectar un teléfono» y elige tu teléfono.",
+  "ptitle": "Abre esta página en tu ordenador",
+  "ptext": "El programa es para Windows o Mac. Envía esta página a tu ordenador o escribe allí la dirección:",
+  "send": "Enviar esta página",
+  "copied": "El enlace está copiado. Pégalo en un mensaje para ti.",
+  "tip": "En Chrome también puedes elegir Compartir > Enviar a tus dispositivos.",
+  "all": "Mostrar las descargas aquí",
+  "code": "Código fuente y ayuda",
+  "sums": "Sumas de comprobación",
+  "privacy": "Privacidad",
+  "note": "Un proyecto personal no oficial, gratuito y de código abierto."
+ },
+ "it": {
+  "title": "Phone Dashboard per il tuo computer",
+  "intro": "Il telefono diventa uno schermo di stato in tempo reale. Questo programma gli invia i dati via Bluetooth.",
+  "win": "Scarica per Windows",
+  "mac": "Scarica per Mac",
+  "macnote": "Per un Mac con chip Apple (M1 o successivo).",
+  "linux": "Server Linux",
+  "w1": "Apri il file scaricato phone-dashboard.exe.",
+  "w2": "Se Windows mostra un avviso, scegli “Ulteriori informazioni” e poi “Esegui comunque”. Il programma è gratuito e non è firmato con un certificato a pagamento. Fallo solo con il file di questa pagina.",
+  "w3": "Nel programma, fai clic su “Aggiungi un telefono” e poi su “Collega con un codice QR”.",
+  "w4": "Nell’app sul telefono, tocca “Scansiona il codice QR” e inquadra il codice.",
+  "m1": "Apri il file scaricato e poi l’app Phone Dashboard.",
+  "m2": "Se macOS la blocca, vai in Impostazioni di Sistema > Privacy e sicurezza e scegli “Apri comunque”. Il programma è gratuito e non è firmato con un certificato a pagamento. Fallo solo con il file di questa pagina.",
+  "m3": "Abbina il telefono e il Mac nelle rispettive impostazioni Bluetooth.",
+  "m4": "Nel programma, fai clic su “Collega un telefono” e scegli il telefono.",
+  "ptitle": "Apri questa pagina sul computer",
+  "ptext": "Il programma è per Windows o Mac. Invia questa pagina al computer oppure digita lì l’indirizzo:",
+  "send": "Invia questa pagina",
+  "copied": "Il link è copiato. Incollalo in un messaggio a te stesso.",
+  "tip": "In Chrome puoi anche scegliere Condividi > Invia ai tuoi dispositivi.",
+  "all": "Mostra i download qui",
+  "code": "Codice sorgente e aiuto",
+  "sums": "Checksum",
+  "privacy": "Privacy",
+  "note": "Un progetto amatoriale non ufficiale, gratuito e open source."
+ },
+ "nb": {
+  "title": "Phone Dashboard for datamaskinen",
+  "intro": "Telefonen blir en statusskjerm i sanntid. Dette programmet sender dataene til den via Bluetooth.",
+  "win": "Last ned for Windows",
+  "mac": "Last ned for Mac",
+  "macnote": "For en Mac med Apple-brikke (M1 eller nyere).",
+  "linux": "Linux-server",
+  "w1": "Åpne den nedlastede filen phone-dashboard.exe.",
+  "w2": "Hvis Windows viser en advarsel, velg «Mer informasjon» og deretter «Kjør likevel». Programmet er gratis og ikke signert med et betalt sertifikat. Gjør dette bare med filen fra denne siden.",
+  "w3": "Klikk på «Legg til en telefon» og deretter på «Koble til med QR-kode» i programmet.",
+  "w4": "Trykk på «Skann QR-koden» i appen på telefonen og rett kameraet mot koden.",
+  "m1": "Åpne den nedlastede filen og deretter appen Phone Dashboard.",
+  "m2": "Hvis macOS blokkerer den, gå til Systeminnstillinger > Personvern og sikkerhet og velg «Åpne likevel». Programmet er gratis og ikke signert med et betalt sertifikat. Gjør dette bare med filen fra denne siden.",
+  "m3": "Koble sammen telefonen og Mac-en i Bluetooth-innstillingene på begge.",
+  "m4": "Klikk på «Koble til en telefon» i programmet og velg telefonen din.",
+  "ptitle": "Åpne denne siden på datamaskinen",
+  "ptext": "Programmet er for Windows eller Mac. Send denne siden til datamaskinen, eller skriv inn adressen der:",
+  "send": "Send denne siden",
+  "copied": "Lenken er kopiert. Lim den inn i en melding til deg selv.",
+  "tip": "I Chrome kan du også velge Del > Send til enhetene dine.",
+  "all": "Vis nedlastingene her",
+  "code": "Kildekode og hjelp",
+  "sums": "Kontrollsummer",
+  "privacy": "Personvern",
+  "note": "Et uoffisielt hobbyprosjekt, gratis og med åpen kildekode."
+ },
+ "sv": {
+  "title": "Phone Dashboard för din dator",
+  "intro": "Telefonen blir en statusskärm i realtid. Det här programmet skickar data till den via Bluetooth.",
+  "win": "Ladda ner för Windows",
+  "mac": "Ladda ner för Mac",
+  "macnote": "För en Mac med Apple-chip (M1 eller nyare).",
+  "linux": "Linux-server",
+  "w1": "Öppna den nedladdade filen phone-dashboard.exe.",
+  "w2": "Om Windows visar en varning väljer du ”Mer information” och sedan ”Kör ändå”. Programmet är gratis och inte signerat med ett betalt certifikat. Gör detta bara med filen från den här sidan.",
+  "w3": "Klicka på ”Lägg till en telefon” och sedan på ”Anslut med QR-kod” i programmet.",
+  "w4": "Tryck på ”Skanna QR-koden” i appen på telefonen och rikta kameran mot koden.",
+  "m1": "Öppna den nedladdade filen och sedan appen Phone Dashboard.",
+  "m2": "Om macOS blockerar den går du till Systeminställningar > Integritet och säkerhet och väljer ”Öppna ändå”. Programmet är gratis och inte signerat med ett betalt certifikat. Gör detta bara med filen från den här sidan.",
+  "m3": "Parkoppla telefonen och datorn i deras Bluetooth-inställningar.",
+  "m4": "Klicka på ”Anslut en telefon” i programmet och välj din telefon.",
+  "ptitle": "Öppna den här sidan på datorn",
+  "ptext": "Programmet är för Windows eller Mac. Skicka den här sidan till datorn eller skriv in adressen där:",
+  "send": "Skicka den här sidan",
+  "copied": "Länken är kopierad. Klistra in den i ett meddelande till dig själv.",
+  "tip": "I Chrome kan du också välja Dela > Skicka till dina enheter.",
+  "all": "Visa nedladdningarna här",
+  "code": "Källkod och hjälp",
+  "sums": "Kontrollsummor",
+  "privacy": "Integritet",
+  "note": "Ett inofficiellt hobbyprojekt, gratis och med öppen källkod."
+ }
+}
+</script>
+<script>
+const $=id=>document.getElementById(id),texts=JSON.parse($('texts').textContent)
+const lang=navigator.languages.map(l=>l.slice(0,2).toLowerCase().replace(/^n[on]$/,'nb')).find(l=>texts[l])||'en'
+const T=texts[lang]
+document.documentElement.lang=lang
+for(const e of document.querySelectorAll('[data-t]'))e.textContent=T[e.dataset.t]
+// An iPad says that it is a Mac, but a Mac has no touch screen.
+const ua=navigator.userAgent,phone=/Android|iPhone|iPad/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1
+if(phone){$('phone').hidden=false;$('downloads').hidden=true}
+if(/Macintosh/.test(ua))$('downloads').prepend($('mac'))
+$('all').onclick=()=>{$('downloads').hidden=false;$('all').hidden=true}
+$('send').onclick=async()=>{
+  const url='https://rdjv.github.io/phone-dashboard/'
+  try{
+    if(navigator.share)await navigator.share({title:'Phone Dashboard',url})
+    else{await navigator.clipboard.writeText(url);$('copied').textContent=T.copied}
+  }catch{} // cancelled; the address is on the page too
+}
+</script></body></html>
