@@ -74,6 +74,7 @@ type check struct {
 type pull struct {
 	id, repo, title, url string // id is owner/repo#12 or group/project!12, repo only the last part
 	merged, closed       bool
+	approved             bool
 	checks               []check
 	state                string // fail, work, ok, or idle without checks or when they do not run by themselves
 	why                  why
@@ -290,6 +291,9 @@ func (p *pull) row(f *forge) Row {
 		status = tr("Merged") + " · " + status
 	} else if p.closed {
 		status = tr("Closed") + " · " + status
+	}
+	if p.approved && !p.merged && !p.closed {
+		r.Good = tr("Approved")
 	}
 	r.Sub = p.repo + p.id[strings.LastIndexAny(p.id, "#!"):] + " · " + status
 	if p.running && len(p.checks) > 0 {

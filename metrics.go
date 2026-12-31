@@ -40,6 +40,7 @@ type Row struct {
 	Key   string   `json:"k,omitempty"` // for hiding the line; see hide.go
 	Name  string   `json:"n"`
 	Sub   string   `json:"s,omitempty"`
+	Good  string   `json:"g,omitempty"` // good news, in green before Sub
 	Value string   `json:"v,omitempty"`
 	Share *float64 `json:"p,omitempty"`  // 0..1, draws a bar
 	State string   `json:"st,omitempty"` // ask (needs you), work, wait or done; for checks also fail, ok and idle

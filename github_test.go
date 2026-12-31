@@ -82,6 +82,35 @@ func TestPullState(t *testing.T) {
 	}
 }
 
+func TestPullApproved(t *testing.T) {
+	for name, x := range map[string]struct {
+		state, decision, reviews string
+		want                     string
+	}{
+		"approved":                         {"OPEN", `"APPROVED"`, "APPROVED", "Approved"},
+		"needs another one":                {"OPEN", `"REVIEW_REQUIRED"`, "APPROVED", ""},
+		"changes requested":                {"OPEN", `"CHANGES_REQUESTED"`, "APPROVED CHANGES_REQUESTED", ""},
+		"nobody looked":                    {"OPEN", "null", "", ""},
+		"not required, approved":           {"OPEN", "null", "APPROVED", "Approved"},
+		"not required, someone objects":    {"OPEN", "null", "APPROVED CHANGES_REQUESTED", ""},
+		"not required, approval withdrawn": {"OPEN", "null", "DISMISSED", ""},
+		"merged":                           {"MERGED", `"APPROVED"`, "APPROVED", ""},
+	} {
+		var reviews []string
+		for _, s := range strings.Fields(x.reviews) {
+			reviews = append(reviews, `{"state":"`+s+`"}`)
+		}
+		pr := strings.Replace(ghPR("me/app", 1, x.state, 1, "SUCCESS", jobOK), `{`,
+			`{"reviewDecision":`+x.decision+`,"latestOpinionatedReviews":{"nodes":[`+strings.Join(reviews, ",")+`]},`, 1)
+		d, ok := parsePulls(ghAnswer("null", pr), "")
+		if !ok || len(d.open) != 1 {
+			t.Errorf("%s: not read", name)
+		} else if r := d.open[0].row(&github); r.Good != x.want {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+}
+
 func TestPullMetrics(t *testing.T) {
 	ok, fail := ghPR("me/app", 1, "OPEN", 1, "SUCCESS", jobOK), ghPR("me/web", 2, "OPEN", 5, "FAILURE", jobOK, jobSkip, jobWait, jobRun, jobFail)
 	d, _ := parsePulls(ghAnswer("null", ok, fail), "")

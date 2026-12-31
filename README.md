@@ -244,6 +244,12 @@ The app itself does not read your credentials.
 - **Which pull request:** the checks are those of the pull request that changed last. To follow one in particular, choose
   it under the metrics of the device, at **Show the checks of**. It stays there after it is merged, until you choose
   another. The choice applies to all screens.
+- **Colours:** the dot of a line is green when the checks passed, yellow while they are running and red when they failed. It is
+  grey for a job that waits or was skipped, and when there are no checks. These colours do not follow the theme.
+- **Approved** is in green on the line of a pull request once a reviewer approved it, and nobody who may approve still asks for
+  changes. If the repository requires a number of approvals, all of them must be there.
+- **Merged or closed** pull requests disappear from the list the next time the app asks GitHub. Only one that you chose at
+  **Show the checks of** stays, with **Merged** or **Closed** on its line.
 - **Tap a pull request** to open it in the browser on the computer. Tap a job to open that job.
 - **How often:** the app asks GitHub every 30 seconds while a check is running, and otherwise every 2 minutes. It only
   does so if you put one of these metrics on a screen.
@@ -268,6 +274,7 @@ and Mac. Install it and sign in once with `glab auth login`. The app itself does
 - **Your own server:** the app asks the default server of the GitLab CLI, which is gitlab.com unless you change it. The
   settings window shows which one that is. For another one, run `glab config set --global host gitlab.example.com`. The app
   follows one server at a time.
+- **Approved** means that someone approved the merge request and that it has all the approvals it needs.
 - **Failed, but allowed:** a job that may fail does not make the pipeline fail.
 - **Waiting for someone to start it:** a manual job. If the rest of the pipeline waits for it, the merge request says so too.
 - **Another pipeline** that a job starts is one line. A tap on it opens the pipeline of the merge request.

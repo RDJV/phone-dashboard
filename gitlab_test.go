@@ -82,6 +82,28 @@ func TestMergeState(t *testing.T) {
 	}
 }
 
+func TestMergeApproved(t *testing.T) {
+	const someone = `{"id":"gid://gitlab/User/1"}`
+	for name, x := range map[string]struct {
+		state    string
+		approved bool
+		by, want string
+	}{
+		"approved":            {"opened", true, someone, "Approved"},
+		"nobody has to":       {"opened", true, "", ""},
+		"needs another one":   {"opened", false, someone, ""},
+		"merged, so it is in": {"merged", true, someone, ""},
+	} {
+		mr := strings.Replace(glMR("me/app", 1, x.state, "SUCCESS", glOK), `{`, fmt.Sprintf(`{"approved":%v,"approvedBy":{"nodes":[%s]},`, x.approved, x.by), 1)
+		d, state := parseMerges(glAnswer("null", mr), glTestHost, "")
+		if state != prOK || len(d.open) != 1 {
+			t.Errorf("%s: not read", name)
+		} else if r := d.open[0].row(&gitlab); r.Good != x.want {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+}
+
 func TestMergeMetrics(t *testing.T) {
 	ok, busy := glMR("me/app", 1, "opened", "SUCCESS", glOK), glMR("team/web", 2, "opened", "RUNNING", glOK, glAllowed, glCreated, glPending, glManual, glRun, glFail, glExtra)
 	archived := strings.Replace(glMR("me/old", 3, "opened", ""), `"archived":false`, `"archived":true`, 1)
