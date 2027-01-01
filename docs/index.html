@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- The download page, on https://rdjv.github.io/phone-dashboard/. The Android app links to it. It loads nothing from
 other sites. The texts are at the bottom; lang_test.go checks them. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self'">
 <title>Phone Dashboard</title>
 <meta name="description" content="Your phone becomes a live status screen. This program sends it the data over Bluetooth.">
 <link rel="icon" href="logo.svg">
@@ -23,11 +23,21 @@ a{color:var(--acc)}:focus-visible{outline:3px solid var(--acc);outline-offset:3p
 ol{list-style:none;padding:0;counter-reset:s;margin-top:20px}
 li{counter-increment:s;position:relative;padding:0 0 16px 42px}li:last-child{padding-bottom:0}
 li:before{content:counter(s);position:absolute;left:0;top:-1px;width:28px;height:28px;border-radius:50%;background:var(--accbg);color:var(--acc);font-weight:600;display:grid;place-items:center}
+/* The example: a phone of 360 by 740, drawn smaller. Next to the downloads if there is room, otherwise below them. */
+#demo h2{margin-bottom:4px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0 12px}
+.tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;font:inherit;font-size:14px;padding:7px 9px;cursor:pointer}
+.tabs [aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
+.screen{width:304px;height:608px;margin:16px auto;border:8px solid #2b3432;border-radius:28px;overflow:hidden;background:#000}
+.screen iframe{display:block;width:360px;height:740px;border:0;transform:scale(.8);transform-origin:0 0}
+@media(min-width:1040px){main{max-width:1000px;display:grid;grid-template-columns:620px 324px;column-gap:56px}footer{grid-column:1/-1}.jump{display:none}.about{min-height:6em}}
 footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline-block;padding:4px 0}
 </style></head><body><main>
+<div>
 <img class="logo" src="logo.svg" alt="">
 <h1 data-t="title">Phone Dashboard for your computer</h1>
 <p data-t="intro">Your phone becomes a live status screen. This program sends it the data over Bluetooth.</p>
+<p class="jump"><a href="#demo" data-t="djump">View an example</a></p>
 <section class="panel" id="phone" hidden>
 <h2 data-t="ptitle">Open this page on your computer</h2>
 <p data-t="ptext">The program is for Windows or Mac. Send this page to your computer, or type the address there:</p>
@@ -48,6 +58,15 @@ footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline
 <ol><li data-t="m1">Open the downloaded file and then the app Phone Dashboard.</li><li data-t="m2">If macOS blocks it, go to System Settings &gt; Privacy &amp; Security and choose “Open Anyway”. The program is free and not signed with a paid certificate. Only do this with the file from this page.</li><li data-t="m3">Pair your phone and the Mac in their Bluetooth settings.</li><li data-t="m4">In the program, click “Connect a phone” and choose your phone.</li></ol>
 </section>
 </div>
+</div>
+<section id="demo">
+<h2 data-t="dtitle">See what it shows</h2>
+<p class="mut" data-t="dnote">This example is live, with made-up data. Tap or click the screen for the next page.</p>
+<div class="tabs"><button data-show="claude" aria-pressed="true">Claude Code</button><button data-show="git" aria-pressed="false">GitHub &amp; GitLab</button><button data-show="hardware" aria-pressed="false" data-t="dhardware">Hardware</button></div>
+<p class="about" id="about" role="status"></p>
+<div class="screen"><iframe id="screen" src="demo.html?show=claude" loading="lazy"></iframe></div>
+<p><a href="demo.html" data-t="dfull">View everything on the full screen</a></p>
+</section>
 <footer>
 <p data-t="note">An unofficial hobby project, free and open source.</p>
 <p><a href="https://github.com/RDJV/phone-dashboard#readme" data-t="code">Source code and help</a><a href="https://github.com/RDJV/phone-dashboard#linux-server" data-t="linux">Linux server</a><a href="https://github.com/RDJV/phone-dashboard/releases/latest/download/SHA256SUMS" data-t="sums">Checksums</a><a href="https://github.com/RDJV/phone-dashboard/blob/main/PRIVACY.md" data-t="privacy">Privacy</a></p>
@@ -79,7 +98,15 @@ footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline
   "code": "Source code and help",
   "sums": "Checksums",
   "privacy": "Privacy",
-  "note": "An unofficial hobby project, free and open source."
+  "note": "An unofficial hobby project, free and open source.",
+  "djump": "View an example",
+  "dtitle": "See what it shows",
+  "dnote": "This example is live, with made-up data. Tap or click the screen for the next page.",
+  "dhardware": "Hardware",
+  "dfull": "View everything on the full screen",
+  "aclaude": "Which sessions and subagents are working on what, how much of your plan you have used, and when Claude needs you.",
+  "agit": "Your open pull requests and merge requests with their checks: what is running, what failed and what is approved.",
+  "ahardware": "Temperature, load, memory and network of your computer."
  },
  "nl": {
   "title": "Phone Dashboard voor je computer",
@@ -105,7 +132,15 @@ footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline
   "code": "Broncode en hulp",
   "sums": "Controlegetallen",
   "privacy": "Privacy",
-  "note": "Een onofficieel hobbyproject, gratis en open source."
+  "note": "Een onofficieel hobbyproject, gratis en open source.",
+  "djump": "Bekijk een voorbeeld",
+  "dtitle": "Dit zie je op het scherm",
+  "dnote": "Dit voorbeeld is live, met verzonnen gegevens. Tik of klik op het scherm voor de volgende pagina.",
+  "dhardware": "Hardware",
+  "dfull": "Alles schermvullend bekijken",
+  "aclaude": "Welke sessies en subagents waaraan werken, hoeveel van je abonnement je hebt gebruikt en wanneer Claude je nodig heeft.",
+  "agit": "Je open pull requests en merge requests met hun checks: wat er loopt, wat mislukt is en wat goedgekeurd is.",
+  "ahardware": "Temperatuur, belasting, geheugen en netwerk van je computer."
  },
  "de": {
   "title": "Phone Dashboard für deinen Computer",
@@ -131,7 +166,15 @@ footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline
   "code": "Quellcode und Hilfe",
   "sums": "Prüfsummen",
   "privacy": "Datenschutz",
-  "note": "Ein inoffizielles Hobbyprojekt, kostenlos und Open Source."
+  "note": "Ein inoffizielles Hobbyprojekt, kostenlos und Open Source.",
+  "djump": "Beispiel ansehen",
+  "dtitle": "Das siehst du auf dem Bildschirm",
+  "dnote": "Dieses Beispiel läuft live, mit erfundenen Daten. Tippe oder klicke auf den Bildschirm für die nächste Seite.",
+  "dhardware": "Hardware",
+  "dfull": "Alles im Vollbild ansehen",
+  "aclaude": "Welche Sitzungen und Subagents woran arbeiten, wie viel von deinem Abo verbraucht ist und wann Claude dich braucht.",
+  "agit": "Deine offenen Pull Requests und Merge Requests mit ihren Checks: was läuft, was fehlgeschlagen ist und was genehmigt ist.",
+  "ahardware": "Temperatur, Auslastung, Arbeitsspeicher und Netzwerk deines Computers."
  },
  "fr": {
   "title": "Phone Dashboard pour votre ordinateur",
@@ -157,7 +200,15 @@ footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline
   "code": "Code source et aide",
   "sums": "Sommes de contrôle",
   "privacy": "Confidentialité",
-  "note": "Un projet personnel non officiel, gratuit et open source."
+  "note": "Un projet personnel non officiel, gratuit et open source.",
+  "djump": "Voir un exemple",
+  "dtitle": "Ce que l’écran affiche",
+  "dnote": "Cet exemple est animé, avec des données fictives. Touchez l’écran ou cliquez dessus pour passer à la page suivante.",
+  "dhardware": "Matériel",
+  "dfull": "Tout voir en plein écran",
+  "aclaude": "Quelles sessions et quels sous-agents travaillent sur quoi, quelle part de votre abonnement est utilisée et quand Claude a besoin de vous.",
+  "agit": "Vos pull requests et merge requests ouvertes avec leurs checks : ce qui est en cours, ce qui a échoué et ce qui est approuvé.",
+  "ahardware": "Température, charge, mémoire et réseau de votre ordinateur."
  },
  "es": {
   "title": "Phone Dashboard para tu ordenador",
@@ -183,7 +234,15 @@ footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline
   "code": "Código fuente y ayuda",
   "sums": "Sumas de comprobación",
   "privacy": "Privacidad",
-  "note": "Un proyecto personal no oficial, gratuito y de código abierto."
+  "note": "Un proyecto personal no oficial, gratuito y de código abierto.",
+  "djump": "Ver un ejemplo",
+  "dtitle": "Lo que muestra la pantalla",
+  "dnote": "Este ejemplo está en marcha, con datos inventados. Toca la pantalla o haz clic en ella para pasar de página.",
+  "dhardware": "Hardware",
+  "dfull": "Ver todo en pantalla completa",
+  "aclaude": "Qué sesiones y subagentes trabajan en qué, cuánto has usado de tu plan y cuándo te necesita Claude.",
+  "agit": "Tus pull requests y merge requests abiertas con sus checks: qué está en curso, qué ha fallado y qué está aprobado.",
+  "ahardware": "Temperatura, carga, memoria y red de tu ordenador."
  },
  "it": {
   "title": "Phone Dashboard per il tuo computer",
@@ -209,7 +268,15 @@ footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline
   "code": "Codice sorgente e aiuto",
   "sums": "Checksum",
   "privacy": "Privacy",
-  "note": "Un progetto amatoriale non ufficiale, gratuito e open source."
+  "note": "Un progetto amatoriale non ufficiale, gratuito e open source.",
+  "djump": "Mostra un esempio",
+  "dtitle": "Che cosa mostra lo schermo",
+  "dnote": "Questo esempio è animato, con dati inventati. Tocca lo schermo o fai clic per passare alla pagina successiva.",
+  "dhardware": "Hardware",
+  "dfull": "Mostra tutto a schermo intero",
+  "aclaude": "Quali sessioni e subagenti lavorano a cosa, quanto hai usato del tuo piano e quando Claude ha bisogno di te.",
+  "agit": "Le tue pull request e merge request aperte con i loro check: che cosa è in corso, che cosa è fallito e che cosa è approvato.",
+  "ahardware": "Temperatura, carico, memoria e rete del tuo computer."
  },
  "nb": {
   "title": "Phone Dashboard for datamaskinen",
@@ -235,7 +302,15 @@ footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline
   "code": "Kildekode og hjelp",
   "sums": "Kontrollsummer",
   "privacy": "Personvern",
-  "note": "Et uoffisielt hobbyprosjekt, gratis og med åpen kildekode."
+  "note": "Et uoffisielt hobbyprosjekt, gratis og med åpen kildekode.",
+  "djump": "Se et eksempel",
+  "dtitle": "Se hva skjermen viser",
+  "dnote": "Dette eksempelet kjører live, med oppdiktede data. Trykk eller klikk på skjermen for neste side.",
+  "dhardware": "Maskinvare",
+  "dfull": "Se alt i fullskjerm",
+  "aclaude": "Hvilke økter og subagenter som jobber med hva, hvor mye av abonnementet du har brukt, og når Claude trenger deg.",
+  "agit": "Dine åpne pull requests og merge requests med sjekkene deres: hva som kjører, hva som feilet, og hva som er godkjent.",
+  "ahardware": "Temperatur, belastning, minne og nettverk på datamaskinen."
  },
  "sv": {
   "title": "Phone Dashboard för din dator",
@@ -261,7 +336,15 @@ footer{color:var(--mut);font-size:15px}footer a{margin-right:16px;display:inline
   "code": "Källkod och hjälp",
   "sums": "Kontrollsummor",
   "privacy": "Integritet",
-  "note": "Ett inofficiellt hobbyprojekt, gratis och med öppen källkod."
+  "note": "Ett inofficiellt hobbyprojekt, gratis och med öppen källkod.",
+  "djump": "Visa ett exempel",
+  "dtitle": "Se vad skärmen visar",
+  "dnote": "Det här exemplet körs live, med påhittade data. Tryck eller klicka på skärmen för nästa sida.",
+  "dhardware": "Maskinvara",
+  "dfull": "Visa allt i helskärm",
+  "aclaude": "Vilka sessioner och subagenter som arbetar med vad, hur mycket av din plan du har använt och när Claude behöver dig.",
+  "agit": "Dina öppna pull requests och merge requests med deras kontroller: vad som körs, vad som misslyckades och vad som är godkänt.",
+  "ahardware": "Temperatur, belastning, minne och nätverk på din dator."
  }
 }
 </script>
@@ -276,6 +359,14 @@ const ua=navigator.userAgent,phone=/Android|iPhone|iPad/.test(ua)||/Macintosh/.t
 if(phone){$('phone').hidden=false;$('downloads').hidden=true}
 if(/Macintosh/.test(ua))$('downloads').prepend($('mac'))
 $('all').onclick=()=>{$('downloads').hidden=false;$('all').hidden=true}
+function about(show){$('about').textContent=T['a'+show]}
+about('claude');$('screen').title=T.dtitle
+const tabs=document.querySelectorAll('.tabs button')
+for(const b of tabs)b.onclick=()=>{
+  for(const o of tabs)o.setAttribute('aria-pressed',o===b)
+  about(b.dataset.show)
+  $('screen').contentWindow.location.replace('demo.html?show='+b.dataset.show) // replace: Back leaves the page
+}
 $('send').onclick=async()=>{
   const url='https://rdjv.github.io/phone-dashboard/'
   try{

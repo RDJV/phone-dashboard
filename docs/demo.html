@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- Made from web/display.html, web/lang and docs/demo.js. Do not edit; run: go test -run TestDemoPage . -update -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000"><title>Phone Dashboard: example with made-up data</title>
+<link rel="icon" href="logo.svg">
+<style>
+/* Old-fashioned CSS and JS on purpose: this has to run in the browser of an old phone. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:#e8ecea;font-family:Roboto,"Segoe UI",Helvetica,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:absolute;top:0;right:0;bottom:0;left:0}
+#app{position:absolute;top:8px;right:10px;bottom:8px;left:10px;-webkit-transition:opacity .18s;transition:opacity .18s}
+.t{position:absolute;overflow:hidden;white-space:nowrap;padding:0 6px}
+.l{overflow:hidden;text-overflow:ellipsis}
+.v{font-variant-numeric:tabular-nums}
+.big .v{font-weight:300;line-height:1.05;letter-spacing:-.02em}
+.big .v small{font-size:36%;margin-left:.15em;letter-spacing:0}
+.big canvas{display:block;width:100%}
+.h{display:flex;justify-content:space-between}
+.h .l{flex:1;min-width:0;padding-right:8px}
+.row .v,.li .v{font-weight:500}
+.b{border-radius:9px;overflow:hidden;margin-top:4px}.b i{display:block;height:100%;width:0;border-radius:9px;-webkit-transition:width .5s;transition:width .5s}
+.list{padding:0 8px}
+.li{position:relative;overflow:hidden}
+.li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-right:8px;font-weight:500}
+.li .s{overflow:hidden;text-overflow:ellipsis}
+.li.st{padding-left:1.35em}.li.ch{margin-left:1.35em}
+.dot{position:absolute;left:.1em;top:.42em;width:.62em;height:.62em;border-radius:50%}
+.work .dot,.ask .dot{-webkit-animation:p 1.6s ease-in-out infinite;animation:p 1.6s ease-in-out infinite}
+.done{opacity:.6}
+/* A long list scrolls. The line below it says how much more there is, and takes you there. */
+.box{position:relative;overflow:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}.box::-webkit-scrollbar{display:none}
+.more{cursor:pointer;line-height:1.3}
+.hid{display:none;cursor:pointer;margin-left:.6em;padding:0 .5em;line-height:1.25;-webkit-align-self:center;align-self:center;border:1px solid;border-radius:.5em}
+/* The bar at the top of every page when Claude is waiting for an answer. */
+#ask{display:none;position:absolute;top:0;right:0;left:0;padding:8px 14px 6px;white-space:nowrap;cursor:pointer}
+/* You can tap a line with an icon: it opens in that program on the computer. */
+.go{cursor:pointer}.li.app{padding-right:3.5em}
+.li .o{position:absolute;right:0;top:.3em;height:2.1em;width:3em;border-radius:.5em;border:1px solid;white-space:nowrap;text-align:center;line-height:2em}
+.o svg,.x svg{width:1.25em;height:1.25em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.o i{display:inline-block;width:.42em;height:.42em;margin-left:.3em;border:solid;border-width:2px 2px 0 0;vertical-align:middle;-webkit-transform:rotate(45deg);transform:rotate(45deg)}
+/* The button that hides a line. You can also hit it just outside its edge. */
+.li .x{position:absolute;right:0;top:.3em;height:2.1em;width:2.1em;border-radius:.5em;border:1px solid;text-align:center;line-height:1.9em;cursor:pointer}
+.x:before{content:'';position:absolute;top:-.4em;right:-.5em;bottom:-.6em;left:-.2em}.li.can{padding-right:2.6em}.li.app.can{padding-right:6em}.can .o{right:2.5em}
+#toast{display:none;position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:16px}#toast span{display:inline-block;padding:8px 18px;border-radius:20px}
+@-webkit-keyframes p{50%{opacity:.25}}@keyframes p{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.work .dot,.ask .dot{-webkit-animation:none;animation:none}}
+#dots{position:absolute;left:0;right:0;bottom:5px;text-align:center;height:8px;line-height:0}
+#dots i{display:inline-block;width:6px;height:6px;border-radius:3px;margin:0 4px;opacity:.35}#dots .on{width:18px;opacity:1}
+#msg{display:none;position:absolute;top:0;right:0;bottom:0;left:0;align-items:center;justify-content:center;text-align:center;font-size:20px;padding:20px}
+/* As a window on the computer: buttons that appear when you move the mouse. */
+#bar{display:none;position:absolute;top:0;right:0;opacity:0;transition:opacity .15s}#bar.on{opacity:1}#bar:has(:focus-visible){opacity:1}
+#bar button{width:34px;height:30px;border:0;background:none;color:inherit;cursor:pointer;padding:7px 9px;border-radius:7px}#bar svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#pin[aria-pressed=true] path:first-child{fill:currentColor}
+</style><style id="theme"></style></head><body>
+<div id="stage"><div id="ask" role="status"></div><div id="app"></div><div id="dots"></div><div id="msg"></div><div id="toast" role="status"><span></span></div></div>
+<div id="bar"><button id="pin"><svg viewBox="0 0 16 16"><path d="M5.5 1.5h5l-.7 5 2.2 2.5H4l2.2-2.5z"/><path d="M8 9v5.5"/></svg></button><button id="shut"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+<script>
+var TEXTS={"de":{" more":" weitere"," working":" aktiv","%s load":"%s-Auslastung","%s power":"%s-Leistung","%s temperature":"%s-Temperatur","1 hour":"1 Stunde","24 hours":"24 Stunden","5-hour limit":"5-Stunden-Limit","Approved":"Genehmigt","Back to top":"Nach oben","CPU load":"CPU-Auslastung","Checks of a pull request":"Checks eines Pull Requests","Clock":"Uhrzeit","Close":"Schließen","Connecting to computer…":"Verbindung zum Computer wird hergestellt…","Could not hide it":"Ausblenden nicht möglich","Could not open it":"Öffnen ist fehlgeschlagen","Done":"Fertig","Editing":"Bearbeitet","Everything is shown again":"Alles wird wieder angezeigt","Failed":"Fehlgeschlagen","Has a question for you":"Hat eine Frage an dich","Hidden until something happens":"Ausgeblendet, bis etwas passiert","Hide":"Ausblenden","Keep on top":"Immer im Vordergrund","Limits":"Limits","M":" Mio.","Main session":"Hauptsitzung","Merge requests":"Merge Requests","Mon":"Mo","No connection to the computer":"Keine Verbindung zum Computer","No metrics chosen for this screen yet":"Für diese Anzeige sind noch keine Messwerte ausgewählt","Opening on the computer in {n}…":"Wird auf dem Computer in {n} geöffnet…","Passed":"Bestanden","Pipeline of a merge request":"Pipeline eines Merge Requests","Pull requests":"Pull Requests","Reading":"Liest","Running":"Läuft","Running a command":"Führt einen Befehl aus","Searching the code":"Durchsucht den Code","Show again":"Wieder anzeigen","Skills":"Skills","Stop keeping on top":"Nicht mehr im Vordergrund halten","Thinking":"Denkt nach","Tokens by agent":"Tokens pro Agent","Waiting for a machine":"Wartet auf einen Rechner","Waiting for earlier jobs":"Wartet auf frühere Jobs","Waiting for you":"Wartet auf dich","Weekly limit":"Wochenlimit","Who is working on what":"Wer arbeitet woran","Writing a reply":"Schreibt eine Antwort","list":"Liste","resets ":"Reset ","today":"heute","{n} hidden":"{n} ausgeblendet","{n} open":"{n} offen"},"es":{" more":" más"," working":" trabajando","%s load":"Carga %s","%s power":"Potencia %s","%s temperature":"Temperatura %s","1 hour":"1 hora","24 hours":"24 horas","5-hour limit":"Límite de 5 horas","Approved":"Aprobada","Back to top":"Volver arriba","CPU load":"Carga CPU","Checks of a pull request":"Checks de una pull request","Clock":"Hora","Close":"Cerrar","Connecting to computer…":"Conectando con el ordenador…","Could not hide it":"No se pudo ocultar","Could not open it":"No se pudo abrir","Done":"Listo","Editing":"Edita","Everything is shown again":"Se vuelve a mostrar todo","Failed":"Fallido","Has a question for you":"Tiene una pregunta para ti","Hidden until something happens":"Oculto hasta que pase algo","Hide":"Ocultar","Keep on top":"Mantener siempre encima","Limits":"Límites","M":" M","Main session":"Sesión principal","Merge requests":"Merge requests","Mon":"lun","No connection to the computer":"Sin conexión con el ordenador","No metrics chosen for this screen yet":"Aún no hay métricas elegidas para esta pantalla","Opening on the computer in {n}…":"Abriendo en el ordenador en {n}…","Passed":"Superado","Pipeline of a merge request":"Pipeline de una merge request","Pull requests":"Pull requests","Reading":"Lee","Running":"En curso","Running a command":"Ejecuta un comando","Searching the code":"Busca en el código","Show again":"Volver a mostrar","Skills":"Skills","Stop keeping on top":"Dejar de mantener encima","Thinking":"Piensa","Tokens by agent":"Tokens por agente","Waiting for a machine":"Esperando una máquina","Waiting for earlier jobs":"Espera a jobs anteriores","Waiting for you":"Te espera","Weekly limit":"Límite semanal","Who is working on what":"Quién trabaja en qué","Writing a reply":"Escribe una respuesta","list":"lista","resets ":"se reinicia ","today":"hoy","{n} hidden":"{n} ocultas","{n} open":"{n} abiertas"},"fr":{" more":" de plus"," working":" au travail","%s load":"Charge %s","%s power":"Puissance %s","%s temperature":"Température %s","1 hour":"1 heure","24 hours":"24 heures","5-hour limit":"Limite de 5 heures","Approved":"Approuvée","Back to top":"Revenir en haut","CPU load":"Charge CPU","Checks of a pull request":"Checks d’une pull request","Clock":"Heure","Close":"Fermer","Connecting to computer…":"Connexion à l’ordinateur…","Could not hide it":"Impossible de masquer","Could not open it":"Ouverture impossible","Done":"Terminé","Editing":"Modifie","Everything is shown again":"Tout est de nouveau affiché","Failed":"Échec","Has a question for you":"A une question pour vous","Hidden until something happens":"Masqué jusqu’à la prochaine activité","Hide":"Masquer","Keep on top":"Garder au premier plan","Limits":"Limites","M":" M","Main session":"Session principale","Merge requests":"Merge requests","Mon":"lun","No connection to the computer":"Pas de connexion avec l’ordinateur","No metrics chosen for this screen yet":"Aucune mesure choisie pour cet écran","Opening on the computer in {n}…":"Ouverture sur l’ordinateur dans {n}…","Passed":"Réussi","Pipeline of a merge request":"Pipeline d’une merge request","Pull requests":"Pull requests","Reading":"Lit","Running":"En cours","Running a command":"Exécute une commande","Searching the code":"Cherche dans le code","Show again":"Afficher à nouveau","Skills":"Skills","Stop keeping on top":"Ne plus garder au premier plan","Thinking":"Réfléchit","Tokens by agent":"Tokens par agent","Waiting for a machine":"En attente d’une machine","Waiting for earlier jobs":"Attend des jobs précédents","Waiting for you":"Vous attend","Weekly limit":"Limite hebdomadaire","Who is working on what":"Qui travaille sur quoi","Writing a reply":"Rédige une réponse","list":"liste","resets ":"réinit. ","today":"aujourd’hui","{n} hidden":"{n} masquées","{n} open":"{n} ouvertes"},"it":{" more":" altri"," working":" al lavoro","%s load":"Carico %s","%s power":"Potenza %s","%s temperature":"Temperatura %s","1 hour":"1 ora","24 hours":"24 ore","5-hour limit":"Limite di 5 ore","Approved":"Approvata","Back to top":"Torna all’inizio","CPU load":"Carico CPU","Checks of a pull request":"Check di una pull request","Clock":"Ora","Close":"Chiudi","Connecting to computer…":"Connessione al computer…","Could not hide it":"Impossibile nascondere","Could not open it":"Impossibile aprire","Done":"Finito","Editing":"Modifica","Everything is shown again":"È di nuovo tutto visibile","Failed":"Non riuscito","Has a question for you":"Ha una domanda per te","Hidden until something happens":"Nascosto finché non succede qualcosa","Hide":"Nascondi","Keep on top":"Tieni in primo piano","Limits":"Limiti","M":" Mln","Main session":"Sessione principale","Merge requests":"Merge request","Mon":"lun","No connection to the computer":"Nessuna connessione con il computer","No metrics chosen for this screen yet":"Nessuna metrica scelta per questo schermo","Opening on the computer in {n}…":"Apertura sul computer in {n}…","Passed":"Superato","Pipeline of a merge request":"Pipeline di una merge request","Pull requests":"Pull request","Reading":"Legge","Running":"In corso","Running a command":"Esegue un comando","Searching the code":"Cerca nel codice","Show again":"Mostra di nuovo","Skills":"Skill","Stop keeping on top":"Non tenere più in primo piano","Thinking":"Sta pensando","Tokens by agent":"Token per agente","Waiting for a machine":"In attesa di una macchina","Waiting for earlier jobs":"In attesa dei job precedenti","Waiting for you":"In attesa di te","Weekly limit":"Limite settimanale","Who is working on what":"Chi lavora a cosa","Writing a reply":"Scrive una risposta","list":"elenco","resets ":"reset ","today":"oggi","{n} hidden":"{n} nascoste","{n} open":"{n} aperte"},"nb":{" more":" til"," working":" i arbeid","%s load":"%s-belastning","%s power":"%s-effekt","%s temperature":"%s-temperatur","1 hour":"1 time","24 hours":"24 timer","5-hour limit":"5-timersgrense","Approved":"Godkjent","Back to top":"Til toppen","CPU load":"CPU-belastning","Checks of a pull request":"Sjekker for en pull request","Clock":"Klokke","Close":"Lukk","Connecting to computer…":"Kobler til datamaskinen…","Could not hide it":"Kunne ikke skjule","Could not open it":"Kunne ikke åpne","Done":"Ferdig","Editing":"Redigerer","Everything is shown again":"Alt vises igjen","Failed":"Mislyktes","Has a question for you":"Har et spørsmål til deg","Hidden until something happens":"Skjult til noe skjer","Hide":"Skjul","Keep on top":"Hold alltid øverst","Limits":"Grenser","M":" mill.","Main session":"Hovedøkt","Merge requests":"Merge requests","Mon":"man","No connection to the computer":"Ingen forbindelse med datamaskinen","No metrics chosen for this screen yet":"Ingen målinger er valgt for denne skjermen ennå","Opening on the computer in {n}…":"Åpnes på datamaskinen i {n}…","Passed":"Bestått","Pipeline of a merge request":"Pipeline for en merge request","Pull requests":"Pull requests","Reading":"Leser","Running":"Kjører","Running a command":"Kjører en kommando","Searching the code":"Søker i koden","Show again":"Vis igjen","Skills":"Skills","Stop keeping on top":"Ikke hold øverst lenger","Thinking":"Tenker","Tokens by agent":"Tokens per agent","Waiting for a machine":"Venter på en maskin","Waiting for earlier jobs":"Venter på tidligere jobber","Waiting for you":"Venter på deg","Weekly limit":"Ukesgrense","Who is working on what":"Hvem jobber med hva","Writing a reply":"Skriver et svar","list":"liste","resets ":"nullstilles ","today":"i dag","{n} hidden":"{n} skjult","{n} open":"{n} åpne"},"nl":{" more":" meer"," working":" bezig","%s load":"%s belasting","%s power":"%s vermogen","%s temperature":"%s temperatuur","1 hour":"1 uur","24 hours":"24 uur","5-hour limit":"5-uurslimiet","Approved":"Goedgekeurd","Back to top":"Terug naar boven","CPU load":"CPU belasting","Checks of a pull request":"Checks van een pull request","Clock":"Klok","Close":"Sluiten","Connecting to computer…":"Verbinden met computer…","Could not hide it":"Verbergen lukt niet","Could not open it":"Openen is niet gelukt","Done":"Klaar","Editing":"Bewerkt","Everything is shown again":"Alles staat er weer","Failed":"Mislukt","Has a question for you":"Heeft een vraag voor je","Hidden until something happens":"Verborgen tot er iets gebeurt","Hide":"Verberg","Keep on top":"Altijd bovenop houden","Limits":"Limieten","M":" mln","Main session":"Hoofdsessie","Merge requests":"Merge requests","Mon":"ma","No connection to the computer":"Geen verbinding met de computer","No metrics chosen for this screen yet":"Nog geen metrics gekozen voor dit scherm","Opening on the computer in {n}…":"Wordt op de computer geopend in {n}…","Passed":"Geslaagd","Pipeline of a merge request":"Pipeline van een merge request","Pull requests":"Pull requests","Reading":"Leest","Running":"Bezig","Running a command":"Voert een opdracht uit","Searching the code":"Zoekt in de code","Show again":"Weer tonen","Skills":"Skills","Stop keeping on top":"Niet meer altijd bovenop","Thinking":"Denkt na","Tokens by agent":"Tokens per agent","Waiting for a machine":"Wacht op een machine","Waiting for earlier jobs":"Wacht op eerdere jobs","Waiting for you":"Wacht op jou","Weekly limit":"Weeklimiet","Who is working on what":"Wie werkt waaraan","Writing a reply":"Schrijft een antwoord","list":"lijst","resets ":"reset ","today":"vandaag","{n} hidden":"{n} verborgen","{n} open":"{n} open"},"sv":{" more":" till"," working":" i arbete","%s load":"%s-belastning","%s power":"%s-effekt","%s temperature":"%s-temperatur","1 hour":"1 timme","24 hours":"24 timmar","5-hour limit":"5-timmarsgräns","Approved":"Godkänd i granskning","Back to top":"Till toppen","CPU load":"CPU-belastning","Checks of a pull request":"Kontroller för en pull request","Clock":"Klocka","Close":"Stäng","Connecting to computer…":"Ansluter till datorn…","Could not hide it":"Det gick inte att gömma","Could not open it":"Det gick inte att öppna","Done":"Klar","Editing":"Redigerar","Everything is shown again":"Allt visas igen","Failed":"Misslyckades","Has a question for you":"Har en fråga till dig","Hidden until something happens":"Gömd tills något händer","Hide":"Göm","Keep on top":"Håll alltid överst","Limits":"Gränser","M":" mn","Main session":"Huvudsession","Merge requests":"Merge requests","Mon":"mån","No connection to the computer":"Ingen anslutning till datorn","No metrics chosen for this screen yet":"Inga mätvärden valda för den här skärmen än","Opening on the computer in {n}…":"Öppnas på datorn i {n}…","Passed":"Godkänd","Pipeline of a merge request":"Pipeline för en merge request","Pull requests":"Pull requests","Reading":"Läser","Running":"Körs","Running a command":"Kör ett kommando","Searching the code":"Söker i koden","Show again":"Visa igen","Skills":"Skills","Stop keeping on top":"Sluta hålla överst","Thinking":"Tänker","Tokens by agent":"Tokens per agent","Waiting for a machine":"Väntar på en maskin","Waiting for earlier jobs":"Väntar på tidigare jobb","Waiting for you":"Väntar på dig","Weekly limit":"Veckogräns","Who is working on what":"Vem arbetar med vad","Writing a reply":"Skriver ett svar","list":"lista","resets ":"återställs ","today":"i dag","{n} hidden":"{n} gömda","{n} open":"{n} öppna"}};
+/* The example on the download page: made-up data for the real phone screen, web/display.html. demo_test.go puts the two
+together in demo.html. Nothing leaves the page: this takes the place of the connection to the computer.
+?show=claude, git or hardware limits it to those metrics. The story takes a minute and then starts again. */
+(function(){
+var ROUND=60,began=Date.now(),hidden={},round=0;
+var show=(/[?&]show=(\w+)/.exec(location.search)||[])[1];
+var lang=(navigator.languages||[navigator.language||'']).map(function(l){return l.slice(0,2).toLowerCase().replace(/^n[on]$/,'nb')})
+ .filter(function(l){return l==='en'||TEXTS[l]})[0]||'en';
+function tr(e){return TEXTS[lang]&&TEXTS[lang][e]||e}
+function dec(s){return lang==='en'?s:s.replace('.',',')}
+function tokens(n){return n>=999500?dec((n/1e6).toFixed(1))+tr('M'):Math.round(n/1e3)+'k'}
+function wave(s,period,size){return size*Math.sin(2*Math.PI*s/period)}
+function two(n){return (n<10?'0':'')+n}
+function join(a,b){return a+' \u00b7 '+b}
+function list(id,label,text,rows){return {id:id,label:label,kind:'list',text:text,rows:rows}}
+
+/* Claude Code. Line k can be hidden; a line with a session in it can be opened. */
+function session(k,name,project,act,n,st,app){return {k:k,n:name,s:join(project,act),v:tokens(n),st:st,id:k,a:app}}
+function agent(k,parent,name,task,act,n,st){return {k:k,n:name,s:join(task,act),v:tokens(n),st:st,c:true,id:parent,a:'vscode'}}
+function step(s,all){return all[Math.floor(s/5)%all.length]}
+function sessions(s,now){
+ var asks=s>=8&&s<26,tested=s>=38,rows=[],out=[],gone=0,off=false,i,
+  shop=[
+   session('shop','Add search to the web shop','web-shop',step(s,[tr('Editing')+' search.ts',tr('Thinking'),tr('Reading')+' routes.ts']),184e3+s*900,'work','vscode'),
+   agent('review','shop','reviewer','Review search API',step(s,[tr('Reading')+' routes.ts',tr('Searching the code')]),46e3+s*300,'work'),
+   agent('tests','shop','test-writer','Write search tests',tested?tr('Done'):tr('Running a command'),31e3+Math.min(s,38)*250,tested?'done':'work')],
+  docs=session('docs','Update the user guide','docs-site',asks?tr('Has a question for you'):s<44?tr('Writing a reply'):tr('Waiting for you'),58e3+s*120,asks?'ask':s<44?'work':'wait','claude'),
+  bill=session('bill','Fix slow invoice export','billing-api',step(s,[tr('Running a command'),tr('Editing')+' export.go']),97e3+s*600,'work','vscode');
+ if(asks)docs.t=now-s*1000;
+ rows=asks?[docs].concat(shop,bill):shop.concat(bill,docs);
+ for(i=0;i<rows.length;i++){ /* a session takes its subagents along */
+  if(!rows[i].c)off=hidden[rows[i].k];
+  if(off||hidden[rows[i].k]){if(!off||!rows[i].c)gone++;continue}
+  out.push(rows[i]);
+ }
+ var t=list('sessions',tr('Who is working on what'),(5-(asks||s>=44?1:0)-(tested?1:0))+tr(' working'),out);
+ t.hidden=gone;return t;
+}
+function bars(all){return all.map(function(r){return {n:r[0],s:r[1],v:r[2],p:r[3]}})}
+function claude(s,now){
+ return [
+  sessions(s,now),
+  list('limits',tr('Limits'),'',bars([[tr('5-hour limit'),tr('resets ')+'16:00',Math.round(42+s/20)+'%',.42+s/2000],[tr('Weekly limit'),tr('resets ')+tr('Mon')+' 09:00','27%',.27]])),
+  list('agents',tr('Tokens by agent'),tr('today'),bars([[tr('Main session'),'Opus 5.6',tokens(12e5),1],['reviewer','Sonnet 5.6 \u00b7 6\u00d7',tokens(42e4),.35],['test-writer','Sonnet 5.6 \u00b7 4\u00d7',tokens(265e3),.22],['Explore','Haiku 5.5 \u00b7 9\u00d7',tokens(118e3),.1]])),
+  list('skills',tr('Skills'),tr('today'),bars([['code-review','212k tokens','7\u00d7',1],['run','96k tokens','5\u00d7',.71],['simplify','64k tokens','3\u00d7',.43]]))];
+}
+
+/* Pull requests. A job is [name, second it starts, second it is done, how long it took, what it waits for]. */
+var ORDER={fail:0,work:1,idle:2,ok:3,done:4};
+function checks(s,app,pr,jobs){
+ var done=0,rows=jobs.map(function(j){
+  var st=s>=j[2]?'ok':s>=j[1]?'work':'idle',r={n:j[0],st:st,c:true,id:pr.id,a:app};
+  if(st==='ok'){done++;r.v=j[3]}else if(st==='work'){r.s=tr('Running');r.v=Math.floor((s-j[1])/12)+' min'}else r.s=j[4];
+  return r;
+ });
+ rows.sort(function(a,b){return ORDER[a.st]-ORDER[b.st]});
+ var busy=done<jobs.length;
+ pr.st=busy?'work':'ok';pr.s=join(pr.s,busy?tr('Running'):tr('Passed'));
+ if(busy){pr.v=done+'/'+jobs.length;pr.p=done/jobs.length}else if(s>=48)pr.g=tr('Approved');
+ return [pr].concat(rows);
+}
+function pull(app,id,title,ref,st,status,good){var r={n:title,s:status?join(ref,status):ref,st:st,id:id,a:app};if(good)r.g=tr('Approved');return r}
+function git(s){
+ var wait=tr('Waiting for a machine'),early=tr('Waiting for earlier jobs'),open=tr('{n} open').replace('{n}',3),
+  gh=checks(s,'github',pull('github','pr1','Add search to the web shop','web-shop#128'),[['lint',0,4,'0:21',wait],['build',0,10,'0:48',wait],['unit tests',2,22,'1:34',wait],['browser tests',12,40,'3:07',wait]]),
+  gl=checks(s,'gitlab',pull('gitlab','mr1','Resize photos on upload','photo-album!84'),[['build',0,6,'0:39',early],['test',6,26,'2:12',early],['deploy preview',26,42,'0:55',early]]);
+ return [
+  list('prs',tr('Pull requests'),open,[pull('github','pr2','Fix slow invoice export','billing-api#57','fail',tr('Failed')+': unit tests'),gh[0],pull('github','pr3','Update the user guide','docs-site#31','ok',tr('Passed'),true)]),
+  list('checks',tr('Checks of a pull request'),'',gh),
+  list('mrs',tr('Merge requests'),open,[gl[0],pull('gitlab','mr2','Speed up the nightly import','data-import!19','ok',tr('Passed'),true),pull('gitlab','mr3','Move settings to one file','data-import!21','ok',tr('Passed'))]),
+  list('pipeline',tr('Pipeline of a merge request'),'',gl)];
+}
+
+function temp(x){return 63+wave(x,1500,5)+wave(x,190,1.5)}
+function cpu(x){return 38+wave(x,1300,14)+wave(x,230,8)+wave(x,31,4)}
+/* The chart of the last hour, with a point for every half minute. */
+function hour(f,x){
+ var p=[],i;for(i=119;i>=0;i--)p.push(f(x-i*30));
+ return {p:p,lo:Math.min.apply(null,p),hi:Math.max.apply(null,p),m:60};
+}
+function hardware(x){
+ function tile(id,label,unit,value,max,big){return {id:id,label:label,unit:unit,value:value,max:max,big:big}}
+ var d=new Date(),gpu=tile('temp',tr('%s temperature').replace('%s','GPU'),'\u00b0C',temp(x),100,true),load=tile('cpu',tr('CPU load'),'%',cpu(x),100,true);
+ gpu.warn=80;gpu.hot=88;gpu.g=hour(temp,x);load.g=hour(cpu,x);
+ return [gpu,load,
+  tile('load',tr('%s load').replace('%s','GPU'),'%',72+wave(x,23,14),100),
+  tile('ram','RAM','GB',19+wave(x,90,1.5),32),
+  tile('power',tr('%s power').replace('%s','GPU'),'W',214+wave(x,23,30),320),
+  tile('down','Download','MB/s',6+wave(x,13,5)),
+  {id:'clock',label:tr('Clock'),unit:'',text:two(d.getHours())+':'+two(d.getMinutes())}];
+}
+
+function stats(){
+ var now=Date.now(),x=(now-began)/1000,s=x%ROUND,n=Math.floor(x/ROUND),t=[];
+ if(n!==round){round=n;hidden={}}
+ if(!show||show==='hardware')t=t.concat(hardware(x));
+ if(!show||show==='claude')t=t.concat(claude(s,now));
+ if(!show||show==='git')t=t.concat(git(s));
+ return JSON.stringify({tiles:t,rotate:10,lang:lang});
+}
+/* What the screen asks the computer: the data, and to open or hide a line. */
+window.XMLHttpRequest=function(){
+ var x=this,url='';
+ x.open=function(m,u){url=u};
+ x.setRequestHeader=function(){};
+ x.send=function(){
+  setTimeout(function(){
+   var hide=/^\/hide\/(\w+)/.exec(url);
+   if(hide)hidden[hide[1]]=1;
+   if(url==='/show')hidden={};
+   x.status=204;
+   if(url.indexOf('/stats/')===0){x.status=200;x.responseText=stats()}
+   if(x.onload)x.onload();
+   if(x.onloadend)x.onloadend();
+  },0);
+ };
+};
+})();
+</script>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+var app=$('app'),dots=$('dots'),msg=$('msg'),id=location.pathname.split('/').pop(),top=window.parent===window;
+/* With ?window this screen is on the computer itself; host is the app's own window. The Android app sends ?venster, see MainActivity.java. */
+var pane=/[?&](?:window|venster)(=(\w+))?/.exec(location.search),form=pane&&pane[2],zoom=1,host=pane&&window.chrome&&window.chrome.webview;
+var tiles=[],els=[],pages=[],page=0,rotate=0,flipped=Date.now(),hist={},sig='',tkey='',col={base:'#5fe0b0'},last=0,start=Date.now(),empty=false,held=0;
+/* Lists: where each one is scrolled to, the finger on the screen, and the lines that were just hidden. */
+var scrolls={},down=0,touched=0,away={};
+/* Translations: English text -> text, per language. The server fills this in from web/lang. */
+var T=TEXTS,L=(navigator.language||'').toLowerCase().substr(0,2);
+if(L==='no'||L==='nn')L='nb';if(!T[L])L='en';
+function tr(e){return T[L]&&T[L][e]||e}
+/* Signs of our own, no brand logos: code for VS Code, a speech bubble for the Claude app, two branches for a pull request, and two that come together for a merge request. */
+var APPS={vscode:'VS Code',claude:'Claude',github:'GitHub',gitlab:'GitLab'},
+ HIDE='<svg viewBox="0 0 24 24"><path d="M4 4l16 16M10 5.3A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.7 3.6M6.4 7A17 17 0 0 0 2.5 12S6 19 12 19a9 9 0 0 0 4.2-1"/></svg>',
+ ICONS={vscode:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',claude:'<path d="M4 4h16v12h-9l-5 4v-4H4z"/>',github:'<path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3M14 3l-3 3 3 3"/><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>',gitlab:'<path d="M6 8.5v7M6 8.5c0 4 4 5.5 9.5 5.5"/><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="14" r="2.5"/>'};
+function has(v){return v!==null&&v!==undefined}
+function mk(c,p,tag){var e=document.createElement(tag||'div');if(c)e.className=c;p.appendChild(e);return e}
+function txt(e,s){if(e.textContent!==s)e.textContent=s}
+function dec(s){return L==='en'?s:s.replace('.',',')}
+function parts(t){
+ var v=t.value,u=t.unit;
+ if(t.text)return [t.text,''];
+ if(!has(v))return ['\u2013',''];
+ if(u==='tokens')return v>=999500?[dec((v/1e6).toFixed(1)),tr('M').replace(/^ /,'')]:v>=1000?[Math.round(v/1e3)+'k','']:[String(v),''];
+ if(u==='MB/s'||(u==='GB'&&v<100))v=dec(v.toFixed(1));else v=String(Math.round(v));
+ return [v+(u==='GB'&&has(t.max)?' / '+Math.round(t.max):''),u];
+}
+function name(t){return t.label+(t.note?' \u00b7 '+t.note:'')}
+function lvl(t){return has(t.value)&&t.hot?(t.value>=t.hot?' hot':t.value>=t.warn?' warm':''):''}
+function px(e,z){var s=e.style;s.left=z[0]+'px';s.top=z[1]+'px';s.width=z[2]+'px';s.height=z[3]+'px'}
+
+/* No CSS variables: a very old browser does not know those. */
+function rgb(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]}
+function alpha(h,a){return 'rgba('+rgb(h).join(',')+','+a+')'}
+function theme(c){
+ var k,ok=/^#[0-9a-f]{6}$/i;if(!c)return;
+ for(k in {base:1,sub:1,text:1,background:1})if(!ok.test(c[k]))return;
+ k=c.base+c.sub+c.text+c.background;if(k===tkey)return;tkey=k;col=c;
+ var b=rgb(c.background),t=rgb(c.text),light=(b[0]*.299+b[1]*.587+b[2]*.114)>140,i,m=[],g=[];
+ for(i=0;i<3;i++){m[i]=Math.round(b[i]*.86+t[i]*.14);g[i]=Math.round(b[i]*.9+t[i]*.1)}
+ var warn=light?'#a65300':'#ffc04d',hot=light?'#c62020':'#ff6257',good=light?'#1f8a3b':'#3ddc6a',busy=light?'#a88200':'#ffdc3c',w=rgb(warn),a=[];
+ for(i=0;i<3;i++)a[i]=Math.round(b[i]*.84+w[i]*.16);
+ $('theme').textContent='html,body,#msg{background:'+c.background+'}body{color:'+c.text+'}.l,.li .s,.tt{color:'+c.sub+'}.big .v,.sum{color:'+c.base+'}.row .v,.li .v{color:'+c.text+'}.b{background:rgb('+m+')}.b i,.dot,#dots i{background:'+c.base+'}'+
+  '.line{border-top:1px solid rgb('+g+')}.edge{border-left:1px solid rgb('+g+')}.wait .dot,.ask .dot{background:'+warn+'}.ask .s{color:'+warn+'}#ask{background:rgb('+a+');border-bottom:2px solid '+warn+'}.done .dot,.idle .dot{background:'+c.sub+'}.fail .dot{background:'+hot+'}.ci.ok .dot{background:'+good+'}.ci.work .dot{background:'+busy+'}.fail .s{color:'+hot+'}.li .s b{color:'+good+'}'+
+  '.li .o,.li .x{color:'+c.sub+';border-color:rgb('+m+');background:rgb('+g+')}#bar{background:rgb('+m+');color:'+c.text+';border-radius:0 0 0 9px}#bar button:hover,#bar button:focus-visible{background:rgb('+g+');outline:1px solid '+c.sub+'}.go:active{background:rgb('+g+')}.li .x:hover,.li .x:active{color:'+c.text+'}#toast span{background:'+c.base+';color:'+c.background+'}.hid{color:'+c.sub+';border-color:rgb('+m+');background:rgb('+g+')}'+
+  '.t .v.warm,#msg{color:'+warn+'}.t .v.hot{color:'+hot+'}.b i.warm{background:'+warn+'}.b i.hot{background:'+hot+'}';
+ document.querySelector('meta[name=theme-color]').setAttribute('content',c.background);
+ if(host)host.postMessage('color:'+c.background);
+ for(i=0;i<tiles.length;i++)if(els[i]&&els[i].c)draw(els[i].c,tiles[i]);
+}
+
+/* Divides n lists over an area; with an odd number the last one gets the full width. */
+function grid(idx,a,cols){
+ var c=Math.min(cols,idx.length),r=Math.ceil(idx.length/c),out=[],i,x,y;
+ for(i=0;i<idx.length;i++){x=i%c;y=Math.floor(i/c);
+  var w=a[2]/c;if(i===idx.length-1&&x===0)w=a[2];
+  out.push({i:idx[i],a:[a[0]+x*a[2]/c,a[1]+y*(a[3]/r)+(y?6:0),w,a[3]/r-(y?6:0)],edge:x>0,line:y>0})}
+ return out;
+}
+/* A tablet shows everything together; on a phone, metrics and lists get pages of their own. */
+function plan(W,H){
+ var land=W>H,tab=Math.min(W,H)>=540,m=[],l=[],i,p=[];
+ for(i=0;i<tiles.length;i++)(tiles[i].kind==='list'?l:m).push(i);
+ function lists(a,cols,cap,withM,ma){
+  var q=[],k;
+  function flush(){if(q.length)p.push({m:withM?m:[],ma:ma,l:grid(q,a,cols)});q=[]}
+  for(k=0;k<l.length;k++){
+   if(tiles[l[k]].big){flush();q=[l[k]];flush();continue}
+   q.push(l[k]);if(q.length===cap)flush();
+  }
+  flush();
+ }
+ var full=[0,0,W,H];
+ if(!l.length||!m.length||!tab){
+  if(m.length)p.push({m:m,ma:full,l:[]});
+  if(tab)lists(full,W>=700?2:1,W>=700?4:2,false);
+  else if(land)lists(full,W>=520?2:1,W>=520?2:1,false);
+  else lists(full,1,H>=460?2:1,false);
+ }else if(land){var mw=Math.round(W*.38);lists([mw+16,0,W-mw-16,H],W-mw>=760?2:1,W-mw>=760?4:2,true,[0,0,mw,H])}
+ else{var mh=Math.round(H*.4);lists([0,mh+14,W,H-mh-14],W>=700?2:1,W>=700?4:2,true,[0,0,W,mh])}
+ return p;
+}
+
+function metrics(idx,a){
+ var W=a[2],H=a[3],land=W>H,big=[],row=[],i,t,e,area=a,rarea=a;
+ for(i=0;i<idx.length;i++)(tiles[idx[i]].big?big:row).push(idx[i]);
+ if(big.length&&row.length){
+  if(land){var bw=Math.round(W*(big.length>2?.55:.42));area=[a[0],a[1],bw,H];rarea=[a[0]+bw+10,a[1],W-bw-10,H]}
+  else{var rh=Math.min(H*.6,Math.ceil(row.length/(row.length>8?2:1))*54),bh=H-rh-8;area=[a[0],a[1],W,bh];rarea=[a[0],a[1]+bh+8,W,rh]}
+ }
+ if(big.length){
+  var best=null,c;
+  for(c=1;c<=big.length;c++){var r=Math.ceil(big.length/c),cw=area[2]/c,ch=area[3]/r,fs=Math.min(ch*.5,cw*.36);if(!best||fs>best.f)best={c:c,w:cw,h:ch,f:fs}}
+  for(i=0;i<big.length;i++){
+   t=tiles[big[i]];e=mk('t big',app);px(e,[area[0]+(i%best.c)*best.w,area[1]+Math.floor(i/best.c)*best.h,best.w,best.h]);
+   var f=Math.min(best.f,150),lf=Math.max(12,Math.min(19,f*.2)),p=parts(t),n=p[0].length;
+   f=Math.min(f,(best.w-14)/(n*.55+(p[1]?p[1].length*.24+.1:0)));
+   var gh=Math.max(0,Math.min(90,best.h-lf*1.3-f*1.05-14)),pad=(best.h-lf*1.3-f*1.05-gh)/2;
+   e.style.paddingTop=Math.max(0,pad)+'px';
+   var l=mk('l',e);l.style.fontSize=lf+'px';l.style.lineHeight='1.3';l.textContent=name(t);
+   var v=mk('v',e);v.style.fontSize=f+'px';
+   var cv=null;if(gh>=14&&!t.text){cv=mk('',e,'canvas');cv.style.height=gh+'px'}
+   els[big[i]]={v:v,c:cv};
+  }
+ }
+ if(row.length){
+  var cols=(rarea[2]>300&&rarea[3]/row.length<34)||(rarea[2]>560)?2:1,per=Math.ceil(row.length/cols),h=Math.min(rarea[3]/per,60),w=rarea[2]/cols,top=rarea[1]+(rarea[3]-h*per)/2,fz=Math.max(10,Math.min(18,h*.38));
+  for(i=0;i<row.length;i++){
+   t=tiles[row[i]];e=mk('t row',app);px(e,[rarea[0]+Math.floor(i/per)*w,top+(i%per)*h,w,h]);e.style.fontSize=fz+'px';
+   var hd=mk('h',e);mk('l',hd).textContent=name(t);var vv=mk('v',hd),b=null;
+   if(has(t.max)&&h>=20){var bb=mk('b',e);bb.style.height=Math.max(3,Math.round(h*.13))+'px';b=mk('',bb,'i')}
+   els[row[i]]={v:vv,b:b};
+  }
+ }
+}
+function list(z){
+ var t=tiles[z.i],e=mk('t list'+(z.edge?' edge':'')+(z.line?' line':''),app);px(e,z.a);
+ var f=Math.max(13,Math.min(20,Math.min(z.a[2]*.044,z.a[3]*.06)));e.style.fontSize=f+'px';if(z.edge)e.style.paddingLeft='14px';
+ if(z.line)e.style.paddingTop='8px';
+ var h=mk('h',e);h.style.lineHeight='1.4';h.style.marginBottom=f*.35+'px';mk('l',h).textContent=t.label;
+ var o=els[z.i]={sum:mk('sum',h),hid:mk('hid',h),box:mk('box',e),more:mk('l more',e),h:z.a[3]-f*1.75-(z.line?8:0),f:f,k:'',y:[]};
+ o.hid.setAttribute('role','button');o.hid.setAttribute('data-all',1);
+ o.box.onscroll=function(){var y=o.box.scrollTop;if(touched&&y!==scrolls[t.id])touched=Date.now();scrolls[t.id]=y;more(o)}; /* it can go on after the finger is gone */
+ o.more.onclick=function(ev){ev.stopPropagation();if(Date.now()-swiped<500||pulled)return;touched=Date.now();o.box.scrollTop=o.next};
+}
+/* A line in a list. */
+function line(box,r,h){
+ var n,d=mk('li'+(r.st?' st '+r.st:'')+(r.c?' ch':'')+(r.a==='github'||r.a==='gitlab'?' ci':''),box);d.style.height=h+'px';d.style.lineHeight='1.35';
+ if(r.st)mk('dot',d);
+ if(r.k){
+  d.className+=' can';d.setAttribute('data-h',r.k);d.setAttribute('data-st',r.st);
+  n=mk('x',d);n.title=tr('Hide');n.setAttribute('aria-label',n.title);n.setAttribute('role','button');n.setAttribute('data-x',1);n.innerHTML=HIDE;
+ }
+ if(r.id&&APPS[r.a]){
+  d.className+=' go'+(r.c?'':' app');d.setAttribute('data-s',r.id);d.setAttribute('data-a',r.a);
+  if(!r.c){n=mk('o',d);n.title=APPS[r.a];n.setAttribute('role','img');n.setAttribute('aria-label',APPS[r.a]);n.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[r.a]+'</svg>';mk('',n,'i')}
+ }
+ var x=mk('h',d);mk('n',x).textContent=r.n;mk('v',x).textContent=r.v||'';
+ if(r.s||r.g){n=mk('s',d);n.style.fontSize='88%';if(r.g)mk('',n,'b').textContent=r.g;n.appendChild(document.createTextNode((r.g&&r.s?' \u00b7 ':'')+(r.s||'')))}
+ if(has(r.p)){var b=mk('b',d);b.style.height='4px';mk('',b,'i').style.width=Math.max(1,r.p*100)+'%'}
+}
+/* Counts the lines below what is visible, and remembers where the next part starts. */
+function more(o){
+ var i,n=0,b=o.box.scrollTop+o.box.clientHeight+4;o.next=0;
+ for(i=0;i<o.y.length;i++)if(o.y[i]>b){if(!n)o.next=i?o.y[i-1]:0;n++}
+ txt(o.more,n?'+'+n+tr(' more'):tr('Back to top'));
+}
+/* When Claude waits for an answer, that is at the top of every page until the answer is there or you tap it. */
+var gone={},asked='',askH=0;
+function need(){
+ var i,j,r,h,k,q=[],e=$('ask');
+ for(i=0;i<tiles.length;i++)for(j=0;j<(tiles[i].rows||[]).length;j++){r=tiles[i].rows[j];if(r.st==='ask'&&!gone[key(r)]&&!just(r))q.push(r)}
+ k=JSON.stringify(q);if(k===asked)return;asked=k;e.innerHTML='';e.style.display=q.length?'block':'none';
+ if(q.length){
+  r=q[0];var f=Math.max(14,Math.min(20,$('stage').clientWidth*.04));e.style.fontSize=f+'px';e.setAttribute('data-k',key(r));
+  line(e,{n:r.n,s:r.s,st:'ask',id:r.id,a:r.a,v:q.length>1?'+'+(q.length-1):''},Math.round(f*2.65));
+ }
+ h=e.offsetHeight;if(h!==askH){askH=h;app.style.top=8+h+'px';sig=''}
+}
+function key(r){return (r.id||r.n)+'|'+r.t}
+function just(r){return Date.now()-(away[r.k]||0)<5000}
+function fill(e,t){
+ var all=t.rows||[],rows=[],i,off=false;
+ for(i=0;i<all.length;i++){ /* what was just hidden is gone at once, a session with its subagents */
+  if(!all[i].c)off=just(all[i]);if(!off&&!just(all[i]))rows.push(all[i]);
+ }
+ txt(e.hid,t.hidden?tr('{n} hidden').replace('{n}',t.hidden):'');e.hid.style.display=t.hidden?'block':'none';e.hid.title=tr('Show again');
+ var k=JSON.stringify(rows)+t.empty;txt(e.sum,has(t.kind)&&t.text||'');if(k===e.k)return;e.k=k;
+ var box=e.box,f=e.f,n,used=0,hs=[],shown;box.innerHTML='';box.style.height='auto';box.style.overflowY='hidden';e.more.style.display='none';e.y=[];
+ if(!rows.length){n=mk('l',box);n.style.paddingTop=f+'px';n.style.whiteSpace='normal';n.textContent=t.empty||'\u2013';return}
+ for(i=0;i<rows.length;i++)hs[i]=f*(1.35+(rows[i].s?1.2:0)+.75)+(has(rows[i].p)?8:0);
+ for(shown=0;shown<rows.length;shown++){var rest=shown<rows.length-1?f*1.3:0;if(used+hs[shown]+rest>e.h+(rest?0:f*.5))break;used+=hs[shown]}
+ for(i=0;i<rows.length;i++){line(box,rows[i],hs[i]);e.y[i]=(i?e.y[i-1]:0)+hs[i]}
+ if(shown===rows.length)return;
+ box.style.height=(used||Math.max(0,e.h-f*1.3))+'px';box.style.overflowY='auto';e.more.style.display='block';box.scrollTop=scrolls[t.id]||0;scrolls[t.id]=box.scrollTop;more(e);
+}
+/* The window on the computer keeps the chosen layout, however large or small you make it: a tablet always
+      gets at least the space of a tablet and is scaled down, a phone is scaled up. */
+function fit(){
+ var w=window.innerWidth,h=window.innerHeight,m=Math.min(w,h),e=$('stage').style;if(!form||!m)return;
+ zoom=form==='tablet'?Math.min(1,m/640):Math.max(1,m/530);
+ e.right=e.bottom='auto';e.width=w/zoom+'px';e.height=h/zoom+'px';e.transformOrigin='0 0';e.transform=zoom===1?'none':'scale('+zoom+')';
+}
+function build(){
+ var i,p,W,H;app.innerHTML='';dots.innerHTML='';els=[];
+ app.style.bottom='8px';W=app.clientWidth;H=app.clientHeight;pages=plan(W,H);
+ if(pages.length>1){app.style.bottom='20px';pages=plan(W,H-12)}
+ if(page>=pages.length)page=0;p=pages[page];if(!p)return;
+ if(p.m.length)metrics(p.m,p.ma);
+ for(i=0;i<p.l.length;i++)list(p.l[i]);
+ if(pages.length>1)for(i=0;i<pages.length;i++)mk(i===page?'on':'',dots,'i');
+}
+/* The chart of t: an hour or a day from the computer (t.g), or else the last minutes that this screen kept
+      itself. A long chart has gaps where nothing was measured. */
+function val(t,v){var q=parts({value:v,unit:t.unit});return q[0]+(q[1]?(q[1]==='%'?'':' ')+q[1]:'')}
+function draw(c,t){
+ var r=(window.devicePixelRatio||1)*zoom,w=c.clientWidth,h=c.clientHeight,x=c.getContext('2d'),i,j,lo=Infinity,hi=-Infinity,g=t.g,a=g?g.p:hist[t.id],n=g?a.length-1:99,p=[],s=null,foot=g&&h>=44?16:0;
+ if(!a)return;c.width=w*r;c.height=h*r;x.scale(r,r);
+ if(g){lo=g.lo;hi=g.hi}else for(i=0;i<a.length;i++){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i])}
+ if(foot){
+  var span=g.m>60?tr('24 hours'):tr('1 hour'),full=span+' \u00b7 '+val(t,lo)+' \u2013 '+val(t,hi);
+  x.font='12px Roboto,"Segoe UI",Helvetica,sans-serif';x.fillStyle=col.sub;x.fillText(x.measureText(full).width<w-4?full:span,2,h-3);h-=foot;
+ }
+ if(t.unit==='%'){lo=0;hi=100}else{var m=Math.max((hi-lo)*.15,t.unit==='\u00b0C'?5:hi*.05,.1);lo-=m;hi+=m}
+ for(i=0;i<a.length;i++){if(!has(a[i])){s=null;continue}if(!s)p.push(s=[]);s.push([w-4-(a.length-1-i)*(w-4)/n,h-3-(a[i]-lo)/(hi-lo)*(h-6)])}
+ function path(){x.beginPath();x.moveTo(s[0][0],s[0][1]);for(i=1;i<s.length;i++)x.lineTo(s[i][0],s[i][1])}
+ function dot(e,d){x.beginPath();x.arc(e[0],e[1],d,0,7);x.fillStyle=col.base;x.fill()}
+ var fade=x.createLinearGradient(0,0,0,h),end=s;fade.addColorStop(0,alpha(col.base,.35));fade.addColorStop(1,alpha(col.base,0));
+ for(j=0;j<p.length;j++){
+  s=p[j];if(s.length===1){dot(s[0],1);continue}
+  path();x.lineTo(s[s.length-1][0],h);x.lineTo(s[0][0],h);x.closePath();x.fillStyle=fade;x.fill();
+  path();x.strokeStyle=col.base;x.lineWidth=1.75;x.lineJoin='round';x.stroke();
+ }
+ if(end)dot(end[end.length-1],2.5); /* only if there are measurements up to now */
+}
+function show(now){
+ var s=page+'|',i,t,e,p;
+ if(!now&&(down?Date.now()-down<10000:Date.now()-touched<1000))return; /* a new list would stop the finger that is scrolling */
+ for(i=0;i<tiles.length;i++){t=tiles[i];s+=t.id+name(t)+(t.big?'+'+parts(t).join('').length:'')+(has(t.max)?'m':'')+(t.kind||'')+'|'}
+ if(s!==sig){sig=s;build()}
+ for(i=0;i<tiles.length;i++){t=tiles[i];e=els[i];if(!e)continue;
+  if(e.box){fill(e,t);continue}
+  p=parts(t);e.v.className='v'+lvl(t);
+  if(t.big){e.v.textContent=p[0];if(p[1])mk('',e.v,'small').textContent=p[1];if(e.c)draw(e.c,t)}
+  else{txt(e.v,p[0]+(p[1]?(p[1]==='%'?'':' ')+p[1]:''));if(e.b){e.b.style.width=(has(t.value)&&t.max?Math.max(0,Math.min(100,100*t.value/t.max)):0)+'%';e.b.className=lvl(t)}}
+ }
+}
+function flip(d){
+ if(pages.length<2)return;flipped=Date.now();app.style.opacity=0;
+ setTimeout(function(){page=(page+d+pages.length)%pages.length;show(1);app.style.opacity=1},180);
+}
+function status(){
+ var lost=Date.now()-(last||start)>10000,m=lost?tr('No connection to the computer'):!last?tr('Connecting to computer…'):empty?tr('No metrics chosen for this screen yet'):'';
+ txt(msg,m);msg.style.display=m?'flex':'none';
+ if(rotate&&Date.now()-Math.max(flipped,touched)>rotate*1000)flip(1);
+ if(touched&&Date.now()-touched>30000){touched=0;scrolls={};for(var i=0;i<els.length;i++)if(els[i]&&els[i].box)els[i].box.scrollTop=0} /* the top has what matters most */
+}
+function tick(){
+ var x=new XMLHttpRequest();x.open('GET','/stats/'+id+'?'+Date.now());x.timeout=8000;
+ x.onload=function(){if(x.status!==200)return;var d,i,t,a;try{d=JSON.parse(x.responseText)}catch(e){return}
+  last=Date.now();L=d.lang;document.documentElement.lang=L;if(host)labels();rotate=d.rotate||0;tiles=d.tiles||[];empty=!tiles.length;
+  for(i=0;i<tiles.length;i++){t=tiles[i];if(has(t.value)){a=hist[t.id]=hist[t.id]||[];a.push(t.value);if(a.length>100)a.shift()}}
+  if(Date.now()-held>2500)theme(d.colors);need();show();status()};
+ x.onloadend=function(){setTimeout(tick,1500)};x.send();
+}
+setInterval(status,1000);
+fit();window.addEventListener('resize',function(){fit();sig=asked='';if(tiles.length){need();show(1)}});
+/* AMOLED: shift a few pixels every minute against burn-in */
+var s=0;setInterval(function(){s=(s+1)%8;var o=[[0,0],[2,0],[4,0],[4,2],[4,4],[2,4],[0,4],[0,2]][s];app.style.webkitTransform=app.style.transform='translate('+(o[0]-2)+'px,'+(o[1]-2)+'px)'},60000);
+/* A swipe or tap turns the page, a tap on a session or pull request opens it on the computer; the first tap also goes full screen. */
+/* Returns [session, program, message] of where you tap; in the bar there is always a message, but not always a session. */
+function row(e){
+ var r=null;
+ while(e&&e.getAttribute){
+  if(!r&&e.getAttribute('data-s'))r=[e.getAttribute('data-s'),e.getAttribute('data-a')];
+  if(e.id==='ask'){r=r||['',''];r[2]=e.getAttribute('data-k');return r}
+  e=e.parentNode;
+ }
+ return r;
+}
+var tt=0;
+function toast(s){var e=$('toast');e.firstChild.textContent=s;e.style.display='block';clearTimeout(tt);tt=setTimeout(function(){e.style.display='none'},3000)}
+function post(url,ok,fail){
+ var x=new XMLHttpRequest();x.open('POST',url);x.setRequestHeader('X-Dashboard','1');x.timeout=10000;
+ x.onload=function(){(x.status===204||x.status===429?ok:fail)()};x.onerror=x.ontimeout=fail;x.send();
+}
+function open(r){
+ toast(tr('Opening on the computer in {n}…').replace('{n}',APPS[r[1]]));
+ post('/open/'+r[0],function(){},function(){delete gone[r[2]];toast(tr('Could not open it'))});
+}
+/* A hidden line stays away until something happens in it. */
+function up(e,a){while(e&&e.getAttribute){if(e.getAttribute(a))return e;e=e.parentNode}return null}
+function hideLine(d){
+ var k=d.getAttribute('data-h');away[k]=Date.now();
+ post('/hide/'+k+'?state='+d.getAttribute('data-st'),function(){toast(tr('Hidden until something happens'))},function(){delete away[k];need();show(1);toast(tr('Could not hide it'))});
+}
+/* The list can be refreshed during the tap, so we remember the line at the start of the tap. */
+var sx=null,sy=0,swiped=0,hit=null,hitAt=0;
+document.addEventListener('touchstart',function(e){
+ sx=e.touches[0].clientX;sy=e.touches[0].clientY;hit=row(e.target);hitAt=down=touched=Date.now();swiped=0;
+});
+document.addEventListener('touchend',function(e){
+ down=0;touched=Date.now();if(sx===null)return;
+ var t=e.changedTouches[0],x=t.clientX-sx,y=Math.abs(t.clientY-sy);sx=null;
+ if(y>12)swiped=Date.now();if(Math.abs(x)>40&&Math.abs(x)>y){swiped=Date.now();flip(x<0?1:-1)}
+});
+document.addEventListener('touchcancel',function(){sx=null;down=0;touched=Date.now()});
+document.addEventListener('wheel',function(){touched=Date.now()});
+document.addEventListener('mousedown',function(){touched=Date.now()}); /* a new list during the click would lose it */
+document.addEventListener('click',function(ev){
+ if(Date.now()-swiped<500||pulled)return;
+ if(up(ev.target,'data-all')){post('/show',function(){away={};toast(tr('Everything is shown again'))},function(){toast(tr('No connection to the computer'))});return}
+ var x=up(ev.target,'data-x');if(x){hideLine(x.parentNode);need();show(1);return}
+ var e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen,r=Date.now()-hitAt<1000?hit:row(ev.target);
+ hitAt=0;if(r&&r[2]){gone[r[2]]=1;need();show(1)}if(r&&r[0])open(r);
+ if(top&&!pane&&f&&!document.fullscreenElement&&!document.webkitFullscreenElement)f.call(e);else if(!r)flip(1);
+});
+/* The window on the computer has no title bar: you can drag it by any spot. After dragging there is
+      sometimes still a click; pulled holds that back until the button is pressed again. */
+var pulled=false,from=null,hide=0;
+function labels(){
+ var on=!!window.pinned,p=$('pin'),s=$('shut');
+ p.title=on?tr('Stop keeping on top'):tr('Keep on top');p.setAttribute('aria-label',tr('Keep on top'));p.setAttribute('aria-pressed',on);
+ s.title=tr('Close');s.setAttribute('aria-label',s.title);
+}
+if(host){
+ $('bar').style.display='block';labels();
+ $('bar').addEventListener('click',function(e){e.stopPropagation()});
+ $('pin').onclick=function(){window.pinned=!window.pinned;host.postMessage('pin:'+(window.pinned?1:0));labels()};
+ $('shut').onclick=function(){host.postMessage('close')};
+ document.addEventListener('mousedown',function(e){pulled=false;from=e.button===0&&!$('bar').contains(e.target)?[e.screenX,e.screenY]:null});
+ document.addEventListener('mouseup',function(){from=null});
+ document.addEventListener('mousemove',function(e){
+  $('bar').className='on';clearTimeout(hide);hide=setTimeout(function(){$('bar').className=''},2000);
+  if(!(e.buttons&1))from=null;
+  if(from&&Math.abs(e.screenX-from[0])+Math.abs(e.screenY-from[1])>4){from=null;pulled=true;host.postMessage('drag')}
+ });
+ document.documentElement.addEventListener('mouseleave',function(){$('bar').className=''});
+}
+/* The preview in the settings page passes on colours directly while you are choosing. */
+if(!top)window.addEventListener('message',function(e){if(e.source===window.parent&&e.data&&e.data.colors){held=Date.now();theme(e.data.colors)}});
+theme({base:'#5fe0b0',sub:'#9fb0aa',text:'#e8ecea',background:'#000000'});
+status();tick();
+})();
+</script></body></html>

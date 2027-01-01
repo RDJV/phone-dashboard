@@ -202,7 +202,7 @@ func TestDownloadPage(t *testing.T) {
 		t.Fatal("too few texts used:", len(used))
 	}
 	for l, m := range all {
-		for _, u := range append(used, []string{"", "copied"}) {
+		for _, u := range append(used, []string{"", "copied"}, []string{"", "aclaude"}, []string{"", "agit"}, []string{"", "ahardware"}) {
 			if m[u[1]] == "" {
 				t.Errorf("%s lacks %s", l, u[1])
 			}

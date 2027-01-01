@@ -17,7 +17,8 @@ This is an unofficial hobby project. It is not made, sponsored or endorsed by An
 
 ![A tablet showing GPU temperature, CPU load and other hardware metrics on the left, and Claude Code sessions, tokens and skills on the right](docs/screenshot.png)
 
-*Tablet view with sample data. A phone splits the same content over several pages.*
+*Tablet view with sample data. A phone splits the same content over several pages.
+[See a live example](https://rdjv.github.io/phone-dashboard/demo.html) in your browser, with made-up data.*
 
 ## Requirements
 
@@ -453,6 +454,9 @@ If you add or change a text, update it in every `web/lang/*.json` or `linux/lang
 `go test ./...` reports what is missing. That also goes for the Android app, in `android/res/values*/strings.xml`, and
 the download page, in `docs/index.html`.
 
+The example on the download page is the real phone screen with made-up data. After a change in `web/display.html`,
+`web/lang/` or `docs/demo.js`, run `go test -run TestDemoPage . -update`. A test fails if you forget.
+
 | File | Contains |
 |---|---|
 | `main.go`, `log.go` | Startup, ports and log; a second start only opens the window |
@@ -470,6 +474,7 @@ the download page, in `docs/index.html`.
 | `android/` | The Android app that shows the dashboard over Bluetooth |
 | `store/` | Texts, pictures and steps for the Play Store |
 | `docs/` | The [download page](https://rdjv.github.io/phone-dashboard/), in all languages. GitHub Pages publishes this folder from `main` |
+| `docs/demo.js`, `docs/demo.html` | The example on that page: the made-up data, and the page that `demo_test.go` makes with it |
 | `update.go`, `internal/release/`, `update.pub` | Updates the program, and checks the signature of a release |
 | `tools/sign/`, `scripts/sign-release.sh` | Signs a release |
 | `adb_install.go` | Downloads `adb` on Windows; the version and checksum are in `platform_windows.go` |
