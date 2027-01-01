@@ -11,7 +11,14 @@ U=http://localhost:8790
 fail() {
     echo "FAILED: $1" >&2
     cat "$DIR/log.txt" >&2 || true
-    pgrep -fl phone-dashboard >&2 || true
+    # What is left, with parent and age, and what it is waiting for.
+    ps -axo pid,ppid,etime,stat,command | grep -E 'PPID|[p]hone-dashboard|[o]pen -' >&2 || true
+    for p in $(pgrep -f 'MacOS/phone-dashboard'); do
+        sample "$p" 1 2>/dev/null | head -n 120 >&2 || true
+        kill -QUIT "$p" || true
+    done
+    sleep 1
+    head -c 20000 "$T/stderr.txt" >&2 || true
     find "$HOME/Library/Logs/DiagnosticReports" -name 'phone-dashboard*' -exec head -c 6000 {} \; >&2 2>/dev/null || true
     exit 1
 }
@@ -32,7 +39,7 @@ plutil -lint "$APP/Contents/Info.plist"
 mkdir -p "$DIR"
 echo '{"devices":{"trial":{"serial":"trial","name":"Trial","enabled":true,"items":null}}}' >"$DIR/config.json"
 
-open "$APP"
+open --stderr "$T/stderr.txt" "$APP"
 wait_for "the app does not start" curl -fsS "$U/api/ping"
 wait_for "the settings window does not open" count_is 1
 [[ $(curl -fsS "$U/api/state") == *'"bluetooth":true'* ]] || fail "Bluetooth is not available"
