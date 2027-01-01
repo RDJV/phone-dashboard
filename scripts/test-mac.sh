@@ -12,7 +12,7 @@ fail() {
     echo "FAILED: $1" >&2
     cat "$DIR/log.txt" >&2 || true
     # What is left, with parent and age, and what it is waiting for.
-    ps -axo pid,ppid,etime,stat,command | grep -E 'PPID|[p]hone-dashboard|[o]pen -' >&2 || true
+    ps -o pid,ppid,etime,stat,command -p "$(pgrep -d , -f 'MacOS/phone-dashboard|(^|/)open -')" >&2 || true
     for p in $(pgrep -f 'MacOS/phone-dashboard'); do
         sample "$p" 1 2>/dev/null | head -n 120 >&2 || true
         kill -QUIT "$p" || true
