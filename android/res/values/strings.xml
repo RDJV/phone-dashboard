@@ -27,4 +27,5 @@
     <string name="code_text">Confirm on both devices if the codes are the same. The dashboard then appears here by itself, usually within a minute.</string>
     <string name="fail_title">Pairing did not work</string>
     <string name="fail_text">Make a new code on the computer and scan it. Then confirm on both devices within half a minute.</string>
+    <string name="switch_button">Now showing %1$s. Switch to %2$s</string>
 </resources>

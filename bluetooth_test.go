@@ -115,6 +115,10 @@ func TestBluetoothReach(t *testing.T) {
 			t.Errorf("%s: %d, rotate %d", id, code, got.Rotate)
 		}
 	}
+	// The app asks for this to keep the connection open, see Computers.java. Only 503 means that the phone is not linked.
+	if code, _ := phoneAsk(t, c, br, "GET", "/ping"); code != http.StatusNotFound {
+		t.Errorf("sign of life: %d", code)
+	}
 	read, write := settingsAPI(t)
 	for _, r := range append(read, write...) {
 		if code, _ := phoneAsk(t, c, br, r[0], r[1]); code != http.StatusNotFound {

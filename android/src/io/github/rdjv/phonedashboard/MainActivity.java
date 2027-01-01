@@ -10,14 +10,18 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -35,7 +39,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Shows the computer's dashboard full screen. All data comes in through Link. While there is no
@@ -50,11 +57,17 @@ public final class MainActivity extends Activity {
     private static final long RELOAD_AFTER = 30_000; // the computer may have a newer page by now
     private static final long SLEEP_AFTER = 10 * 60_000; // without a computer the screen may turn off
 
+    private static final long NAME_TIME = 2500; // how long the name of the computer stays next to the button
+    private static final String CHOSEN = "computer"; // in the preferences: the address of the computer that goes first
+    private static final Pattern BACKGROUND = Pattern.compile("\"background\":\"(#[0-9a-fA-F]{6})\""); // in /stats
+
     private static final int CAMERA = 2; // number of the question for permission
 
     private FrameLayout root;
     private WebView web;
-    private View panel, bar;
+    private View panel, bar, computer;
+    private LinearLayout strip; // below the dashboard, with the button to switch between computers
+    private TextView number, name;
     private TextView title, text;
     private Button button, scan;
     private LinearLayout camera; // the scanner with its explanation, or null
@@ -62,15 +75,19 @@ public final class MainActivity extends Activity {
     private Link link;
     private boolean loaded, refused, refusedCamera, noCamera, pairFailed;
     private volatile Demo demo; // null = the real dashboard
+    private String page; // the address of the computer that the page came from
+    private int stripColor = Color.BLACK;
     private long lostAt; // 0 = connected, or never connected yet
     private final Runnable sleep = () -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+    private final Runnable hideName = () -> name.setVisibility(View.GONE);
 
     private final BroadcastReceiver changes = new BroadcastReceiver() {
         @SuppressWarnings("deprecation") // the successor only exists from Android 13 on
         @Override public void onReceive(Context c, Intent i) {
             BluetoothDevice d = i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
             // Refused, or not confirmed in time.
-            if (d != null && Link.code != null && d.getAddress().equals(Link.code.address)
+            if (d != null && Computers.code != null && d.getAddress().equals(Computers.code.address)
                     && i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, 0) == BluetoothDevice.BOND_NONE) pairingFailed();
             refresh();
         }
@@ -93,6 +110,7 @@ public final class MainActivity extends Activity {
         root.addView(web);
         root.addView(bar = bar(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.BOTTOM));
         root.addView(panel = panel());
+        root.addView(strip = strip(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50), Gravity.BOTTOM));
         if (Build.VERSION.SDK_INT >= 28) {
             // From Android 15 on, an app always continues behind the camera in the screen.
             root.setOnApplyWindowInsetsListener((v, i) -> {
@@ -222,11 +240,93 @@ public final class MainActivity extends Activity {
         demo = on ? new Demo(getAssets()) : null;
         loaded = false;
         bar.setVisibility(on ? View.VISIBLE : View.GONE);
-        ((FrameLayout.LayoutParams) web.getLayoutParams()).bottomMargin = on ? dp(48) : 0;
-        web.requestLayout();
+        listed();
         if (on) web.loadUrl(PAGE);
         refresh();
     }
+
+    /** A small square with the number of the computer on the screen. After a tap its name is next to it for a moment. */
+    private LinearLayout strip() {
+        LinearLayout l = new LinearLayout(this);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setBackgroundColor(stripColor);
+        l.setVisibility(View.GONE);
+        FrameLayout b = new FrameLayout(this);
+        b.setPadding(dp(10), dp(4), dp(10), dp(10)); // you can also hit it just outside its edge
+        FrameLayout box = new FrameLayout(this);
+        box.setBackground(box());
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.computer);
+        box.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        number = new TextView(this);
+        number.setTextColor(0xff5fe0b0);
+        number.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10); // it has to fit in the icon
+        number.setTypeface(null, android.graphics.Typeface.BOLD);
+        number.setIncludeFontPadding(false);
+        number.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(24), dp(14), Gravity.CENTER_HORIZONTAL);
+        p.topMargin = dp(9); // the screen in the icon
+        box.addView(number, p);
+        b.addView(box, new FrameLayout.LayoutParams(dp(36), dp(36)));
+        b.setFocusable(true);
+        b.setOnClickListener(v -> {
+            String a = link == null ? null : link.computers.next();
+            if (a == null) return;
+            preferences().edit().putString(CHOSEN, a).apply();
+            showName();
+        });
+        l.addView(computer = b);
+        name = new TextView(this);
+        name.setTextColor(0xffe8ecea);
+        name.setTextSize(15);
+        name.setSingleLine();
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setMaxWidth(dp(260));
+        name.setGravity(Gravity.CENTER_VERTICAL);
+        name.setPadding(dp(12), 0, dp(12), 0);
+        name.setBackground(box());
+        name.setVisibility(View.GONE);
+        name.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout.LayoutParams n = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        n.bottomMargin = dp(3); // in line with the square
+        l.addView(name, n);
+        return l;
+    }
+
+    private GradientDrawable box() {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0xff1b2321);
+        d.setStroke(dp(1), 0xff3c4a46);
+        d.setCornerRadius(dp(9));
+        return d;
+    }
+
+    private void showName() {
+        name.setVisibility(View.VISIBLE);
+        listed();
+        root.removeCallbacks(hideName);
+        root.postDelayed(hideName, NAME_TIME);
+    }
+
+    /** With one computer there is no button and the dashboard gets the whole screen. */
+    private void listed() {
+        Computers.State s = link == null ? new Computers.State() : link.computers.state();
+        boolean many = demo == null && s.count > 1, was = strip.getVisibility() == View.VISIBLE;
+        strip.setVisibility(many ? View.VISIBLE : View.GONE);
+        number.setText(s.number == 0 ? "" : String.valueOf(s.number));
+        name.setText(s.name);
+        computer.setContentDescription(getString(R.string.switch_button, s.name, s.next));
+        int room = dp(demo != null ? 48 : many ? 50 : 0);
+        for (View v : new View[] {web, panel}) {
+            FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
+            if (p.bottomMargin == room) continue;
+            p.bottomMargin = room;
+            v.requestLayout();
+        }
+        if (many && !was) showName();
+    }
+
+    private SharedPreferences preferences() { return getPreferences(MODE_PRIVATE); }
 
     private TextView label(int size, int color) {
         TextView t = new TextView(this);
@@ -259,7 +359,7 @@ public final class MainActivity extends Activity {
             step(R.string.camera_title, R.string.camera_text, R.string.ask_button, this::askCamera);
         } else if (pairFailed) {
             step(R.string.fail_title, R.string.fail_text, R.string.settings_button, this::bluetoothSettings);
-        } else if (Link.code != null) {
+        } else if (Computers.code != null) {
             step(R.string.code_title, R.string.code_text, R.string.settings_button, this::bluetoothSettings);
         } else if (!pairedWithComputer(a)) {
             step(R.string.pair_title, R.string.pair_text, R.string.settings_button, this::bluetoothSettings);
@@ -317,12 +417,16 @@ public final class MainActivity extends Activity {
 
     /** Pairs with the computer of the code. After that the computer connects by itself; see Link. */
     private void pair(PairCode code) {
-        Link.code = code;
+        Computers.code = code;
+        preferences().edit().putString(CHOSEN, code.address).apply();
         BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
         try {
             BluetoothDevice d = a.getRemoteDevice(code.address);
-            if (d.getBondState() == BluetoothDevice.BOND_BONDED) web.loadUrl(PAGE); // it may be connected already
-            else if (d.getBondState() == BluetoothDevice.BOND_NONE && !d.createBond()) pairingFailed();
+            if (link != null) { // it may be connected already
+                link.computers.scanned(code.address);
+                if (code.address.equals(link.computers.state().address)) web.loadUrl(PAGE);
+            }
+            if (d.getBondState() == BluetoothDevice.BOND_NONE && !d.createBond()) pairingFailed();
         } catch (RuntimeException e) { // Bluetooth went off, or the permission is gone
             Log.w(Link.TAG, "pairing: " + e);
             pairingFailed();
@@ -331,7 +435,7 @@ public final class MainActivity extends Activity {
     }
 
     private void pairingFailed() {
-        Link.code = null;
+        Computers.code = null;
         pairFailed = true;
     }
 
@@ -401,12 +505,16 @@ public final class MainActivity extends Activity {
         return false;
     }
 
-    private void connected() {
-        boolean old = lostAt != 0 && SystemClock.elapsedRealtime() - lostAt > RELOAD_AFTER;
+    private void shown() {
+        String address = link.computers.state().address;
+        if (address == null) return; // gone again
+        boolean other = !address.equals(page), old = other || lostAt != 0 && SystemClock.elapsedRealtime() - lostAt > RELOAD_AFTER;
         lostAt = 0;
         root.removeCallbacks(sleep);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (demo != null) showDemo(false); // the real dashboard goes first
+        page = address;
+        listed();
         if (!loaded || old) web.loadUrl(PAGE);
     }
 
@@ -424,7 +532,11 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root.removeCallbacks(sleep);
         root.postDelayed(sleep, SLEEP_AFTER);
-        link = new Link(() -> runOnUiThread(this::connected), () -> runOnUiThread(this::lost));
+        link = new Link(new Computers(preferences().getString(CHOSEN, null), new Computers.Listener() {
+            @Override public void shown() { runOnUiThread(MainActivity.this::shown); }
+            @Override public void lost() { runOnUiThread(MainActivity.this::lost); }
+            @Override public void listed() { runOnUiThread(MainActivity.this::listed); }
+        }));
         link.start();
         web.onResume();
         refresh();
@@ -463,18 +575,19 @@ public final class MainActivity extends Activity {
                 if (!"localhost".equals(u.getHost())) throw new IOException("unknown address");
                 String path = u.getEncodedPath() + (u.getEncodedQuery() == null ? "" : "?" + u.getEncodedQuery());
                 boolean write = q.getRequestHeaders().containsKey("X-Dashboard");
-                r = example != null ? example.answer(path) : link.request(q.getMethod(), path, write);
+                r = example != null ? example.answer(path) : link.computers.request(q.getMethod(), path, write);
             } catch (IOException e) {
                 r = new Http.Response();
                 r.status = 503;
             }
+            if (example == null && u.getPath().startsWith("/stats/")) paintStrip(r);
             if (q.isForMainFrame()) {
                 boolean ok = r.status == 200;
                 Log.i(Link.TAG, "page: " + r.status);
                 runOnUiThread(() -> {
                     loaded = ok && example == null && demo == null;
                     if (loaded) {
-                        Link.code = null; // done
+                        if (Computers.code != null && Computers.code.address.equals(page)) Computers.code = null; // done
                         pairFailed = noCamera = false;
                         stopScan();
                     }
@@ -485,6 +598,13 @@ public final class MainActivity extends Activity {
             String mime = type == null ? "text/plain" : type.split(";")[0].trim();
             return new WebResourceResponse(mime, "utf-8", r.status, r.reason.isEmpty() ? "-" : r.reason,
                     Collections.singletonMap("Cache-Control", "no-store"), new ByteArrayInputStream(r.body));
+        }
+
+        /** Gives the strip below the page the background of the page. */
+        private void paintStrip(Http.Response r) {
+            Matcher m = BACKGROUND.matcher(new String(r.body, StandardCharsets.UTF_8));
+            int color = m.find() ? Color.parseColor(m.group(1)) : stripColor;
+            if (color != stripColor) runOnUiThread(() -> strip.setBackgroundColor(stripColor = color));
         }
 
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) { return true; }

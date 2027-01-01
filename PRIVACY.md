@@ -1,6 +1,6 @@
 # Privacy
 
-*Last changed: 29 December 2026.*
+*Last changed: 2 January 2027.*
 
 This statement covers the Android app **Phone Dashboard** and the program with the same name for Windows, Mac
 and Linux.
@@ -11,7 +11,8 @@ and Linux.
 
 - The app shows a screen that your own computer sends over an encrypted Bluetooth connection.
 - It has no internet permission. It cannot send anything to us or to anyone else on the internet.
-- It does not store what it shows, and it does not read contacts, photos, location or other data on your phone.
+- It does not store what it shows. It only remembers the Bluetooth address of the computer that you chose last. It does
+  not read contacts, photos, location or other data on your phone.
 - To your computer it only sends requests for the next screen, and which session or pull request you tapped to open.
 - **Nearby devices (Bluetooth):** Android asks for this permission so that your computer can connect. The app uses
   it for nothing else.

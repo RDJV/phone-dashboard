@@ -27,4 +27,5 @@
     <string name="code_text">Bekräfta på båda enheterna om koderna är desamma. Panelen visas då här av sig själv, oftast inom en minut.</string>
     <string name="fail_title">Parkopplingen misslyckades</string>
     <string name="fail_text">Skapa en ny kod på datorn och skanna den. Bekräfta sedan på båda enheterna inom en halv minut.</string>
+    <string name="switch_button">Visar nu %1$s. Byt till %2$s</string>
 </resources>

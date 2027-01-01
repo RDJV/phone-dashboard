@@ -27,4 +27,5 @@
     <string name="code_text">Bestätige auf beiden Geräten, wenn die Codes gleich sind. Das Dashboard erscheint dann hier von selbst, meist innerhalb einer Minute.</string>
     <string name="fail_title">Koppeln hat nicht geklappt</string>
     <string name="fail_text">Erstelle auf dem Computer einen neuen Code und scanne ihn. Bestätige danach auf beiden Geräten innerhalb einer halben Minute.</string>
+    <string name="switch_button">Angezeigt wird %1$s. Zu %2$s wechseln</string>
 </resources>

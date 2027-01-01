@@ -27,4 +27,5 @@
     <string name="code_text">Confirmez sur les deux appareils si les codes sont identiques. Le tableau de bord apparaît alors ici tout seul, en général en moins d’une minute.</string>
     <string name="fail_title">L’association a échoué</string>
     <string name="fail_text">Créez un nouveau code sur l’ordinateur et scannez-le. Confirmez ensuite sur les deux appareils en moins de trente secondes.</string>
+    <string name="switch_button">Affichage de %1$s. Passer à %2$s</string>
 </resources>
