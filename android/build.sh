@@ -33,8 +33,9 @@ link out/base.apk --java out/gen
     -d out/classes src/io/github/rdjv/phonedashboard/*.java out/gen/io/github/rdjv/phonedashboard/R.java
 
 # These classes need nothing from Android, so they can be tested here.
-"$JAVA_HOME/bin/javac" -encoding UTF-8 -classpath "$ZXING" -d out/test src/io/github/rdjv/phonedashboard/{Http,PairCode,QrReader}.java test/*.java
+"$JAVA_HOME/bin/javac" -encoding UTF-8 -classpath "$ZXING" -d out/test src/io/github/rdjv/phonedashboard/{Computers,Http,PairCode,QrReader}.java test/*.java
 "$java" -cp out/test io.github.rdjv.phonedashboard.HttpTest
+"$java" -cp out/test io.github.rdjv.phonedashboard.ComputersTest
 "$java" -cp "out/test$SEP$ZXING" io.github.rdjv.phonedashboard.QrTest
 
 "$java" -cp "$BT/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 21 --lib "$JAR" \

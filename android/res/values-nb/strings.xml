@@ -27,4 +27,5 @@
     <string name="code_text">Bekreft på begge enhetene hvis kodene er like. Dashbordet vises da her av seg selv, vanligvis innen ett minutt.</string>
     <string name="fail_title">Sammenkoblingen mislyktes</string>
     <string name="fail_text">Lag en ny kode på datamaskinen og skann den. Bekreft deretter på begge enhetene innen et halvt minutt.</string>
+    <string name="switch_button">Viser nå %1$s. Bytt til %2$s</string>
 </resources>

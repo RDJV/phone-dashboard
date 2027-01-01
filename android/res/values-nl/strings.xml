@@ -27,4 +27,5 @@
     <string name="code_text">Bevestig op beide apparaten als de codes gelijk zijn. Het dashboard verschijnt hier dan vanzelf, meestal binnen een minuut.</string>
     <string name="fail_title">Koppelen is niet gelukt</string>
     <string name="fail_text">Maak op de computer een nieuwe code en scan die. Bevestig daarna op beide apparaten binnen een halve minuut.</string>
+    <string name="switch_button">Nu in beeld: %1$s. Wissel naar %2$s</string>
 </resources>

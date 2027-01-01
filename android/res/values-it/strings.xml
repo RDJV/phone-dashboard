@@ -27,4 +27,5 @@
     <string name="code_text">Conferma su entrambi i dispositivi se i codici sono uguali. La dashboard compare poi qui da sola, di solito entro un minuto.</string>
     <string name="fail_title">Associazione non riuscita</string>
     <string name="fail_text">Crea un nuovo codice sul computer e scansionalo. Poi conferma su entrambi i dispositivi entro mezzo minuto.</string>
+    <string name="switch_button">Ora è visibile %1$s. Passa a %2$s</string>
 </resources>

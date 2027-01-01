@@ -91,7 +91,11 @@ Good to know:
 - The connection comes back by itself after you walk away and return, or turn Bluetooth off and on.
 - The app must stay open on the phone. The screen stays on while the computer is connected, so keep an
   eye on the battery.
-- Choose a phone on one computer at a time. Two computers that use the same phone keep taking over its connection.
+- Two or more computers can use the same phone: choose the phone in Phone Dashboard on each of them. A small square then
+  appears at the bottom left of the phone. Its number is the computer that you see; tap it to go to the next one.
+  - The app remembers your choice. If that computer is gone for half a minute, another one takes its place until it returns.
+  - This needs version 0.24.0 or newer of the app on the phone. In older versions the computers keep taking over the
+    connection from each other.
 - Tried on Android 7 and 13. On Android 16 the app itself was tried, in an emulator, but not the Bluetooth
   connection. Reports are welcome.
 
@@ -471,7 +475,7 @@ The example on the download page is the real phone screen with made-up data. Aft
 | `phones.go` | Phones, through `adb` |
 | `bluetooth.go`, `bluetooth_windows.go`, `bluetooth_darwin.go` | The Bluetooth connection, and the parts for Windows and Mac |
 | `pairing.go` | Phones that you add yourself, and linking them with a QR code |
-| `android/` | The Android app that shows the dashboard over Bluetooth |
+| `android/` | The Android app that shows the dashboard over Bluetooth. `Computers.java` keeps the connections with the computers |
 | `store/` | Texts, pictures and steps for the Play Store |
 | `docs/` | The [download page](https://rdjv.github.io/phone-dashboard/), in all languages. GitHub Pages publishes this folder from `main` |
 | `docs/demo.js`, `docs/demo.html` | The example on that page: the made-up data, and the page that `demo_test.go` makes with it |
