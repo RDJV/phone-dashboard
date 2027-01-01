@@ -23,11 +23,11 @@ var gitlab = forge{id: appGitLab, name: "GitLab", cli: "glab", ref: reMerge, fet
 }}
 
 // Only fields that GitLab has had for years, because one unknown field makes an older server refuse everything.
-// A signed-in user may ask for a complexity of 250; this is about 110.
+// A signed-in user may ask for a complexity of 250; this is about 120.
 const glQuery = `query($path:ID!,$iid:String!,$fixed:Boolean!){
 currentUser{username authoredMergeRequests(state:opened,sort:UPDATED_DESC,first:20){count nodes{...f}}}
 project(fullPath:$path)@include(if:$fixed){mergeRequest(iid:$iid){...f}}}
-fragment f on MergeRequest{iid title state webUrl project{fullPath archived}
+fragment f on MergeRequest{iid title state webUrl project{fullPath archived} approved approvedBy(first:1){nodes{id}}
 headPipeline{id status project{fullPath} jobs(first:100,retried:false){count nodes{id name status allowFailure startedAt finishedAt}}}}`
 
 // glMerge is a merge request as GitLab describes it.
@@ -37,6 +37,8 @@ type glMerge struct {
 		FullPath string
 		Archived bool
 	}
+	Approved     bool // also true if nobody has to approve it
+	ApprovedBy   struct{ Nodes []struct{ ID string } }
 	HeadPipeline *struct {
 		ID, Status string
 		Project    *struct{ FullPath string }
@@ -85,7 +87,8 @@ func newMerge(host string, g glMerge) (pull, bool) {
 	path := "/" + project + "/-/merge_requests/" + g.IID
 	base := webBase(host, g.WebURL, path)
 	p := pull{id: id, repo: baseName(project), title: g.Title, url: base + path,
-		merged: g.State == "merged", closed: g.State == "closed", state: checkWait}
+		merged: g.State == "merged", closed: g.State == "closed",
+		approved: g.Approved && len(g.ApprovedBy.Nodes) > 0, state: checkWait}
 	l := g.HeadPipeline
 	if l == nil {
 		return p, true

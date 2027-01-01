@@ -24,7 +24,8 @@ var github = forge{id: appGitHub, name: "GitHub", cli: "gh", ref: rePull, fetch:
 	}
 }}
 
-const checkFields = `number title state updatedAt repository{nameWithOwner} commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:100){totalCount nodes{
+const checkFields = `number title state updatedAt repository{nameWithOwner}
+reviewDecision latestOpinionatedReviews(first:20,writersOnly:true){nodes{state}} commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:100){totalCount nodes{
 __typename
 ... on CheckRun{name status conclusion startedAt completedAt databaseId checkSuite{workflowRun{databaseId event workflow{name}}}}
 ... on StatusContext{context state createdAt}}}}}}}`
@@ -38,12 +39,14 @@ fragment f on PullRequest{` + checkFields + `}`
 
 // ghPull is a pull request as GitHub describes it.
 type ghPull struct {
-	Number     int
-	Title      string
-	State      string
-	UpdatedAt  time.Time
-	Repository struct{ NameWithOwner string }
-	Commits    struct {
+	Number                   int
+	Title                    string
+	State                    string
+	UpdatedAt                time.Time
+	Repository               struct{ NameWithOwner string }
+	ReviewDecision           string                                   // empty if the repository does not require a review
+	LatestOpinionatedReviews struct{ Nodes []struct{ State string } } // the last one of everyone who may approve
+	Commits                  struct {
 		Nodes []struct {
 			Commit struct {
 				StatusCheckRollup *struct {
@@ -74,6 +77,21 @@ type ghRun struct {
 	Workflow   struct{ Name string }
 }
 
+// approved also looks at the reviews themselves, because GitHub only decides where a review is required.
+func (g *ghPull) approved() bool {
+	if g.ReviewDecision != "" {
+		return g.ReviewDecision == "APPROVED"
+	}
+	yes := false
+	for _, r := range g.LatestOpinionatedReviews.Nodes {
+		if r.State == "CHANGES_REQUESTED" {
+			return false
+		}
+		yes = yes || r.State == "APPROVED"
+	}
+	return yes
+}
+
 var rePull = regexp.MustCompile(`^([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)#([1-9][0-9]{0,8})$`)
 
 // newPull returns false if GitHub sends something we cannot make a safe link of.
@@ -84,7 +102,7 @@ func newPull(g ghPull) (pull, bool) {
 	}
 	base := "https://github.com/" + g.Repository.NameWithOwner
 	p := pull{id: id, repo: baseName(g.Repository.NameWithOwner), title: g.Title, url: base + "/pull/" + itoa(g.Number),
-		merged: g.State == "MERGED", closed: g.State == "CLOSED", state: checkWait}
+		merged: g.State == "MERGED", closed: g.State == "CLOSED", approved: g.approved(), state: checkWait}
 	if len(g.Commits.Nodes) == 0 || g.Commits.Nodes[0].Commit.StatusCheckRollup == nil {
 		return p, true
 	}

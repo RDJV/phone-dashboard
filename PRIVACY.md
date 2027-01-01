@@ -35,7 +35,7 @@ and Linux.
   your IP address. You can turn the check off under App settings. It downloads a new version only when you click Update.
 - For plan limits it starts Claude Code on your computer, which contacts Anthropic itself.
 - If you put pull requests on a screen, it starts the GitHub CLI on your computer. That asks GitHub, with your own account,
-  for your open pull requests and their checks. The app does not read your credentials and keeps the answer in memory only.
+  for your open pull requests, their checks and whether they are approved. The app does not read your credentials and keeps the answer in memory only.
   If you choose one pull request to follow, its name is stored in your settings.
 - Merge requests work the same way, through the GitLab CLI. That asks gitlab.com, or the GitLab server that you have set there.
   The app turns off the usage data of the GitLab CLI for these questions.
